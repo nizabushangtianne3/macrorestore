@@ -46,6 +46,8 @@ class MacroService : android.app.Service() {
     private var extraMonitors: dev.niza.macrorestore.triggers.ExtraMonitors? = null
     private var recordingCallback: AudioManager.AudioRecordingCallback? = null
     private val dataSmsReceivers = ArrayList<BroadcastReceiver>()
+    private val intentReceivers = ArrayList<BroadcastReceiver>()
+    private var intentActions: Set<String> = emptySet()
     private var bluetoothDeviceReceiver: BroadcastReceiver? = null
     private var widgetScope: kotlinx.coroutines.CoroutineScope? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -65,11 +67,16 @@ class MacroService : android.app.Service() {
         startWebhookServer()
         registerDataSmsReceivers(graph)
         registerPebbleReceivers(graph)
+        registerIntentReceivers(graph)
         registerBluetoothDeviceReceiver(graph)
         dev.niza.macrorestore.common.ShizukuBridge.start(this, graph::dispatch)
         // 宏跑完就刷新小部件上的「上次运行」
         val scope = CoroutineScope(Dispatchers.Main.immediate)
         widgetScope = scope
+        scope.launch {
+            // 宏列表一变就重新对齐按配置动态注册的接收器（指定 Intent 广播 / 数据短信端口），新增触发器不用重启服务
+            graph.engine.macros.collect { registerIntentReceivers(graph); registerDataSmsReceivers(graph) }
+        }
         scope.launch {
             var previous: Set<String> = emptySet()
             graph.engine.running.collect { now ->
@@ -100,6 +107,7 @@ class MacroService : android.app.Service() {
         widgetScope?.cancel()
         recordingCallback?.let { runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(it) } }
         dataSmsReceivers.forEach { runCatching { unregisterReceiver(it) } }
+        intentReceivers.forEach { runCatching { unregisterReceiver(it) } }
         bluetoothDeviceReceiver?.let { runCatching { unregisterReceiver(it) } }
         super.onDestroy()
     }
@@ -163,6 +171,26 @@ class MacroService : android.app.Service() {
                     dataSmsReceivers += receiver
                 }
             }
+    }
+
+    /** 「收到指定 Intent 广播」：Android 8+ 起清单接收器收不到隐式广播（模拟器 logcat：Background execution not allowed），按宏里配置的 action 动态注册。 */
+    private fun registerIntentReceivers(graph: AppGraph) {
+        val wanted = graph.engine.macros.value.flatMap { it.triggers }
+            .filter { it.enabled && it.typeId == "intent_received" }
+            .mapNotNull { it.config["action"]?.trim()?.takeIf { action -> action.isNotEmpty() } }
+            .distinct()
+            .toSet()
+        if (wanted == intentActions) return
+        intentReceivers.forEach { runCatching { unregisterReceiver(it) } }
+        intentReceivers.clear()
+        intentActions = wanted
+        wanted.forEach { action ->
+            runCatching {
+                val receiver = dev.niza.macrorestore.triggers.IntentReceiver()
+                androidx.core.content.ContextCompat.registerReceiver(this, receiver, IntentFilter(action), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+                intentReceivers += receiver
+            }
+        }
     }
 
     /** 蓝牙设备 ACL 连接/断开（需要 BLUETOOTH_CONNECT 才拿得到设备名；拿不到时只派发地址）。 */

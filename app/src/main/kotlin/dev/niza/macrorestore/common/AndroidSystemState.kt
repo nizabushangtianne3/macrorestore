@@ -25,13 +25,14 @@ class AndroidSystemState(private val context: Context) : SystemState {
 
     override fun now(): Long = System.currentTimeMillis()
 
+    /** 优先用系统广播的电量（粘性 Intent）；`getIntProperty` 在部分设备/模拟器上不随系统状态刷新，只作兜底。 */
     override fun batteryPercent(): Int {
+        val sticky = stickyBattery()
+        val raw = sticky?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = sticky?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+        if (raw >= 0 && scale > 0) return raw * 100 / scale
         val level = batteryManager.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-        if (level in 0..100) return level
-        val sticky = stickyBattery() ?: return 100
-        val raw = sticky.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-        val scale = sticky.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
-        return if (raw >= 0 && scale > 0) raw * 100 / scale else 100
+        return if (level in 0..100) level else 100
     }
 
     override fun isCharging(): Boolean {

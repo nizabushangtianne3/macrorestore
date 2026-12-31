@@ -2,6 +2,9 @@ package dev.niza.macrorestore.service
 
 import android.content.Context
 import dev.niza.macrorestore.AppGraph
+import dev.niza.macrorestore.common.Catalogs
+import dev.niza.macrorestore.common.SystemState
+import dev.niza.macrorestore.macro.Macro
 import dev.niza.macrorestore.triggers.TriggerContextInfo
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -123,18 +126,22 @@ class WebhookServer(private val context: Context) {
                 handleMcp(method, body, client)
                 return
             }
-            AppGraph.graph(context).dispatch(
-                TriggerContextInfo(
-                    "webhook_received",
-                    variables = mapOf(
-                        "webhook_id" to id.toString(), "webhook_path" to path, "webhook_method" to method,
-                        "webhook_body" to body, "webhook_query" to query, "webhook_secret" to (headers["x-secret"] ?: query.split('&').firstOrNull { it.startsWith("secret=") }?.removePrefix("secret").orEmpty()),
-                    ),
+            val graph = AppGraph.graph(context)
+            val event = TriggerContextInfo(
+                "webhook_received",
+                variables = mapOf(
+                    "webhook_id" to id.toString(), "webhook_path" to path, "webhook_method" to method,
+                    "webhook_body" to body, "webhook_query" to query, "webhook_secret" to (headers["x-secret"] ?: query.split('&').firstOrNull { it.startsWith("secret=") }?.removePrefix("secret").orEmpty()),
                 ),
             )
-            synchronized(slot.lock) {
-                val deadline = System.currentTimeMillis() + 15_000
-                while (!slot.done && System.currentTimeMillis() < deadline) slot.lock.wait(500)
+            graph.dispatch(event)
+            // 没有任何宏会「HTTP 应答」时不等：等满 15 秒只会让调用方（含本应用的 http_request 动作，默认超时也是 15 秒）先超时，
+            // 服务器再写响应就是 Broken pipe（模拟器实测 15.3 s 后 -1）。有应答宏时才等。
+            if (WebhookResponder.awaited(graph.engine.macros.value, event, graph.state)) {
+                synchronized(slot.lock) {
+                    val deadline = System.currentTimeMillis() + 15_000
+                    while (!slot.done && System.currentTimeMillis() < deadline) slot.lock.wait(500)
+                }
             }
             pending.remove(id)
             val status = slot.status
@@ -231,5 +238,20 @@ class WebhookServer(private val context: Context) {
             instance = server
             return server.start(port)
         }
+    }
+}
+
+/** 这次 webhook 请求要不要等「HTTP 应答」：只有启用的 webhook 宏匹配本次请求、且带启用的「HTTP 应答」动作时才等。纯函数，便于测试。 */
+object WebhookResponder {
+    fun awaited(macros: List<Macro>, event: TriggerContextInfo, state: SystemState): Boolean {
+        val info = Catalogs.trigger("webhook_received") ?: return false
+        return macros.asSequence()
+            .filter { it.enabled }
+            .flatMap { macro -> macro.triggers.filter { it.enabled && it.typeId == "webhook_received" }.map { macro to it } }
+            .any { (macro, trigger) ->
+                // 匹配器抛异常时保守地等（与加这个判断之前的行为一致）
+                runCatching { info.matcher(trigger, event, state) }.getOrDefault(true) &&
+                    macro.actions.any { it.enabled && it.typeId == "http_server_response" }
+            }
     }
 }

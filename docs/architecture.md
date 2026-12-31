@@ -116,7 +116,7 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 ## 8. 怎么加一种触发器 / 动作 / 约束
 
 1. **触发器**：在 `TriggerCatalog` 加一项（`typeId`、分类、字段、`eventTypes`、`matcher`，状态型打开 `edgeTriggered`）→ 在 `triggers/` 加一个监听器，把系统事件派发成同名 `eventType`。动态注册广播时注意：声明了 data scheme 的 IntentFilter 不匹配没有 data 的 Intent，`ACTION_PACKAGE_*`（带 `package:` 数据）必须和其他无 data 的广播分开注册；非系统广播（第三方应用发的自定义 action）在 Android 14+ 要用 `ContextCompat.registerReceiver(..., RECEIVER_EXPORTED)`。`CatalogTest` 会检查 id 唯一、分类存在、默认值能过校验。
-2. **动作**：在 `ActionCatalog` 加一项 → 在对应的 `ActionHandler`（如 `SystemActions`、`OverlayActions`）的 `handle` 里加分支（新家族就新建一个处理器并挂进 `AndroidActionExecutor` 的处理器链），权限/系统能力不足时返回 `ActionOutcome.failure("原因")`。
+2. **动作**：在 `ActionCatalog` 加一项 → 在对应的 `ActionHandler`（如 `SystemActions`、`OverlayActions`）的 `handle` 里加分支（新家族就新建一个处理器并挂进 `AndroidActionExecutor` 的处理器链），权限/系统能力不足时返回 `ActionOutcome.failure("原因")`。`set_` 前缀不保留给设置项，但执行器只把 `SettingSpecs` 里真实存在的 `set_<id>` 交给设置项分支，其余一律走处理器链——`ActionRoutingTest` 对目录里每个 `set_*` 动作跑一遍，不许出现「未知设置」或「尚未实现」（第十一批前这里按前缀一刀切，19 个 `set_*` 动作在设备上全被判成「未知设置」，直调处理器的测试却全是绿的）。
 3. **约束**：在 `ConstraintCatalog` 加一项，`evaluate` 只读 `ExecutionContext`（`state` 设备状态、`now()`、`resolve()` 变量、`triggerContext` 事件数据）。
 4. 新字段类型：`FieldType` 加一个子类，`ItemDialogs.FieldEditor` 加对应控件。
 
@@ -128,3 +128,14 @@ Robolectric 运行时下载 android-all 镜像同理（`robolectric.dependency.r
 ### 模拟器实测（没有真机时）
 
 SDK 里的 `system-images;android-31;google_apis;x86_64` + `emulator`（WHPX）45 秒开机；AVD 放 `D:\Codex\tools\android-sdk\avd`（`ANDROID_AVD_HOME`）。流程：`adb install -r -g app-debug.apk` → `adb shell am start -W -n dev.niza.macrorestore/.ui.MainActivity` → `adb logcat -d --pid=$(adb shell pidof …)` 看有没有异常 → 想跑宏就把一份 `macros.json` 用 `run-as` 写进 `files/`、重启应用，再 `am broadcast -a dev.niza.macrorestore.INVOKE_MACRO -n ….triggers.IntentReceiver --es macro_id <id> --es source intent`；叠层用 `dumpsys window windows` 看窗口、`screencap` 截图核对；悬浮窗权限用 `appops set … SYSTEM_ALERT_WINDOW allow`，无障碍用 `settings put secure enabled_accessibility_services`。纯 .class 的 jar（如 bsh）要在设备上单独试，必须先 `d8` 成 dex 并把 jar 资源一起带上，ART 才认。 MCP 端点用 `adb forward tcp:18089 tcp:8089` 后向 `http://127.0.0.1:18089/mcp` POST JSON-RPC；NFC 标签可用 `am start -a android.nfc.action.NDEF_DISCOVERED -d macrorestore://tag/<名字>` 模拟扫描；快捷方式选择器 `am start -a android.intent.action.CREATE_SHORTCUT -n <pkg>/.ui.ShortcutPickerActivity`。
+
+### 系统性扫测（`tools/device-sweep.ps1`，需要 PowerShell 7）
+
+单元测试直调处理器/接收器，测不出「注册类静默失效」和「分派错位」——第十批的 IntentFilter 混用、第十一批的 `set_*` 前缀吞动作，都是模拟器扫出来的。脚本的做法：每个触发器一个宏（触发 → BeanShell 写全局变量 `sw_<名>`），装 APK、推 `macros.json`，逐项 `adb` 刺激，`run-as cat shared_prefs/global_variables.xml` 判定哪些触发了；动作按可观测副作用判定（sms 表、`settings get`、`dumpsys`、时钟应用日志、HTTP 服务器应答体）。
+
+- `pwsh -File tools/device-sweep.ps1`：第一批 31 个触发器（屏幕/电源/包增删启/通话短信/空闲/Intent/通知/磁贴/定位/文件/秒表/应用开关/界面点击/滑动/截图/webhook）+ 排定触发器 + 一组动作；`-Phase2`：设置项状态/logcat/解锁/webhook 触发器 + 系统动作（短信、亮度、旋转、沉浸、闹钟、闪光灯、振动、HTTP、打开应用、HOME、截图）；`-SkipSetup` 跳过装包。
+- 判定要看「权威来源」：闹钟看时钟应用自己的日志 `logcat -d -s AlarmClock:I`（`HandleApiCalls: Created new alarm / Updated alarm`，同一时刻已存在时是更新；`dumpsys alarm` 条数不随新建变化），截图/文件看变量（外部目录 shell 和 `run-as` 都没权限列）。
+- 无障碍服务在 `adb install -r` + `am force-stop` 后会被系统记进 `Crashed services`，再 `settings put` 同一个值是空操作、不会重新绑定，应用打开/点击/滑动触发器全部收不到；必须在装包并启动应用之后「关→开」切换一次，脚本里是 `Enable-A11y`，并查 `dumpsys accessibility` 的 `Crashed services` 为空。
+- 刺激手段：自动旋转 `settings put system accelerometer_rotation`，深色 `cmd uimode night yes`，电量 `dumpsys battery set level`（会发 BATTERY_CHANGED，但 `getIntProperty` 不变，读电量要走粘性广播），锁屏解锁 `locksettings set-pin 1234` + `input text`，卸载/恢复应用 `pm uninstall --user 0` / `pm install-existing`，定位 `adb emu geo fix <lon> <lat>`（定位间隔设 1 分钟，默认 5 分钟会节流），电话 `adb emu gsm call/accept/cancel`，磁贴先 `cmd statusbar expand-settings` 再 `click-tile`，doze `dumpsys deviceidle force-idle`。
+- 诊断通道：「系统日志出现条目」触发器（字段是 `text`）配「运行 Java 代码」把 `{log_text}` 追加进全局变量，就能在 adb 侧读到每个动作的 ✓/✗ 原因。
+- 已知环境限制：模拟器无 NFC 硬件、无闪光灯，这台 SystemUI 截图后不发通知，默认网络是 MOBILE 没有 WiFi 可断，`call_missed` 偶发（电话状态抖动）。

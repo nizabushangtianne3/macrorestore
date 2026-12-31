@@ -371,9 +371,14 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
             watchers.clear()
             paths.forEach { path ->
                 runCatching {
-                    val observer = object : android.os.FileObserver(path, FileObserver.MOVED_TO or FileObserver.MODIFY or FileObserver.DELETE or FileObserver.CLOSE_WRITE) {
+                    // 目标还不存在时 inotify 挂不上（模拟器实测：先配触发器再创建文件，永远收不到）：改盯最近存在的祖先目录，按文件名过滤
+                    val target = File(path)
+                    val watched = if (target.exists()) target else nearestExistingAncestor(target, base)
+                    val filtered = watched.absolutePath != target.absolutePath
+                    val observer = object : android.os.FileObserver(watched.absolutePath, FileObserver.CREATE or FileObserver.MOVED_TO or FileObserver.MODIFY or FileObserver.DELETE or FileObserver.CLOSE_WRITE) {
                         override fun onEvent(event: Int, p: String?) {
-                            dispatch(TriggerContextInfo("file_changed", variables = mapOf("file_path" to path, "file_name" to p.orEmpty())))
+                            if (filtered && (p == null || !p.endsWith(target.name))) return
+                            dispatch(TriggerContextInfo("file_changed", variables = mapOf("file_path" to path, "file_name" to (p ?: target.name))))
                         }
                     }
                     observer.startWatching()
@@ -381,6 +386,18 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
                 }
             }
         }
+    }
+
+    /** 应用外部文件目录下的缺失路径直接创建父目录；其他位置往上找到第一个存在的祖先。 */
+    private fun nearestExistingAncestor(target: File, base: File): File {
+        val parent = target.parentFile ?: return target
+        if (target.absolutePath.startsWith(base.absolutePath)) {
+            parent.mkdirs()
+            if (parent.exists()) return parent
+        }
+        var current = parent
+        while (current != null && !current.exists()) current = current.parentFile
+        return current ?: target
     }
 
     /** Open-Meteo 免费接口（无需密钥）：按最近定位取当前天气，失败保留旧缓存。 */

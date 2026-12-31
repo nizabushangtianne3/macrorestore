@@ -109,7 +109,7 @@ class AndroidActionExecutor(private val context: Context, state: AndroidSystemSt
                 "keyboard_picker" -> keyboardPicker()
                 "expand_status_bar" -> expandStatusBar()
                 "collapse_status_bar" -> collapseStatusBar()
-                else -> if (action.typeId.startsWith("set_")) {
+                else -> if (settingSpecId(action.typeId) != null) {
                     executeSetting(action)
                 } else {
                     handlers.firstNotNullOfOrNull { it.handle(action, exec) }
@@ -122,6 +122,14 @@ class AndroidActionExecutor(private val context: Context, state: AndroidSystemSt
             ActionOutcome.failure(e.message ?: e::class.java.simpleName)
         }
     }
+
+    /**
+     * 只认 SettingSpecs 里真实存在的 `set_<id>`（设置亮度/自动旋转/省电模式这类由设置项生成的动作）。
+     * 不能按 `set_` 前缀一刀切：`set_alarm_clock`、`set_immersive_mode`、`set_wallpaper`、`set_macro_enabled` 等
+     * 19 个动作各有专门处理器，前缀分支会抢在处理器链前面把它们判成「未知设置」（模拟器扫测抓到的真实缺陷，单元测试直调处理器测不出）。
+     */
+    private fun settingSpecId(typeId: String): String? =
+        typeId.takeIf { it.startsWith("set_") }?.removePrefix("set_")?.let { SettingSpecs.byId(it)?.id }
 
     /** 由 SettingSpecs 生成的设置动作：typeId = set_<id>；开关类支持 开/关/切换。 */
     private suspend fun executeSetting(action: Action): ActionOutcome {

@@ -11,7 +11,7 @@ import dev.niza.macrorestore.triggers.AlarmScheduler
 /** 清单里的通用接收器：外部应用/快捷方式/通知按钮用 action=dev.niza.macrorestore.INTENT 发广播即可触发「收到 Intent」。 */
 class IntentReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_INVOKE && intent.action != ACTION_INTENT_RECEIVED) return
+        // 清单只登记了 INVOKE/INTENT 两个 action；其他 action 只会来自 MacroService 按宏配置动态注册的接收器，同样按「收到 Intent」派发
         val graph = AppGraph.graph(context)
         val variables = intent.extras?.keySet()?.associateWith { key -> intent.extras?.get(key)?.toString().orEmpty() }.orEmpty()
         if (intent.action == ACTION_INVOKE) {
@@ -24,7 +24,8 @@ class IntentReceiver : BroadcastReceiver() {
         graph.dispatch(
             TriggerContextInfo(
                 "intent_received",
-                variables = variables + mapOf("intent_action" to (variables["intent_action"] ?: intent.getStringExtra("intent_action").orEmpty())),
+                // 匹配用的是 Intent 自身的 action（extras 里同名键只作补充）；隐式广播由 MacroService 按配置的 action 动态注册接收
+                variables = variables + mapOf("intent_action" to (intent.action ?: variables["intent_action"].orEmpty())),
             ),
         )
     }

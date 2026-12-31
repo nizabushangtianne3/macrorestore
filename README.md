@@ -49,6 +49,8 @@ Android 自动化应用：**宏 = 触发器（什么时候）+ 动作（做什�
 
 模拟器实测（Android 12 / API 31 x86_64）：APK 安装、冷启动 3.3 s、前台服务与无障碍服务正常；`java_script` 在应用内 ART 上跑出 `result=42 list=[on-art]`；相机圈叠层挂上/摘除并截图确认；无障碍连接时注册指纹手势回调不崩。第十批实测：亮屏/灭屏/电量/电源连接与断开/飞行模式/蓝牙开启/连按电源键/每周某天定时/系统日志/NFC 标签 Intent/桌面快捷方式运行全部触发成功；MCP 端点 initialize、tools/list、tools/call（含中文参数、宏经「HTTP 应答」回传结果）、未知工具报错、通知回 202 全部正确。实测还抓出两个老 bug 并已修：`SystemEventReceiver` 把无 data 的系统广播和带 `addDataScheme("package")` 的包事件塞在同一个 IntentFilter 里，亮屏/电量/解锁/耳机等从第二批起就一直收不到（现在拆成两个过滤器，有 Robolectric 测试守着）；Webhook 服务器按字节长度读字符流，请求体含中文时卡 15 秒超时（现在按字节读）。未实测：三星 Routines、Pebble、真机指纹手势、Wear 手表侧、蓝牙设备连接（模拟器无法配对）、WiFi 连接/断开（这台模拟器默认走 MOBILE 网络，没有 WiFi 网络可断；matcher 已改为优先用事件带的连接状态，有单元测试）。
 
+第十一批是系统性扫测（`tools/device-sweep.ps1`，同一台 Android 12 模拟器）：每个触发器一个宏（触发即写全局变量），逐项 `adb` 刺激、`run-as` 读偏好判定；动作看系统侧的可观测副作用（短信表、`settings get`、`dumpsys`、时钟应用日志、HTTP 服务器应答体）。结果：第一批 31 个触发器触发 27 个，第二批 6 个全部触发；未触发的 4 个全是环境限制——NFC 开/关（模拟器无 NFC 硬件）、截图（这台 SystemUI 截图后不发通知）、未接来电（模拟器电话状态抖动，手动 RINGING→IDLE 验证正常）；动作 send_sms、set_brightness、force_rotation、set_immersive_mode、set_alarm_clock、vibrate、http_request、open_app、HOME、take_screenshot、media_volume、notification、write_file 生效，flashlight 模拟器无闪光灯。扫测抓出并修掉的真问题：① **19 个 `set_*` 动作在设备上全是死的**——执行器按 `set_` 前缀把动作先交给「设置项」分支，`set_alarm_clock`、`set_immersive_mode`、`set_wallpaper`、`set_macro_enabled`、`set_ringtone`、`set_display_density` 等全被判成「未知设置」，而直调处理器的单元测试一直是绿的；现在只认 `SettingSpecs` 里真实存在的 `set_<id>`，`ActionRoutingTest` 对目录里每个 `set_*` 动作跑一遍；② Webhook 服务器在没有任何宏会「HTTP 应答」时也空等 15 秒，`http_request` 动作（默认超时也是 15 秒）先超时、服务器再写响应就是 Broken pipe；现在只在有匹配的应答宏时才等（`WebhookResponderTest`）；③ 「应用关闭」的 matcher 比对的是 `previous_package`（切过去的新应用），被关的应用永远对不上；Pixel 系桌面的 `getLaunchIntentForPackage` 返回 null，回桌面被当成「没有应用在前台」，前一个应用等不到 closed（`ForegroundAppMatcherTest` + 按 HOME 角色判定桌面）；④ 「收到指定 Intent 广播」的 matcher 没用 Intent 自身的 action，清单接收器在 Android 8+ 又收不到隐式广播——改为按宏配置动态注册（`RECEIVER_EXPORTED`）并随宏列表变化重新对齐；⑤ 文件监听的目标不存在时直接失效，改为盯最近存在的祖先目录按文件名过滤；⑥ 电量读取 `getIntProperty` 在模拟器上停在 100，改读粘性 BATTERY_CHANGED；⑦ Android 11+ 包可见性：清单补 `<queries>`（SET_ALARM、相机、拨号、TTS 等），否则 `resolveActivity` 误报「没有时钟应用」；⑧ 本机 webhook 走明文 HTTP，补 `network_security_config`。扫测脚本本身踩的坑也写进了 `docs/architecture.md` 第 9 节：`adb install -r` 后无障碍服务会被系统记进 Crashed services，`settings put` 同一个值不会重新绑定，必须关→开切换一次；闹钟判据要看时钟应用日志，`dumpsys alarm` 条数不随新建变化。
+
 其他：
 
 - MagicText：文本里写 `{变量}`，来源依次是 `{loop_index}`/`{macro_name}` → 局部变量 → 全局变量 → 触发上下文数据（`{sms_sender}`、`{notif_title}`、`{app_package}`……）→ 内置时间变量（`{year}` `{month}` `{day}` `{hour}` `{minute}` `{weekday_name}` `{date}` `{time}`）。
@@ -63,6 +65,7 @@ Android 自动化应用：**宏 = 触发器（什么时候）+ 动作（做什�
 ```bash
 ./gradlew :app:testDebugUnitTest   # 单元测试（引擎/表达式/目录 + Robolectric：存储、事件映射、闹钟）
 ./gradlew :app:assembleDebug       # app/build/outputs/apk/debug/app-debug.apk
+pwsh -File tools/device-sweep.ps1  # 模拟器系统性扫测（第一批 31 个触发器 + 动作）；-Phase2 跑第二批；需要 PowerShell 7
 ```
 
 环境：JDK 17、Android SDK Platform 37.1（`compileSdk 37` + `compileSdkMinor 1`）、AGP 9.5.3、Kotlin 2.5.0、Gradle 9.8.0。

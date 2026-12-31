@@ -49,8 +49,9 @@ object TriggerCatalog {
                 FieldSpec("level", "电量百分比", FieldType.Number, default = "20", required = true),
             ),
             eventTypes = event("battery_changed"), edgeTriggered = { true },
-            matcher = { trigger, _, state ->
-                val level = state.batteryPercent()
+            matcher = { trigger, ctx, state ->
+                // 事件带了电量就用事件的（与系统广播一致），没带才读实时状态
+                val level = ctx["battery_level"]?.toIntOrNull() ?: state.batteryPercent()
                 val target = trigger.int("level", 20)
                 if (trigger.string("mode", "below") == "below") level <= target else level >= target
             },
@@ -194,7 +195,8 @@ object TriggerCatalog {
             typeId = "app_closed", name = "应用关闭", category = "app", icon = "📱",
             fields = listOf(FieldSpec("app", "应用", FieldType.App, required = true)),
             eventTypes = event("foreground_app"),
-            matcher = { trigger, context, _ -> context["app_event"] == "closed" && context["previous_package"] == trigger.string("app") },
+            // 关闭事件里 app_package 是被关掉的应用，previous_package 是切过去的新应用（模拟器实测：回桌面关掉设置时原来比对的是桌面，永远对不上）
+            matcher = { trigger, context, _ -> context["app_event"] == "closed" && context["app_package"] == trigger.string("app") },
             searchTerms = listOf("后台", "关闭应用", "app", "应用切换"),
         ),
     ) + stateTriggers() + macroTriggers() + timeTriggers() + environmentTriggers()
@@ -250,7 +252,7 @@ object TriggerCatalog {
             simple("file_changed", "文件/目录被修改", "app", "📄", "file_changed", listOf(FieldSpec("path", "路径（相对=应用外部文件目录）", FieldType.Text, required = true)), matcher = { t, ctx, _ -> contains(ctx["file_path"], t.string("path")) }, terms = listOf("文件", "变化", "file", "watch")),
             simple("fingerprint_gesture", "指纹手势", "user_input", "👆", "fingerprint_gesture", listOf(FieldSpec("gesture", "手势", FieldType.Choice(listOf(ChoiceOption("any", "任意"), ChoiceOption("swipe_up", "上滑"), ChoiceOption("swipe_down", "下滑"), ChoiceOption("swipe_left", "左滑"), ChoiceOption("swipe_right", "右滑"))), default = "any")), matcher = { t, ctx, _ -> t.string("gesture") == "any" || t.string("gesture") == ctx["gesture"] }, terms = listOf("指纹", "手势", "fingerprint")),
             simple("calendar_event", "日历事件即将/正在开始", "time", "📅", "calendar_event", listOf(contains("title", "标题包含")), matcher = { t, ctx, _ -> contains(ctx["event_title"], t.string("title")) }, terms = listOf("日历", "事件", "calendar")),
-            simple("intent_received", "收到指定 Intent 广播", "app", "📨", "intent_received", listOf(FieldSpec("action", "Action（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["intent_action"], t.string("action")) }, terms = listOf("intent", "广播", "broadcast")),
+            simple("intent_received", "收到指定 Intent 广播", "app", "📨", "intent_received", listOf(FieldSpec("action", "Action（隐式广播必须填写才会动态注册接收器；留空只匹配显式发给本应用的广播）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["intent_action"], t.string("action")) }, terms = listOf("intent", "广播", "broadcast")),
             simple("locale_plugin", "Locale/Tasker 插件触发", "app", "🧩", "locale_plugin", terms = listOf("插件", "tasker", "locale")),
             simple("invoked_by", "被指定方式调用", "app", "▶️", "invoked", listOf(FieldSpec("source", "来源", FieldType.Choice(listOf(ChoiceOption("any", "任意"), ChoiceOption("scene", "场景按钮"), ChoiceOption("floating_button", "悬浮按钮"), ChoiceOption("floating_text", "悬浮文字点击"), ChoiceOption("floating_text_long_click", "悬浮文字长按"), ChoiceOption("bubble", "气泡"), ChoiceOption("option_dialog", "选择对话框"), ChoiceOption("overlay_dialog", "叠层对话框"), ChoiceOption("notification", "通知按钮"), ChoiceOption("animation_overlay", "动画叠层点击"), ChoiceOption("test_run", "试运行"), ChoiceOption("widget", "小部件按钮"), ChoiceOption("power_menu", "电源菜单设备控制"), ChoiceOption("drawer", "抽屉"))), default = "any")), matcher = { t, ctx, _ -> t.string("source") == "any" || t.string("source") == ctx["invoked_by"] }, terms = listOf("调用", "invoked", "来源")),
             simple("shortcut_pressed", "桌面快捷方式被点击", "user_input", "🔗", "shortcut_pressed", listOf(FieldSpec("shortcut", "快捷方式 ID（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["shortcut"], t.string("shortcut")) }, terms = listOf("快捷方式", "shortcut")),

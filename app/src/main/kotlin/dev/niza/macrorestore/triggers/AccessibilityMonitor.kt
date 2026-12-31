@@ -86,7 +86,9 @@ class AccessibilityMonitor : AccessibilityService() {
             }
             return
         }
-        if (packageName in IGNORED_PACKAGES || !isLaunchable(packageName)) return
+        // 桌面不一定「可启动」：Pixel 系列的 NexusLauncherActivity 在清单里是 disabled，getLaunchIntentForPackage 返回 null（模拟器实测），
+        // 按可启动过滤会把回桌面当成「没有应用在前台」，前一个应用就永远等不到 closed。所以 HOME 角色的桌面也算有效前台。
+        if (packageName in IGNORED_PACKAGES || !(isLaunchable(packageName) || isLauncher(packageName))) return
         val previous = lastForegroundPackage
         if (packageName == previous) return
         lastForegroundPackage = packageName
@@ -283,6 +285,11 @@ class AccessibilityMonitor : AccessibilityService() {
 
     private fun isLaunchable(packageName: String): Boolean =
         packageManager.getLaunchIntentForPackage(packageName) != null
+
+    private fun isLauncher(packageName: String): Boolean =
+        runCatching {
+            packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        }.getOrNull() == packageName
 
     companion object {
         @Volatile
