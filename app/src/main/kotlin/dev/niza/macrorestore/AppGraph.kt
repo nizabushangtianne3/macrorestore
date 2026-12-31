@@ -1,6 +1,7 @@
 package dev.niza.macrorestore
 
 import dev.niza.macrorestore.action.AndroidActionExecutor
+import dev.niza.macrorestore.action.EngineBridge
 import dev.niza.macrorestore.common.AndroidSystemState
 import dev.niza.macrorestore.data.MacroFile
 import dev.niza.macrorestore.data.MacroFileStore
@@ -34,6 +35,11 @@ class AppGraph(private val context: Context) {
 
     private var started = false
 
+    init {
+        // 宏控制/日志类动作经桥回到引擎；放在 init 里保证任何路径拿到执行器时桥已接好。
+        executor.attachEngine(EngineBridge(engine))
+    }
+
     fun start() {
         if (started) return
         started = true
@@ -42,7 +48,11 @@ class AppGraph(private val context: Context) {
         scope.launch { engine.macros.collect { scheduler.reconcile(it) } }
         state.macrosProvider = { engine.macros.value }
         state.runningProvider = { id -> engine.isRunning(id) }
+        state.pausedProvider = { engine.paused }
+        engine.onMacrosChanged = { macros -> store.save(macros) }
         engine.submit(store.load())
+        // 宏列表就绪后再派发「应用启动完成」，带 app_started 触发器的宏才能用上刚加载的宏与变量。
+        engine.onEvent(TriggerContextInfo("app_started"))
     }
 
     fun save(macros: List<Macro>) {

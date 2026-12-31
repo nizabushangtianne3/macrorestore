@@ -9,7 +9,7 @@ $done = @{
     OutgoingCallTrigger='call_outgoing'; CallEndedTrigger='call_ended'; CallMissedTrigger='call_missed'; NotificationTrigger='notification_posted'; RegularIntervalTrigger='timer'; DayTimeTrigger='day_time'
     ScreenOnOffTrigger='screen_on|screen_off'; WifiConnectionTrigger='wifi_connected|wifi_disconnected'; WifiSSIDTrigger='wifi_connected'; ApplicationLaunchedTrigger='app_opened'
     ManualTrigger='manual'; FloatingButtonTrigger='manual'; WidgetPressedTrigger='manual'; ShortcutTrigger='manual'; InvokedByQuickRunTrigger='manual'
-    MacroDroidInitialisedTrigger='boot_completed'; TimerTrigger='timer'; EmptyTrigger='manual'; SeparatorTrigger='manual'
+    MacroDroidInitialisedTrigger='app_started'; TimerTrigger='timer'; EmptyTrigger='manual'; SeparatorTrigger='manual'
     AutoRotateChangeTrigger='state_auto_rotate'; AutoSyncChangeTrigger='state_auto_sync'; BatterySaverTrigger='state_battery_saver'; BatteryTemperatureTrigger='state_battery_temperature'
     DarkThemeTrigger='state_dark_theme'; DataOnOffTrigger='state_data'; DayDreamTrigger='state_daydream'; DockTrigger='state_dock'; GPSEnabledTrigger='state_gps'; HotspotTrigger='state_hotspot'
     IpAddressChangeTrigger='ip_address_changed'; NFCStateTrigger='state_nfc'; PriorityModeTrigger='state_priority_mode'; LightSensorTrigger='state_light_level'; SignalOnOffTrigger='state_signal'
@@ -17,6 +17,7 @@ $done = @{
     CellConnectionTypeChangeTrigger='state_cell_type'; VpnTrigger='state_vpn'; CameraFlashlightTrigger='state_torch'; CameraInUseTrigger='state_camera_in_use'; ProximityTrigger='state_proximity'
     OrientationTrigger='state_orientation'; FlipDeviceTrigger='state_face'; FoldAngleTrigger='state_fold_angle'; SunriseSunsetTrigger='sunrise_sunset'; SleepTrigger='device_idle'
     MacroFinishedTrigger='macro_finished'; MacroEnabledTrigger='macro_enabled'; DataUsedTrigger='state_data_used'; UsbDeviceConnectionTrigger='state_usb_device'; DayTrigger='day_of_month'
+    MacroDroidEnabledTrigger='engine_enabled'; InvokedByRunMacroTrigger='invoked_by_macro'
   }
   action = @{
     ToastAction='toast'; NotificationAction='notification'; VibrateAction='vibrate'; SetVariableAction='set_variable'; IfConditionAction='if'; ElseAction='else'; EndIfAction='end_if'
@@ -28,6 +29,19 @@ $done = @{
     SetPriorityMode='set_priority_mode'; SetVibrateAction='set_vibrate_when_ringing'; VolumeIncrementDecrementAction='volume_up_down'; SpeakerPhoneAction='set_speakerphone'; DarkThemeAction='set_dark_theme'
     BatterySaverAction='set_battery_saver'; AmbientDisplayAction='set_ambient_display'; DayDreamAction='set_daydream'; KeepAwakeAction='keep_awake'; ForceScreenRotationAction='force_rotation'
     SetLanguageAction='set_language'; SetKeyboardAction='keyboard_picker'; ExpandCollapseStatusBarAction='expand_status_bar|collapse_status_bar'
+    # 第三批：宏控制/对话框/文件/网络/媒体/系统/界面自动化。ConfirmNextAction、IfConfirmedThenAction 的「否则」分支结构未单独还原，按确认对话框计。
+    ForceMacroRunAction='run_macro'; DisableMacroAction='set_macro_enabled'; DeleteMacroAction='delete_macro'; DisableMacroDroidAction='disable_macrodroid|enable_macrodroid'
+    ClearVariablesAction='clear_variables'; DeleteVariableAction='delete_variable'; LogAction='log_message'; ClearLogAction='clear_log'; ExportLogAction='export_log'
+    BreakFromLoopAction='break_loop'; ContinueLoopAction='continue_loop'; MessageDialogAction='dialog_message'; OptionDialogAction='dialog_choice'; SelectionDialogAction='dialog_choice'
+    ConfirmNextAction='dialog_confirm'; IfConfirmedThenAction='dialog_confirm'; ReadFileAction='read_file'; WriteToFileAction='write_file'; FileOperationAction='file_operation'
+    FileOperationAllFilesAction='file_operation'; FileOperationV21Action='file_operation'; OpenFileAction='open_file'; ShareTextAction='share_text'; HttpRequestAction='http_request'; UDPCommandAction='udp_command'
+    TakePictureAction='take_photo'; RecordMicrophoneAction='record_audio'; ControlMediaAction='control_media'; SayTimeAction='say_time'; SetAlarmClockAction='set_alarm_clock'
+    MakeCallAction='make_call'; AnswerCallAction='answer_call'; RejectCallAction='reject_call'; ForwardSMSAction='forward_sms'; SendDataSMSAction='send_data_sms'; GetContactsAction='get_contacts'
+    AddCalendarEntryAction='add_calendar_event'; ClearCallLogAction='clear_call_log'; OpenCallLogAction='open_call_log'; OpenLastPhotoAction='open_last_photo'; LaunchHomeScreenAction='launch_home_screen'
+    PressBackAction='press_back'; ConfigureAppNotificationsAction='open_app_notifications'; GetInstalledAppsAction='get_installed_apps'; KillBackgroundAppAction='kill_background_app'; CloseApplicationAction='kill_background_app'
+    LaunchActivityAction='open_app_activity'; SendIntentAction='send_intent'; SetRingtoneAction='set_ringtone'; SetNotificationSoundAction='set_ringtone'; SetWallpaperAction='set_wallpaper'
+    SecureSettingsAction='system_setting'; SystemSettingAction='system_setting'; SyncAccountAction='sync_account'; WifiSSIDScanAction='wifi_ssid_scan'
+    UIInteractionAction='ui_click|ui_input_text|ui_gesture'; TouchScreenAction='ui_click|ui_gesture'; ReadScreenContentsAction='get_screen_text'
   }
   constraint = @{
     AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'
@@ -45,7 +59,9 @@ $done = @{
 $skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }
 $entries = New-Object System.Collections.Generic.List[object]
 foreach ($kind in 'trigger','action','constraint') {
-  $dir = @{ trigger='triggers'; action='action'; constraint='constraint' }[$kind]; $files = Get-ChildItem (Join-Path $java $dir) -File -Filter *.java | Select-Object -ExpandProperty BaseName | Where-Object { $skip[$kind] -notcontains $_ } | Sort-Object
+  $dir = @{ trigger='triggers'; action='action'; constraint='constraint' }[$kind]; $suffix = @{ trigger='Trigger'; action='Action'; constraint='Constraint' }[$kind]
+  # 只统计真正的类型类：类名以 Trigger/Action/Constraint 结尾，或已在 done 表里。jadx 把同包的混淆辅助类（a、b0、k…）也放在这些目录下，它们不是功能项。
+  $files = Get-ChildItem (Join-Path $java $dir) -File -Filter *.java | Select-Object -ExpandProperty BaseName | Where-Object { ($_ -like "*$suffix" -or $done[$kind].ContainsKey($_)) -and $skip[$kind] -notcontains $_ } | Sort-Object
   foreach ($c in $files) {
     $t = $done[$kind][$c]
     $entries.Add([ordered]@{ kind=$kind; class=$c; status=$(if ($t) {'done'} else {'pending'}); typeId=$(if ($t) {$t} else {$null}) })

@@ -1,7 +1,6 @@
 package dev.niza.macrorestore.action
 
 import android.Manifest
-import android.app.PendingIntent
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -23,8 +22,6 @@ import android.provider.Settings
 import android.speech.tts.TextToSpeech
 import android.telephony.SmsManager
 import android.widget.Toast
-import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import dev.niza.macrorestore.R
 import dev.niza.macrorestore.common.ActionExecutor
@@ -35,9 +32,8 @@ import dev.niza.macrorestore.common.ScheduleCalc
 import dev.niza.macrorestore.common.SettingIO
 import dev.niza.macrorestore.common.SettingKind
 import dev.niza.macrorestore.common.SettingSpecs
-import dev.niza.macrorestore.notification.NotificationChannels
+import dev.niza.macrorestore.notification.Notifier
 import dev.niza.macrorestore.triggers.AccessibilityMonitor
-import dev.niza.macrorestore.ui.MainActivity
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -46,16 +42,32 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.util.UUID
 
 /**
- * 普通动作在 Android 上的执行器。每个分支自己检查权限、把失败原因说清楚（引擎会写进日志）；
+ * 普通动作在 Android 上的执行器。设备/媒体/通知这类老分支直接写在这里，宏控制、对话框、文件、网络、系统、界面自动化
+ * 交给 [handlers] 里的处理器链（认领的返回结果，不认领返回 null）。每个分支自己检查权限、把失败原因说清楚（引擎会写进日志）；
  * 系统明确限制的（Android 10+ 普通 App 不能直接开关 WiFi、飞行模式要 WRITE_SECURE_SETTINGS）如实报告，不假装成功。
  */
-class AndroidActionExecutor(private val context: Context, private val state: AndroidSystemState) : ActionExecutor {
+class AndroidActionExecutor(private val context: Context, state: AndroidSystemState) : ActionExecutor {
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private val mainHandler = Handler(Looper.getMainLooper())
     private var torchOn = false
     private var tts: TextToSpeech? = null
     private var ttsReady: CompletableDeferred<Unit>? = null
+    private val actionContext = ActionContext(context, state)
+    private val handlers = listOf(
+        MacroControlActions(actionContext),
+        DialogActions(actionContext),
+        FileActions(actionContext),
+        NetworkActions(actionContext),
+        MediaActions(actionContext),
+        SystemActions(actionContext),
+        UiActions(actionContext),
+    )
+
+    /** 引擎建好后由 AppGraph 注入：宏控制/日志类动作要回调引擎。 */
+    fun attachEngine(engine: EngineConnector) {
+        actionContext.engine = engine
+    }
 
     override suspend fun execute(action: Action, exec: ExecutionContext): ActionOutcome = withContext(Dispatchers.Main.immediate) {
         try {
@@ -89,7 +101,12 @@ class AndroidActionExecutor(private val context: Context, private val state: And
                 "keyboard_picker" -> keyboardPicker()
                 "expand_status_bar" -> expandStatusBar()
                 "collapse_status_bar" -> collapseStatusBar()
-                else -> if (action.typeId.startsWith("set_")) executeSetting(action) else ActionOutcome.failure("动作「${action.typeId}」尚未实现")
+                else -> if (action.typeId.startsWith("set_")) {
+                    executeSetting(action)
+                } else {
+                    handlers.firstNotNullOfOrNull { it.handle(action, exec) }
+                        ?: ActionOutcome.failure("动作「${action.typeId}」尚未实现")
+                }
             }
         } catch (e: SecurityException) {
             ActionOutcome.failure("权限不足：${e.message}")
@@ -181,19 +198,7 @@ class AndroidActionExecutor(private val context: Context, private val state: And
     }
 
     private fun notification(title: String, text: String, id: Int): ActionOutcome {
-        val manager = NotificationManagerCompat.from(context)
-        if (!manager.areNotificationsEnabled()) return ActionOutcome.failure("通知权限未开启")
-        val open = PendingIntent.getActivity(context, id, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        val notification = NotificationCompat.Builder(context, NotificationChannels.EVENTS)
-            .setSmallIcon(R.drawable.ic_stat_macro)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setAutoCancel(true)
-            .setContentIntent(open)
-            .build()
-        manager.notify(id, notification)
-        return ActionOutcome.OK
+        return if (Notifier.post(context, title, text, id)) ActionOutcome.OK else ActionOutcome.failure("通知权限未开启")
     }
 
     private fun vibrate(durationMs: Int): ActionOutcome {

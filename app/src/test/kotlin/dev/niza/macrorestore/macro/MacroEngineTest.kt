@@ -466,4 +466,116 @@ class MacroEngineTest {
         assertEquals(listOf("enabled!"), executor.resolvedMessages)
         assertTrue(engine.isEnabled("target") == true)
     }
+
+    @Test
+    fun breakAndContinueSteerTheNearestRepeat() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val macro = Macro(
+            id = "m",
+            actions = listOf(
+                Action(typeId = "repeat_start", config = mapOf("count" to "3")),
+                Action(typeId = "toast", config = mapOf("message" to "loop {loop_index}")),
+                Action(typeId = "if", config = mapOf("condition" to "{loop_index} == 1")),
+                Action(typeId = "continue_loop"),
+                Action(typeId = "end_if"),
+                Action(typeId = "toast", config = mapOf("message" to "after {loop_index}")),
+                Action(typeId = "if", config = mapOf("condition" to "{loop_index} == 2")),
+                Action(typeId = "break_loop"),
+                Action(typeId = "end_if"),
+                Action(typeId = "repeat_end"),
+                Action(typeId = "toast", config = mapOf("message" to "done")),
+                Action(typeId = "break_loop"),
+                Action(typeId = "toast", config = mapOf("message" to "still here")),
+            ),
+        )
+        val result = engine.runNow(macro)
+        assertEquals(listOf("loop 1", "loop 2", "after 2", "done", "still here"), executor.resolvedMessages)
+        assertEquals(1, result.failures.size, "循环外的 break 记为一条配置错误，但不吞掉后面的动作")
+    }
+
+    @Test
+    fun pausingEngineStillNotifiesWatchersAndBlocksSystemEvents() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val watcher = Macro(
+            id = "watcher",
+            triggers = listOf(Trigger(typeId = "engine_enabled", config = mapOf("mode" to "disabled"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "engine now paused"))),
+        )
+        val screenMacro = Macro(id = "screen", triggers = listOf(Trigger(typeId = "screen_on")), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "screen"))))
+        engine.submit(listOf(watcher, screenMacro))
+        engine.setPaused(true)
+        advanceUntilIdle()
+        assertTrue(engine.paused)
+        assertEquals(listOf("engine now paused"), executor.resolvedMessages, "「禁用」这件事本身要能被宏感知")
+        engine.onEvent(TriggerContextInfo("screen_on"))
+        advanceUntilIdle()
+        assertEquals(listOf("engine now paused"), executor.resolvedMessages, "暂停期间系统事件不触发宏")
+        engine.setPaused(true)
+        advanceUntilIdle()
+        assertEquals(1, executor.resolvedMessages.size, "重复设置不派发")
+        engine.setPaused(false)
+        advanceUntilIdle()
+        assertFalse(engine.paused)
+        assertEquals(1, executor.resolvedMessages.size, "watcher 只关心 disabled，恢复不应触发它")
+        engine.onEvent(TriggerContextInfo("screen_on"))
+        advanceUntilIdle()
+        assertEquals(listOf("engine now paused", "screen"), executor.resolvedMessages, "恢复后系统事件重新生效")
+    }
+
+    @Test
+    fun runMacroByIdWaitsForTargetAndRefusesRunningTargets() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val target = Macro(id = "target", name = "目标", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "target ran"))))
+        engine.submit(listOf(target))
+        val result = engine.runMacroById("target")
+        assertEquals(1, result?.actionsRun)
+        assertEquals(listOf("toast"), executor.types())
+        assertEquals(null, engine.runMacroById("missing"))
+        assertFalse(engine.launchMacroById("missing"))
+        assertTrue(engine.launchMacroById("target"))
+        advanceUntilIdle()
+        assertEquals(listOf("toast", "toast"), executor.types(), "不等待的运行也要真的跑起来")
+
+        lateinit var recursiveEngine: MacroEngine
+        val selfResults = ArrayList<MacroRunResult?>()
+        val recursive = object : ActionExecutor {
+            override suspend fun execute(action: Action, context: ExecutionContext): ActionOutcome {
+                if (action.string("message") == "self") selfResults += recursiveEngine.runMacroById("selfish")
+                return ActionOutcome.OK
+            }
+        }
+        recursiveEngine = MacroEngine(FakeState(), recursive, InMemoryVariableStore(), CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+        val selfish = Macro(id = "selfish", actions = listOf(Action(typeId = "toast", config = mapOf("message" to "self"))))
+        recursiveEngine.submit(listOf(selfish))
+        recursiveEngine.runNow(selfish)
+        assertEquals(listOf<MacroRunResult?>(null), selfResults, "目标正在运行（这里是它自己）时返回 null，绝不等待")
+    }
+
+    @Test
+    fun engineSideMacroChangesNotifyHostAndWatchers() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val saved = ArrayList<List<Macro>>()
+        engine.onMacrosChanged = { saved += it }
+        val watcher = Macro(
+            id = "watcher",
+            triggers = listOf(Trigger(typeId = "macro_enabled", config = mapOf("macro_id" to "b", "mode" to "disabled"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "b disabled"))),
+        )
+        engine.submit(listOf(Macro(id = "a"), Macro(id = "b"), watcher))
+        assertTrue(saved.isEmpty(), "界面 submit 不算引擎改动，不回调宿主")
+        assertTrue(engine.setMacroEnabled("b", false))
+        advanceUntilIdle()
+        assertEquals(listOf("b disabled"), executor.resolvedMessages, "引擎内启停也要派发 macro_enabled_changed")
+        assertFalse(engine.isEnabled("b")!!)
+        assertFalse(engine.setMacroEnabled("b", false), "已是该状态返回 false")
+        assertFalse(engine.setMacroEnabled("zzz", true))
+        assertTrue(engine.deleteMacro("a"))
+        assertFalse(engine.deleteMacro("a"))
+        assertEquals(listOf("b", "watcher"), engine.macros.value.map { it.id })
+        assertEquals(2, saved.size, "启停与删除各通知宿主一次")
+    }
 }

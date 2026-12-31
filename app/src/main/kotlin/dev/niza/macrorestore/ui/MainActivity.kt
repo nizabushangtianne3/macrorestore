@@ -39,6 +39,12 @@ class MainActivity : ComponentActivity() {
             add(Manifest.permission.PROCESS_OUTGOING_CALLS)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(Manifest.permission.BLUETOOTH_CONNECT)
             add(Manifest.permission.CAMERA)
+            add(Manifest.permission.RECORD_AUDIO)
+            add(Manifest.permission.CALL_PHONE)
+            add(Manifest.permission.ANSWER_PHONE_CALLS)
+            add(Manifest.permission.READ_CONTACTS)
+            add(Manifest.permission.WRITE_CALENDAR)
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
         }.filter { ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (wanted.isNotEmpty()) permissionLauncher.launch(wanted.toTypedArray())
     }

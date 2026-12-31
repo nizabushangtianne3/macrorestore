@@ -264,6 +264,27 @@ object TriggerCatalog {
             matcher = { trigger, ctx, _ -> (trigger.string("macro_id").isEmpty() || trigger.string("macro_id") == ctx["macro_id"]) && (ctx["enabled"] == "true") == (trigger.string("mode") == "enabled") },
             searchTerms = listOf("宏", "启用", "禁用", "macro"),
         ),
+        TriggerInfo(
+            typeId = "engine_enabled", name = "自动化引擎已启用/禁用", category = "app", icon = "⏸",
+            fields = listOf(
+                FieldSpec("mode", "状态", FieldType.Choice(listOf(ChoiceOption("enabled", "已启用（恢复）"), ChoiceOption("disabled", "已禁用（暂停）"))), default = "disabled"),
+            ),
+            eventTypes = setOf("engine_paused_changed"),
+            matcher = { trigger, ctx, _ -> (ctx["enabled"] == "true") == (trigger.string("mode") == "enabled") },
+            searchTerms = listOf("引擎", "禁用", "启用", "暂停", "disable", "enable"),
+        ),
+        TriggerInfo(
+            typeId = "invoked_by_macro", name = "被「运行宏」调用", category = "app", icon = "▶️",
+            eventTypes = setOf("invoked"),
+            matcher = { _, _, _ -> true },
+            searchTerms = listOf("调用", "运行宏", "invoked", "run macro"),
+        ),
+        TriggerInfo(
+            typeId = "app_started", name = "应用启动完成", category = "app", icon = "🚀",
+            eventTypes = setOf("app_started"),
+            matcher = { _, _, _ -> true },
+            searchTerms = listOf("启动", "初始化", "start", "init"),
+        ),
     )
 
     private fun timeTriggers(): List<TriggerInfo> = listOf(

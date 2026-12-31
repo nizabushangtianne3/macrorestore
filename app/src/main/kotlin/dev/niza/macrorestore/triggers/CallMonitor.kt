@@ -7,6 +7,15 @@ import android.telephony.TelephonyManager
 object CallState {
     @Volatile
     var lastNumber: String = ""
+
+    /** 是否正有来电振铃；「接听/拒接」动作用它给出更准确的结果说明。 */
+    @Volatile
+    var ringing: Boolean = false
+        private set
+
+    fun update(state: Int) {
+        ringing = state == TelephonyManager.CALL_STATE_RINGING
+    }
 }
 
 /**
@@ -19,6 +28,7 @@ class CallMonitor(private val telephony: TelephonyManager, private val dispatch:
     private val listener = object : PhoneStateListener() {
         @Deprecated("Deprecated in Java")
         override fun onCallStateChanged(state: Int, phoneNumber: String?) {
+            CallState.update(state)
             val number = phoneNumber?.takeIf { it.isNotBlank() } ?: CallState.lastNumber
             when {
                 state == TelephonyManager.CALL_STATE_RINGING && lastState != TelephonyManager.CALL_STATE_RINGING ->

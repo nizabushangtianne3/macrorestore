@@ -1,16 +1,16 @@
 {
   "source": "MacroDroid 6.2.9 (com.arlosoft.macrodroid) jadx-fresh 反编译产物；class 列表自动提取，typeId 由实现进度维护",
-  "generatedAt": "2026-12-31",
+  "generatedAt": "2027-01-01",
   "summary": {
     "trigger": {
       "total": 147,
-      "done": 59,
-      "pending": 88
+      "done": 61,
+      "pending": 86
     },
     "action": {
-      "total": 268,
-      "done": 50,
-      "pending": 218
+      "total": 236,
+      "done": 108,
+      "pending": 128
     },
     "constraint": {
       "total": 89,
@@ -430,8 +430,8 @@
     {
       "kind": "trigger",
       "class": "InvokedByRunMacroTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by_macro"
     },
     {
       "kind": "trigger",
@@ -496,8 +496,8 @@
     {
       "kind": "trigger",
       "class": "MacroDroidEnabledTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "engine_enabled"
     },
     {
       "kind": "trigger",
@@ -509,7 +509,7 @@
       "kind": "trigger",
       "class": "MacroDroidInitialisedTrigger",
       "status": "done",
-      "typeId": "boot_completed"
+      "typeId": "app_started"
     },
     {
       "kind": "trigger",
@@ -903,18 +903,6 @@
     },
     {
       "kind": "action",
-      "class": "a",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "a0",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "AccessibilityServiceAction",
       "status": "pending",
       "typeId": null
@@ -940,8 +928,8 @@
     {
       "kind": "action",
       "class": "AddCalendarEntryAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "add_calendar_event"
     },
     {
       "kind": "action",
@@ -982,8 +970,8 @@
     {
       "kind": "action",
       "class": "AnswerCallAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "answer_call"
     },
     {
       "kind": "action",
@@ -994,18 +982,6 @@
     {
       "kind": "action",
       "class": "AuthenticateUserAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "b",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "b0",
       "status": "pending",
       "typeId": null
     },
@@ -1030,24 +1006,12 @@
     {
       "kind": "action",
       "class": "BreakFromLoopAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "break_loop"
     },
     {
       "kind": "action",
       "class": "BubbleNotificationAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "c",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "c0",
       "status": "pending",
       "typeId": null
     },
@@ -1120,8 +1084,8 @@
     {
       "kind": "action",
       "class": "ClearCallLogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "clear_call_log"
     },
     {
       "kind": "action",
@@ -1138,8 +1102,8 @@
     {
       "kind": "action",
       "class": "ClearLogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "clear_log"
     },
     {
       "kind": "action",
@@ -1150,8 +1114,8 @@
     {
       "kind": "action",
       "class": "ClearVariablesAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "clear_variables"
     },
     {
       "kind": "action",
@@ -1162,8 +1126,8 @@
     {
       "kind": "action",
       "class": "CloseApplicationAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "kill_background_app"
     },
     {
       "kind": "action",
@@ -1174,8 +1138,8 @@
     {
       "kind": "action",
       "class": "ConfigureAppNotificationsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "open_app_notifications"
     },
     {
       "kind": "action",
@@ -1186,8 +1150,8 @@
     {
       "kind": "action",
       "class": "ConfirmNextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "dialog_confirm"
     },
     {
       "kind": "action",
@@ -1204,14 +1168,14 @@
     {
       "kind": "action",
       "class": "ContinueLoopAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "continue_loop"
     },
     {
       "kind": "action",
       "class": "ControlMediaAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "control_media"
     },
     {
       "kind": "action",
@@ -1222,18 +1186,6 @@
     {
       "kind": "action",
       "class": "CustomSceneAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "d",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "d0",
       "status": "pending",
       "typeId": null
     },
@@ -1252,8 +1204,8 @@
     {
       "kind": "action",
       "class": "DeleteMacroAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "delete_macro"
     },
     {
       "kind": "action",
@@ -1264,8 +1216,8 @@
     {
       "kind": "action",
       "class": "DeleteVariableAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "delete_variable"
     },
     {
       "kind": "action",
@@ -1300,14 +1252,14 @@
     {
       "kind": "action",
       "class": "DisableMacroAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_macro_enabled"
     },
     {
       "kind": "action",
       "class": "DisableMacroDroidAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "disable_macrodroid|enable_macrodroid"
     },
     {
       "kind": "action",
@@ -1318,18 +1270,6 @@
     {
       "kind": "action",
       "class": "DisplayDensityAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "e",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "e0",
       "status": "pending",
       "typeId": null
     },
@@ -1408,8 +1348,8 @@
     {
       "kind": "action",
       "class": "ExportLogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "export_log"
     },
     {
       "kind": "action",
@@ -1419,33 +1359,21 @@
     },
     {
       "kind": "action",
-      "class": "f",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "f0",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "FileOperationAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "file_operation"
     },
     {
       "kind": "action",
       "class": "FileOperationAllFilesAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "file_operation"
     },
     {
       "kind": "action",
       "class": "FileOperationV21Action",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "file_operation"
     },
     {
       "kind": "action",
@@ -1480,8 +1408,8 @@
     {
       "kind": "action",
       "class": "ForceMacroRunAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "run_macro"
     },
     {
       "kind": "action",
@@ -1492,20 +1420,8 @@
     {
       "kind": "action",
       "class": "ForwardSMSAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "g",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "g0",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "forward_sms"
     },
     {
       "kind": "action",
@@ -1522,8 +1438,8 @@
     {
       "kind": "action",
       "class": "GetContactsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_contacts"
     },
     {
       "kind": "action",
@@ -1534,8 +1450,8 @@
     {
       "kind": "action",
       "class": "GetInstalledAppsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_installed_apps"
     },
     {
       "kind": "action",
@@ -1563,12 +1479,6 @@
     },
     {
       "kind": "action",
-      "class": "h0",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "HeadsUpNotificationsAction",
       "status": "pending",
       "typeId": null
@@ -1582,24 +1492,12 @@
     {
       "kind": "action",
       "class": "HttpRequestAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "http_request"
     },
     {
       "kind": "action",
       "class": "HttpServerResponseAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "i",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "i0",
       "status": "pending",
       "typeId": null
     },
@@ -1612,8 +1510,8 @@
     {
       "kind": "action",
       "class": "IfConfirmedThenAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "dialog_confirm"
     },
     {
       "kind": "action",
@@ -1677,12 +1575,6 @@
     },
     {
       "kind": "action",
-      "class": "k",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "KeepAwakeAction",
       "status": "done",
       "typeId": "keep_awake"
@@ -1690,14 +1582,14 @@
     {
       "kind": "action",
       "class": "KillBackgroundAppAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "kill_background_app"
     },
     {
       "kind": "action",
       "class": "LaunchActivityAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "open_app_activity"
     },
     {
       "kind": "action",
@@ -1714,8 +1606,8 @@
     {
       "kind": "action",
       "class": "LaunchHomeScreenAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "launch_home_screen"
     },
     {
       "kind": "action",
@@ -1732,20 +1624,14 @@
     {
       "kind": "action",
       "class": "LogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "log_message"
     },
     {
       "kind": "action",
       "class": "LoopAction",
       "status": "done",
       "typeId": "repeat_start"
-    },
-    {
-      "kind": "action",
-      "class": "m",
-      "status": "pending",
-      "typeId": null
     },
     {
       "kind": "action",
@@ -1768,8 +1654,8 @@
     {
       "kind": "action",
       "class": "MakeCallAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "make_call"
     },
     {
       "kind": "action",
@@ -1780,8 +1666,8 @@
     {
       "kind": "action",
       "class": "MessageDialogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "dialog_message"
     },
     {
       "kind": "action",
@@ -1798,12 +1684,6 @@
     {
       "kind": "action",
       "class": "MutexEndAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "n",
       "status": "pending",
       "typeId": null
     },
@@ -1827,12 +1707,6 @@
     },
     {
       "kind": "action",
-      "class": "o",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "OCRAction",
       "status": "pending",
       "typeId": null
@@ -1840,20 +1714,20 @@
     {
       "kind": "action",
       "class": "OpenCallLogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "open_call_log"
     },
     {
       "kind": "action",
       "class": "OpenFileAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "open_file"
     },
     {
       "kind": "action",
       "class": "OpenLastPhotoAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "open_last_photo"
     },
     {
       "kind": "action",
@@ -1870,18 +1744,12 @@
     {
       "kind": "action",
       "class": "OptionDialogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "dialog_choice"
     },
     {
       "kind": "action",
       "class": "OverlayDialogAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "p",
       "status": "pending",
       "typeId": null
     },
@@ -1918,8 +1786,8 @@
     {
       "kind": "action",
       "class": "PressBackAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "press_back"
     },
     {
       "kind": "action",
@@ -1929,21 +1797,9 @@
     },
     {
       "kind": "action",
-      "class": "q",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "r",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "ReadFileAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "read_file"
     },
     {
       "kind": "action",
@@ -1954,8 +1810,8 @@
     {
       "kind": "action",
       "class": "ReadScreenContentsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_screen_text"
     },
     {
       "kind": "action",
@@ -1978,8 +1834,8 @@
     {
       "kind": "action",
       "class": "RecordMicrophoneAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "record_audio"
     },
     {
       "kind": "action",
@@ -1996,8 +1852,8 @@
     {
       "kind": "action",
       "class": "RejectCallAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "reject_call"
     },
     {
       "kind": "action",
@@ -2013,12 +1869,6 @@
     },
     {
       "kind": "action",
-      "class": "s",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "SamsungRoutinesAction",
       "status": "pending",
       "typeId": null
@@ -2026,8 +1876,8 @@
     {
       "kind": "action",
       "class": "SayTimeAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "say_time"
     },
     {
       "kind": "action",
@@ -2038,20 +1888,20 @@
     {
       "kind": "action",
       "class": "SecureSettingsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "system_setting"
     },
     {
       "kind": "action",
       "class": "SelectionDialogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "dialog_choice"
     },
     {
       "kind": "action",
       "class": "SendDataSMSAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "send_data_sms"
     },
     {
       "kind": "action",
@@ -2062,8 +1912,8 @@
     {
       "kind": "action",
       "class": "SendIntentAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "send_intent"
     },
     {
       "kind": "action",
@@ -2092,8 +1942,8 @@
     {
       "kind": "action",
       "class": "SetAlarmClockAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_alarm_clock"
     },
     {
       "kind": "action",
@@ -2200,8 +2050,8 @@
     {
       "kind": "action",
       "class": "SetNotificationSoundAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_ringtone"
     },
     {
       "kind": "action",
@@ -2218,8 +2068,8 @@
     {
       "kind": "action",
       "class": "SetRingtoneAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_ringtone"
     },
     {
       "kind": "action",
@@ -2248,8 +2098,8 @@
     {
       "kind": "action",
       "class": "SetWallpaperAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_wallpaper"
     },
     {
       "kind": "action",
@@ -2266,8 +2116,8 @@
     {
       "kind": "action",
       "class": "ShareTextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "share_text"
     },
     {
       "kind": "action",
@@ -2320,26 +2170,20 @@
     {
       "kind": "action",
       "class": "SyncAccountAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sync_account"
     },
     {
       "kind": "action",
       "class": "SystemSettingAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "t",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "system_setting"
     },
     {
       "kind": "action",
       "class": "TakePictureAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "take_photo"
     },
     {
       "kind": "action",
@@ -2368,8 +2212,8 @@
     {
       "kind": "action",
       "class": "TouchScreenAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ui_click|ui_gesture"
     },
     {
       "kind": "action",
@@ -2385,21 +2229,15 @@
     },
     {
       "kind": "action",
-      "class": "u",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "UDPCommandAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "udp_command"
     },
     {
       "kind": "action",
       "class": "UIInteractionAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ui_click|ui_input_text|ui_gesture"
     },
     {
       "kind": "action",
@@ -2416,12 +2254,6 @@
     {
       "kind": "action",
       "class": "USBTetheringAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "v",
       "status": "pending",
       "typeId": null
     },
@@ -2451,12 +2283,6 @@
     },
     {
       "kind": "action",
-      "class": "w",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
       "class": "WaitUntilTriggerAction",
       "status": "pending",
       "typeId": null
@@ -2482,32 +2308,14 @@
     {
       "kind": "action",
       "class": "WifiSSIDScanAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "wifi_ssid_scan"
     },
     {
       "kind": "action",
       "class": "WriteToFileAction",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "x",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "y",
-      "status": "pending",
-      "typeId": null
-    },
-    {
-      "kind": "action",
-      "class": "z",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "write_file"
     },
     {
       "kind": "constraint",

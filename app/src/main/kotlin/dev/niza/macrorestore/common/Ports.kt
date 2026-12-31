@@ -25,6 +25,9 @@ interface SystemState {
 
     /** 另一个宏的（启用, 正在运行）状态；不知道返回 null。 */
     fun macroState(macroId: String): Pair<Boolean, Boolean>? = null
+
+    /** 「禁用 MacroDroid」是否生效（引擎暂停）。 */
+    fun enginePaused(): Boolean = false
 }
 
 /** 全局变量存储：跨宏共享、重启后仍在。 */

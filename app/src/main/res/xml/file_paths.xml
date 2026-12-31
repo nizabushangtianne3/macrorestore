@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- FileProvider：应用外部文件目录（Pictures/recordings/Music 等）和内部 files 都能以 content:// 对外共享 -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-files-path
+        name="external"
+        path="." />
+    <files-path
+        name="internal"
+        path="." />
+</paths>

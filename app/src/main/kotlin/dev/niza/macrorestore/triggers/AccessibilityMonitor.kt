@@ -1,14 +1,19 @@
 package dev.niza.macrorestore.triggers
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
 import android.content.pm.PackageManager
+import android.graphics.Path
+import android.os.Bundle
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
 import dev.niza.macrorestore.AppGraph
 
 /**
- * 无障碍服务只做两件事：看窗口切换报前台应用（应用打开/关闭触发器、前台应用约束），以及执行锁屏动作。
- * 不读取屏幕内容，配置里 canRetrieveWindowContent=false。
+ * 无障碍服务：看窗口切换报前台应用（应用打开/关闭触发器、前台应用约束），执行全局动作（锁屏/回桌面/返回），
+ * 以及界面自动化（按文字/ID/坐标点击、向输入框写文字、手势、读屏幕文字）。
+ * 配置里 canRetrieveWindowContent/canPerformGestures 为真，flagReportViewIds 让按控件 ID 查找可用。
  */
 class AccessibilityMonitor : AccessibilityService() {
     override fun onServiceConnected() {
@@ -52,6 +57,66 @@ class AccessibilityMonitor : AccessibilityService() {
     /** 锁屏走系统全局动作；Android 9 以下没有这个动作。 */
     fun lockScreen(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN)
+
+    fun goHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
+
+    fun pressBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
+
+    /** 按文字找节点点击：文字完全相等优先，其次可点击的，其次第一个。 */
+    fun clickByText(text: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val matches = root.findAccessibilityNodeInfosByText(text)
+        val target = matches.firstOrNull { it.text?.toString() == text }
+            ?: matches.firstOrNull { it.isClickable }
+            ?: matches.firstOrNull()
+            ?: return false
+        return target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    /** 按控件 ID（完整形式 包名:id/名字）点击。 */
+    fun clickById(viewId: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val target = root.findAccessibilityNodeInfosByViewId(viewId).firstOrNull { it.isClickable } ?: return false
+        return target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+    }
+
+    fun clickAt(x: Float, y: Float): Boolean = gesture(60, x to y)
+
+    fun swipe(fromX: Float, fromY: Float, toX: Float, toY: Float, durationMs: Long): Boolean =
+        gesture(durationMs.coerceIn(50, 60_000), fromX to fromY, toX to toY)
+
+    /** 向当前获得焦点的输入框写入文字（替换原有内容）。 */
+    fun inputText(text: String): Boolean {
+        val root = rootInActiveWindow ?: return false
+        val target = root.findFocus(AccessibilityNodeInfo.FOCUS_INPUT) ?: return false
+        val arguments = Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, text) }
+        return target.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, arguments)
+    }
+
+    /** 当前窗口里所有非空文字，按阅读顺序去重；最多遍历 2000 个节点防止卡死。 */
+    fun screenText(): List<String>? {
+        val root = rootInActiveWindow ?: return null
+        val lines = LinkedHashSet<String>()
+        val queue = ArrayDeque<AccessibilityNodeInfo>()
+        queue.add(root)
+        var visited = 0
+        while (queue.isNotEmpty() && visited < 2_000) {
+            val node = queue.removeFirst()
+            visited++
+            node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let { lines += it }
+            for (index in 0 until node.childCount) {
+                runCatching { node.getChild(index) }.getOrNull()?.let { queue.add(it) }
+            }
+        }
+        return lines.toList()
+    }
+
+    private fun gesture(durationMs: Long, vararg points: Pair<Float, Float>): Boolean {
+        val path = Path()
+        points.forEachIndexed { index, (x, y) -> if (index == 0) path.moveTo(x, y) else path.lineTo(x, y) }
+        val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
+        return dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
+    }
 
     private fun isLaunchable(packageName: String): Boolean =
         packageManager.getLaunchIntentForPackage(packageName) != null

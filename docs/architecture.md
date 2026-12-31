@@ -22,13 +22,13 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | --- | --- |
 | `common/` | `SelectableItem`（`ItemConfig` → `IdentifiedItem` → `SelectableItem`）、`FieldSpec`/`FieldType`/`ItemSummaries`、`Catalogs`、三个端口（`SystemState`/`VariableStore`/`ActionExecutor`）、`MagicText`、`Expression`、`ScheduleCalc`、`AndroidSystemState` |
 | `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AlarmScheduler`、`NotificationMonitor`、`AccessibilityMonitor` |
-| `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor` |
+| `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor`（老分支 + 处理器链）、`ActionContext`/`ActionHandler`/`EngineConnector`，处理器：`MacroControlActions`、`DialogActions`、`FileActions`、`NetworkActions`、`MediaActions`、`SystemActions`、`UiActions` |
 | `constraint/` | `Constraint`、`ConstraintInfo`、`ConstraintCatalog` |
 | `macro/` | `Macro`、`MacroEngine`、`ExecutionContext`、`LogEntry`、`MacroRunResult`、`LogLevel` |
 | `data/` | `MacroFile`/`MacroJson`、`MacroFileStore`、`SharedPreferencesVariableStore` |
 | `service/` | `MacroService` 前台服务 |
-| `notification/` | 通知渠道 |
-| `ui/` | Compose 界面 |
+| `notification/` | 通知渠道、`Notifier`（宏通知） |
+| `ui/` | Compose 界面；`DialogBus`/`DialogHostActivity`（宏对话框宿主）、`MediatorBus`/`MediatorActivity`（替宏启动相机等并等结果） |
 
 ## 2. 事件流
 

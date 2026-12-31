@@ -82,6 +82,11 @@ class AndroidSystemState(private val context: Context) : SystemState {
         return macro.enabled to (runningProvider?.invoke(macroId) == true)
     }
 
+    @Volatile
+    var pausedProvider: (() -> Boolean)? = null
+
+    override fun enginePaused(): Boolean = pausedProvider?.invoke() == true
+
     private fun recentPackageFromUsageStats(): String? {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
         val now = System.currentTimeMillis()
