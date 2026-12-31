@@ -18,6 +18,7 @@ mlkitTextChinese = "16.0.1"
 playServicesLocation = "21.3.0"
 playServicesWearable = "18.0.0"
 shizuku = "13.1.5"
+beanshell = "2.0b6"
 
 [libraries]
 compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
@@ -47,6 +48,7 @@ play-services-wearable = { module = "com.google.android.gms:play-services-wearab
 coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
 shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+beanshell = { module = "org.apache-extras.beanshell:bsh", version.ref = "beanshell" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

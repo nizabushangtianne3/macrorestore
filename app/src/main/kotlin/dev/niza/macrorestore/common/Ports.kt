@@ -87,6 +87,9 @@ interface SystemState {
 
     /** 本应用是否已启用为设备管理器。 */
     fun deviceAdminActive(): Boolean = false
+
+    /** Pebble 手表是否已连接（经 Pebble 官方应用的 state 提供者；没装则 null）。 */
+    fun pebbleConnected(): Boolean? = null
 }
 
 /** 全局变量存储：跨宏共享、重启后仍在。 */

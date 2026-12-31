@@ -38,6 +38,8 @@ $done = @{
     FailedLoginTrigger='failed_login'; PowerButtonLongPressTrigger='power_menu'; AssistantActivatedTrigger='assistant_activated'; GoogleAssistantTrigger='assistant_activated'; HomeButtonLongPressTrigger='assistant_activated'
     SwipeTrigger='swipe'; ScreenshotContentTrigger='screenshot_taken'; AndroidWearTrigger='wear_message'; WearOsComplicationClickTrigger='wear_data'; PebbleTrigger='pebble_message'
     ShizukuStoppedTrigger='shizuku_started|shizuku_stopped'; WorkProfileTrigger='work_profile_on|work_profile_off'; LinkOpenedTrigger='link_opened'; FileOpenedTrigger='file_opened'; InvokedByPowerMenuTrigger='invoked_by'
+    # 第九批：指纹手势走无障碍服务的 FingerprintGestureController（API 26+ 公开接口）
+    FingerprintGestureTrigger='fingerprint_gesture'
   }
   action = @{
     ToastAction='toast'; NotificationAction='notification'; VibrateAction='vibrate'; SetVariableAction='set_variable'; IfConditionAction='if'; ElseAction='else'; EndIfAction='end_if'
@@ -90,6 +92,8 @@ $done = @{
     HeadsUpNotificationsAction='heads_up'; MacroDroidDrawerAction='open_drawer'; PinUnlockAction='pin_unlock'
     # 第八批：Wear/Pebble 手机侧消息、恢复通知（本应用清除前的快照）、音频转录（OpenAI 兼容 /audio/transcriptions）
     AndroidWearAction='wear_message|wear_data'; WearOsComplicationAction='wear_data'; PebbleAction='pebble_message'; RestoreNotificationsAction='restore_notifications'; TranscribeAudioAction='transcribe_audio'
+    # 第九批：Java 动作 = BeanShell 解释执行；三星 Routines 走内容提供者；相机圈 = 自绘环形叠层
+    JavaAction='java_script'; SamsungRoutinesAction='samsung_routine'; CameraNotificationCircleAction='camera_circle'
   }
   constraint = @{
     AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'
@@ -115,20 +119,14 @@ $done = @{
     LogicConstraint='logic'
     # 第八批
     QuickTileStateConstraint='quick_tile_added|quick_tile_pressed'; ShizukuStateConstraint='shizuku_available'; WorkProfileConstraint='work_profile_on'
+    CameraCircleShowingConstraint='camera_circle_showing'; PebbleConstraint='pebble_connected'
   }
 }
 # 现代 Android 上普通应用做不到、或依赖特定生态的条目：标为 infeasible 并写明原因，不算「待还原」也不冒充已还原。
 $infeasible = @{
-  trigger = @{
-    FingerprintGestureTrigger='FingerprintGestureController 已从公开 SDK 移除'
-  }
-  action = @{
-    CameraNotificationCircleAction='Android 15 相机挖孔通知圈是系统设置，无公开接口'; JavaAction='Android 不能在运行时编译 Java'
-    SamsungRoutinesAction='三星 Routines 为私有接口'
-  }
-  constraint = @{
-    CameraCircleShowingConstraint='相机通知圈是系统设置，无公开接口'; PebbleConstraint='Pebble 已停服'
-  }
+  trigger = @{}
+  action = @{}
+  constraint = @{}
 }
 $skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }
 $entries = New-Object System.Collections.Generic.List[object]

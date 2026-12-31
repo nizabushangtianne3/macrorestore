@@ -77,6 +77,7 @@ dependencies {
     implementation(libs.coroutines.play.services)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation(libs.beanshell)
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation(libs.junit)

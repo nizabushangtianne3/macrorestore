@@ -1,11 +1,14 @@
 package dev.niza.macrorestore.triggers
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.FingerprintGestureController
 import android.accessibilityservice.GestureDescription
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
@@ -24,6 +27,33 @@ class AccessibilityMonitor : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         dispatchState(enabled = true)
+        registerFingerprintGestures()
+    }
+
+    /**
+     * 指纹手势（API 26+ 公开接口；设备传感器要支持，且用户在系统设置 → 无障碍里打开「指纹手势」）。
+     * 系统给的标志位相对屏幕转了 90°（传感器方向），MacroDroid 在真机上实测的映射是：上→右、下→左、左→上、右→下，这里沿用。
+     */
+    private fun registerFingerprintGestures() {
+        runCatching {
+            val controller = fingerprintGestureController
+            if (!controller.isGestureDetectionAvailable) return
+            controller.registerFingerprintGestureCallback(
+                object : FingerprintGestureController.FingerprintGestureCallback() {
+                    override fun onGestureDetected(gesture: Int) {
+                        listOf(
+                            FingerprintGestureController.FINGERPRINT_GESTURE_SWIPE_UP to "swipe_right",
+                            FingerprintGestureController.FINGERPRINT_GESTURE_SWIPE_DOWN to "swipe_left",
+                            FingerprintGestureController.FINGERPRINT_GESTURE_SWIPE_LEFT to "swipe_up",
+                            FingerprintGestureController.FINGERPRINT_GESTURE_SWIPE_RIGHT to "swipe_down",
+                        ).filter { gesture and it.first != 0 }.map { it.second }.forEach { direction ->
+                            AppGraph.graph(this@AccessibilityMonitor).dispatch(TriggerContextInfo("fingerprint_gesture", variables = mapOf("gesture" to direction)))
+                        }
+                    }
+                },
+                Handler(Looper.getMainLooper()),
+            )
+        }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {

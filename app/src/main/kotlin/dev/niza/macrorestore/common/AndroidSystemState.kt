@@ -193,6 +193,17 @@ class AndroidSystemState(private val context: Context) : SystemState {
 
     override fun deviceAdminActive(): Boolean = Admin.isActive(context)
 
+    override fun pebbleConnected(): Boolean? {
+        val resolver = context.contentResolver
+        for (authority in listOf("com.getpebble.android.provider.basalt", "com.getpebble.android.provider")) {
+            val connected = runCatching {
+                resolver.query(android.net.Uri.parse("content://$authority/state"), null, null, null, null)?.use { cursor -> if (cursor.moveToNext()) cursor.getInt(0) == 1 else null }
+            }.getOrNull()
+            if (connected != null) return connected
+        }
+        return null
+    }
+
     private fun has(permission: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun recentPackageFromUsageStats(): String? {

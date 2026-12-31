@@ -235,6 +235,9 @@ object ConstraintCatalog {
             one("shizuku_available", "Shizuku 服务可用", "device", "🧩", evaluate = { _, _ -> dev.niza.macrorestore.common.ShizukuBridge.isAvailable() }, terms = listOf("Shizuku", "ADB")),
             one("work_profile_on", "工作资料已开启", "device", "💼", evaluate = { _, exec -> exec.state.workProfileOn() == true }, terms = listOf("工作", "资料", "work profile")),
             one("device_admin_active", "本应用是启用的设备管理器", "device", "🛡", evaluate = { _, exec -> exec.state.deviceAdminActive() }, terms = listOf("设备管理器", "admin")),
+            // 第九批
+            one("camera_circle_showing", "相机圈叠层显示中", "app", "⭕", evaluate = { _, _ -> dev.niza.macrorestore.overlay.OverlayManager.has("camera_circle") }, terms = listOf("相机", "圈", "叠层", "camera", "circle")),
+            one("pebble_connected", "Pebble 手表已连接", "connectivity", "⌚", fields = listOf(FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("connected", "已连接"), ChoiceOption("disconnected", "未连接"))), default = "connected")), evaluate = { c, exec -> exec.state.pebbleConnected()?.let { it == (c.string("mode", "connected") == "connected") } ?: false }, terms = listOf("Pebble", "手表", "watch")),
         )
     }
 

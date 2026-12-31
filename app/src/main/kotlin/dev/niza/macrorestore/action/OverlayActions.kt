@@ -21,6 +21,7 @@ import android.widget.TextView
 import dev.niza.macrorestore.common.ActionOutcome
 import dev.niza.macrorestore.macro.ExecutionContext
 import dev.niza.macrorestore.overlay.OverlayManager
+import dev.niza.macrorestore.overlay.CameraCircleView
 import dev.niza.macrorestore.triggers.TriggerContextInfo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
@@ -48,6 +49,7 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
             "overlay_block_touches" -> blockTouches(action)
             "overlay_floating_button" -> floatingButton(action, exec)
             "overlay_edge_lighting" -> edgeLighting(action, exec)
+            "camera_circle" -> cameraCircle(action, exec)
             "overlay_animation" -> animation(action, exec)
             "capture_next_click_xy" -> captureClick(action, exec)
             else -> null
@@ -253,6 +255,41 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
         }, android.widget.FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT).apply { setMargins(width * 2, width * 2, width * 2, width * 2) })
         OverlayManager.show(ctx.context, tag, layout, OverlayManager.fullScreen(touchable = false))
         return ActionOutcome(true, "边缘光已显示")
+    }
+
+    private val cameraCircleTag = "camera_circle"
+
+    /**
+     * 相机圈（MacroDroid 的「相机通知圈」）：围绕挖孔摄像头的一圈环形叠层，可带由全局变量（0–100）驱动的进度弧。
+     * 自动模式用 DisplayCutout 定位；位置不在挖孔上的机型用 x/y 偏移。需要「显示在其他应用上层」。
+     */
+    private fun cameraCircle(action: Action, exec: ExecutionContext): ActionOutcome {
+        overlayAllowed()?.let { return it }
+        if (action.string("state", "show") == "clear") {
+            return ActionOutcome(true, if (OverlayManager.dismiss(ctx.context, cameraCircleTag)) "相机圈已清除" else "没有相机圈")
+        }
+        val colors = exec.magic(action.string("colors", "#FF3D00,#FFD600")).split(',').mapNotNull { runCatching { Color.parseColor(it.trim()) }.getOrNull() }.toIntArray()
+        if (colors.isEmpty()) return ActionOutcome.failure("颜色格式不对（如 #FF0000,#00FFFF）")
+        val density = ctx.context.resources.displayMetrics.density
+        fun dp(key: String, default: Int) = (action.int(key, default).coerceIn(0, 2_000) * density).toInt()
+        val spec = CameraCircleView.Spec(
+            colors = colors,
+            alpha = action.int("alpha", 90).coerceIn(0, 100) * 255 / 100,
+            thicknessPx = dp("thickness", 6).toFloat(),
+            featherPx = dp("feather", 0).toFloat(),
+            outline = action.string("outline", "false") == "true",
+            widthPx = dp("width", 120),
+            heightPx = dp("height", 120),
+            offsetX = (action.int("x", 0).coerceIn(-2_000, 2_000) * density).toInt(),
+            offsetY = (action.int("y", 0).coerceIn(-2_000, 2_000) * density).toInt(),
+            autoCutout = action.string("position", "auto") == "auto",
+        )
+        val variable = action.string("progress_variable").trim()
+        val progress = variable.takeIf { it.isNotEmpty() }?.let { name -> { exec.global.get(name)?.toDoubleOrNull()?.div(100.0) } }
+        OverlayManager.show(ctx.context, cameraCircleTag, CameraCircleView(ctx.context, spec, progress), OverlayManager.fullScreen(touchable = false))
+        val seconds = action.int("timeout", 0).coerceIn(0, 86_400)
+        if (seconds > 0) mainHandler.postDelayed({ OverlayManager.dismiss(ctx.context, cameraCircleTag) }, seconds * 1000L)
+        return ActionOutcome(true, "相机圈已显示" + if (seconds > 0) "，$seconds 秒后自动清除" else "")
     }
 
     private suspend fun animation(action: Action, exec: ExecutionContext): ActionOutcome {

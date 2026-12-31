@@ -4,20 +4,20 @@
   "summary": {
     "trigger": {
       "total": 147,
-      "done": 146,
-      "infeasible": 1,
+      "done": 147,
+      "infeasible": 0,
       "pending": 0
     },
     "action": {
       "total": 236,
-      "done": 233,
-      "infeasible": 3,
+      "done": 236,
+      "infeasible": 0,
       "pending": 0
     },
     "constraint": {
       "total": 89,
-      "done": 87,
-      "infeasible": 2,
+      "done": 89,
+      "infeasible": 0,
       "pending": 0
     }
   },
@@ -326,9 +326,9 @@
     {
       "kind": "trigger",
       "class": "FingerprintGestureTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "FingerprintGestureController 已从公开 SDK 移除"
+      "status": "done",
+      "typeId": "fingerprint_gesture",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -1194,9 +1194,9 @@
     {
       "kind": "action",
       "class": "CameraNotificationCircleAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "Android 15 相机挖孔通知圈是系统设置，无公开接口"
+      "status": "done",
+      "typeId": "camera_circle",
+      "reason": null
     },
     {
       "kind": "action",
@@ -1810,9 +1810,9 @@
     {
       "kind": "action",
       "class": "JavaAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "Android 不能在运行时编译 Java"
+      "status": "done",
+      "typeId": "java_script",
+      "reason": null
     },
     {
       "kind": "action",
@@ -2181,9 +2181,9 @@
     {
       "kind": "action",
       "class": "SamsungRoutinesAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "三星 Routines 为私有接口"
+      "status": "done",
+      "typeId": "samsung_routine",
+      "reason": null
     },
     {
       "kind": "action",
@@ -2811,9 +2811,9 @@
     {
       "kind": "constraint",
       "class": "CameraCircleShowingConstraint",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "相机通知圈是系统设置，无公开接口"
+      "status": "done",
+      "typeId": "camera_circle_showing",
+      "reason": null
     },
     {
       "kind": "constraint",
@@ -3133,9 +3133,9 @@
     {
       "kind": "constraint",
       "class": "PebbleConstraint",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "Pebble 已停服"
+      "status": "done",
+      "typeId": "pebble_connected",
+      "reason": null
     },
     {
       "kind": "constraint",

@@ -43,6 +43,7 @@ class MiscActions(private val ctx: ActionContext) : ActionHandler {
             "file_selection" -> fileSelection(action, exec)
             "launch_shortcut" -> launchShortcut(action, exec)
             "javascript" -> javascript(action, exec)
+            "java_script" -> javaScript(action, exec)
             "shell_script" -> shellScript(action, exec)
             "locale_plugin" -> localePlugin(action, exec)
             "open_drawer" -> openDrawer()
@@ -276,6 +277,29 @@ class MiscActions(private val ctx: ActionContext) : ActionHandler {
         val result = runCatching { (Json.parseToJsonElement(raw) as? JsonPrimitive)?.content ?: raw }.getOrDefault(raw)
         exec.setVariable(action.string("scope", "local"), action.string("variable"), result.orEmpty())
         return ActionOutcome(true, result.orEmpty().take(80))
+    }
+
+    /** BeanShell 解释执行 Java 代码：`macro` 对象提供变量读写、MagicText、表达式与日志；结果写进变量。 */
+    private suspend fun javaScript(action: Action, exec: ExecutionContext): ActionOutcome {
+        val script = exec.magic(action.string("script"))
+        val api = ScriptApi(exec) { ctx.engine.log(exec.macro, it) }
+        val outcome: Any? = withContext(Dispatchers.IO) {
+            try {
+                BeanShellScript.eval(script, BeanShellScript.Host(api, ctx.context.applicationContext))
+            } catch (e: bsh.EvalError) {
+                e
+            } catch (e: Exception) {
+                e
+            }
+        }
+        if (outcome is Throwable) {
+            val detail = (outcome as? bsh.TargetError)?.target?.toString() ?: outcome.message
+            return ActionOutcome.failure("脚本出错：${detail?.take(200) ?: outcome.javaClass.simpleName}")
+        }
+        val text = BeanShellScript.describe(outcome)
+        val variable = action.string("variable")
+        if (variable.isNotBlank()) exec.setVariable(action.string("scope", "local"), variable, text)
+        return ActionOutcome(true, text.ifBlank { "执行完成" }.take(80))
     }
 
     private suspend fun shellScript(action: Action, exec: ExecutionContext): ActionOutcome {

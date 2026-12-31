@@ -67,8 +67,19 @@ class SystemActions(private val ctx: ActionContext) : ActionHandler {
             "system_setting" -> systemSetting(action, exec)
             "sync_account" -> syncAccount(action, exec)
             "wifi_ssid_scan" -> wifiScan(action, exec)
+            "samsung_routine" -> samsungRoutine(action, exec)
             else -> null
         }
+
+    /** 三星 Routines：经其内容提供者启停「手动」例程；没装 Routines 时如实报错。 */
+    private fun samsungRoutine(action: Action, exec: ExecutionContext): ActionOutcome {
+        val name = exec.magic(action.string("routine")).trim()
+        if (name.isEmpty()) return ActionOutcome.failure("没有填写例程名称")
+        val mode = action.string("mode", "start")
+        if (mode == "restart") SamsungRoutines.run(ctx.context, name, "stop")
+        val error = SamsungRoutines.run(ctx.context, name, if (mode == "restart") "start" else mode)
+        return if (error == null) ActionOutcome(true, "已通知 Routines：$name") else ActionOutcome.failure(error)
+    }
 
     // ---- 电话与短信 ----
 

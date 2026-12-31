@@ -21,14 +21,16 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | 包 | 放什么 |
 | --- | --- |
 | `common/` | `SelectableItem`（`ItemConfig` → `IdentifiedItem` → `SelectableItem`）、`FieldSpec`/`FieldType`/`ItemSummaries`、`Catalogs`、三个端口（`SystemState`/`VariableStore`/`ActionExecutor`）、`MagicText`、`Expression`、`ScheduleCalc`、`AndroidSystemState`、`Admin`（设备管理器：是否启用/申请激活/禁用相机）、`ShizukuBridge`（Shizuku 绑定/断开 → `shizuku_state` 事件，可用性给约束） |
-| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AdminReceiver`（设备管理器：解锁失败 → `failed_login`）、`AlarmScheduler`、`NotificationMonitor`（曲目读取、清除通知快照、系统截图通知 → 截屏 OCR → `screenshot_taken`）、`AccessibilityMonitor`（键盘/Toast/点击/内容变化/按键/滚动、电源菜单与助手窗口推断、`captureScreen`）、`ExtraMonitors`（摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气/工作资料）、`IntentReceivers`（Intent/Locale 插件/数据短信/收到分享/`ACTION_VIEW`）、`WearListenerService`（Wear 消息/数据项）与 `PebbleMessageReceiver`、`QuickTileService`、`WeatherCache` |
-| `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor`（老分支 + 处理器链）、`ActionContext`/`ActionHandler`/`EngineConnector`/`EngineBridge`，处理器：`MacroControlActions`（含互斥锁/等待触发器/秒表/分类触发器启停/宏导入导出）、`DialogActions`、`FileActions`、`NetworkActions`、`MediaActions`、`SystemActions`、`DeviceActions`（含 `Shell`、恢复通知、禁用相机）、`UiActions`、`DataActions`（含 `JsonPaths`、`Crypto`、`LocationFix`）、`OverlayActions`、`VisionActions`（截图/录像/像素/二维码）与 `Ocr`（ML Kit，供截图内容触发器复用）、`SpeechActions`、`AiActions`（OpenAI 兼容接口：文本与 `/audio/transcriptions` 转录）、`WearableActions`（Wear 消息/数据项、Pebble AppMessage）、`MiscActions` |
+| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AdminReceiver`（设备管理器：解锁失败 → `failed_login`）、`AlarmScheduler`、`NotificationMonitor`（曲目读取、清除通知快照、系统截图通知 → 截屏 OCR → `screenshot_taken`）、`AccessibilityMonitor`（键盘/Toast/点击/内容变化/按键/滚动、电源菜单与助手窗口推断、指纹手势 `FingerprintGestureController`、`captureScreen`）、`ExtraMonitors`（摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气/工作资料）、`IntentReceivers`（Intent/Locale 插件/数据短信/收到分享/`ACTION_VIEW`）、`WearListenerService`（Wear 消息/数据项）与 `PebbleMessageReceiver`、`QuickTileService`、`WeatherCache` |
+| `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor`（老分支 + 处理器链）、`ActionContext`/`ActionHandler`/`EngineConnector`/`EngineBridge`，处理器：`MacroControlActions`（含互斥锁/等待触发器/秒表/分类触发器启停/宏导入导出）、`DialogActions`、`FileActions`、`NetworkActions`、`MediaActions`、`SystemActions`（含三星 Routines 启停，逻辑在 `SamsungRoutines`：内容提供者 `externalprovider`/`routinetestprovider`）、`DeviceActions`（含 `Shell`、恢复通知、禁用相机）、`UiActions`、`DataActions`（含 `JsonPaths`、`Crypto`、`LocationFix`）、`OverlayActions`（含相机圈 `camera_circle`）、`VisionActions`（截图/录像/像素/二维码）与 `Ocr`（ML Kit，供截图内容触发器复用）、`SpeechActions`、`AiActions`（OpenAI 兼容接口：文本与 `/audio/transcriptions` 转录）、`WearableActions`（Wear 消息/数据项、Pebble AppMessage）、`MiscActions`（含 `java_script`）、`BeanShellScript`（bsh 2.0 解释器入口 + 脚本里的 `macro` 对象 `ScriptApi`） |
 | `constraint/` | `Constraint`、`ConstraintInfo`、`ConstraintCatalog` |
 | `macro/` | `Macro`、`MacroEngine`、`ExecutionContext`、`LogEntry`、`MacroRunResult`、`LogLevel` |
 | `common/`（续） | `Stopwatches`：命名秒表，`{stopwatch_名字}` 读取 |
 | `data/` | `MacroFile`/`MacroJson`、`MacroFileStore`、`SharedPreferencesVariableStore` |
 | `service/` | `MacroService` 前台服务；`MacroControlsService`（电源菜单「设备控制」面板：每个启用的宏一个按钮，点了以 `power_menu` 方式调用） |
+| `overlay/` | `OverlayManager`（按 tag 挂到 WindowManager）、`CameraCircleView`（挖孔摄像头环形/进度环叠层，tag `camera_circle`） |
 | `notification/` | 通知渠道、`Notifier`（宏通知） |
+| `action/BeanShellScript` | `Interpreter().set("macro", ScriptApi).set("appContext", ctx).eval(script)`：纯 JVM 字节码解释器，d8 后在 ART 上运行（模拟器实测）。`ScriptApi` 暴露 `setVariable/setGlobalVariable/getVariable/magic/evaluate/log`；脚本最后一行表达式写进结果变量；`EvalError`/`TargetError` 的信息进日志 |
 | `ui/` | Compose 界面；`DialogBus`/`DialogHostActivity`（宏对话框宿主）、`MediatorBus`/`MediatorActivity`（替宏启动相机等并等结果） |
 
 ## 2. 事件流
@@ -107,13 +109,13 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | `common/ShizukuBridge` | `Shizuku.addBinderReceivedListener/DeadListener` → `shizuku_state(available)`；`isAvailable()` 给 `shizuku_available` 约束；`MainActivity.onStart` 在未授权时 `requestPermission` |
 | `triggers/AlarmScheduler` | 把 `timer` / `day_time` 触发器的下一次时刻交给 `AlarmManager`；周期触发器以「上次排定时刻」为基准累加，睡过几个周期只补一次 |
 | `triggers/NotificationMonitor` | `NotificationListenerService`，跳过自己、分组摘要、常驻通知；「清除通知」动作前记快照供「恢复通知」重发；看到 SystemUI 的截图通知后 800 ms 截屏 OCR 派发 `screenshot_taken(screenshot_text)` |
-| `triggers/AccessibilityMonitor` | `TYPE_WINDOW_STATE_CHANGED` 报前台包名（opened/closed）与锁屏，窗口类名含 `GlobalActions` → `power_menu`，Google/Gemini 等助手包的 Search/Assistant 窗口 → `assistant_activated`，`TYPE_VIEW_SCROLLED` 按 scrollDelta 推方向 → `swipe(direction)`（800 ms 去抖）；界面自动化与 `captureScreen` 读屏需 `canRetrieveWindowContent` |
+| `triggers/AccessibilityMonitor` | `TYPE_WINDOW_STATE_CHANGED` 报前台包名（opened/closed）与锁屏，窗口类名含 `GlobalActions` → `power_menu`，Google/Gemini 等助手包的 Search/Assistant 窗口 → `assistant_activated`，`TYPE_VIEW_SCROLLED` 按 scrollDelta 推方向 → `swipe(direction)`（800 ms 去抖）；服务连上时经 `getFingerprintGestureController()` 注册 `onGestureDetected` → `fingerprint_gesture(gesture)`（设备需支持且用户在系统设置开启；标志位到方向的映射沿用 MacroDroid 的实测）；界面自动化与 `captureScreen` 读屏需 `canRetrieveWindowContent` |
 | `ui/` | `MacroListScreen`、`MacroEditorScreen`（四个 Tab）、`ItemDialogs`（选择器、按字段声明生成的表单、条目级约束、应用选择器）、`LogScreen`、`PermissionsCard` |
 
 ## 8. 怎么加一种触发器 / 动作 / 约束
 
 1. **触发器**：在 `TriggerCatalog` 加一项（`typeId`、分类、字段、`eventTypes`、`matcher`，状态型打开 `edgeTriggered`）→ 在 `triggers/` 加一个监听器，把系统事件派发成同名 `eventType`。`CatalogTest` 会检查 id 唯一、分类存在、默认值能过校验。
-2. **动作**：在 `ActionCatalog` 加一项 → 在 `AndroidActionExecutor.execute` 的 `when` 里加分支，权限/系统能力不足时返回 `ActionOutcome.failure("原因")`。
+2. **动作**：在 `ActionCatalog` 加一项 → 在对应的 `ActionHandler`（如 `SystemActions`、`OverlayActions`）的 `handle` 里加分支（新家族就新建一个处理器并挂进 `AndroidActionExecutor` 的处理器链），权限/系统能力不足时返回 `ActionOutcome.failure("原因")`。
 3. **约束**：在 `ConstraintCatalog` 加一项，`evaluate` 只读 `ExecutionContext`（`state` 设备状态、`now()`、`resolve()` 变量、`triggerContext` 事件数据）。
 4. 新字段类型：`FieldType` 加一个子类，`ItemDialogs.FieldEditor` 加对应控件。
 
@@ -121,3 +123,7 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 
 `settings.gradle.kts` 在非 CI 环境把阿里云镜像（gradle-plugin / google / public）放在官方源之前；Gradle 只在 404 时换下一个仓库。
 Robolectric 运行时下载 android-all 镜像同理（`robolectric.dependency.repo.url`）。
+
+### 模拟器实测（没有真机时）
+
+SDK 里的 `system-images;android-31;google_apis;x86_64` + `emulator`（WHPX）45 秒开机；AVD 放 `D:\Codex\tools\android-sdk\avd`（`ANDROID_AVD_HOME`）。流程：`adb install -r -g app-debug.apk` → `adb shell am start -W -n dev.niza.macrorestore/.ui.MainActivity` → `adb logcat -d --pid=$(adb shell pidof …)` 看有没有异常 → 想跑宏就把一份 `macros.json` 用 `run-as` 写进 `files/`、重启应用，再 `am broadcast -a dev.niza.macrorestore.INVOKE_MACRO -n ….triggers.IntentReceiver --es macro_id <id> --es source intent`；叠层用 `dumpsys window windows` 看窗口、`screencap` 截图核对；悬浮窗权限用 `appops set … SYSTEM_ALERT_WINDOW allow`，无障碍用 `settings put secure enabled_accessibility_services`。纯 .class 的 jar（如 bsh）要在设备上单独试，必须先 `d8` 成 dex 并把 jar 资源一起带上，ART 才认。

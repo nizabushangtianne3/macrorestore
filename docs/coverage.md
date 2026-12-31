@@ -4,9 +4,9 @@
 
 | 类别 | MacroDroid 类型类 | 已还原 | 普通 App 做不到 | 待还原 |
 | --- | --- | --- | --- | --- |
-| 触发器 | 147 | 146 | 1 | 0 |
-| 动作 | 236 | 233 | 3 | 0 |
-| 约束 | 89 | 87 | 2 | 0 |
+| 触发器 | 147 | 147 | 0 | 0 |
+| 动作 | 236 | 236 | 0 | 0 |
+| 约束 | 89 | 89 | 0 | 0 |
 
 ## 触发器
 
@@ -55,6 +55,7 @@
 - `FailedLoginTrigger` → `failed_login`
 - `FileChangedTrigger` → `file_changed`
 - `FileOpenedTrigger` → `file_opened`
+- `FingerprintGestureTrigger` → `fingerprint_gesture`
 - `FlipDeviceTrigger` → `state_face`
 - `FloatingButtonTrigger` → `manual`
 - `FloatingTextClickedTrigger` → `invoked_by`
@@ -165,7 +166,6 @@
 
 **普通应用做不到（原因）**：
 
-- `FingerprintGestureTrigger`：FingerprintGestureController 已从公开 SDK 移除
 
 ## 动作
 
@@ -191,6 +191,7 @@
 - `BreakFromLoopAction` → `break_loop`
 - `BubbleNotificationAction` → `overlay_bubble`
 - `CameraFlashLightAction` → `flashlight`
+- `CameraNotificationCircleAction` → `camera_circle`
 - `CancelActiveMacroAction` → `stop_macro`
 - `CaptureNextClickXYAction` → `capture_next_click_xy`
 - `CarModeAction` → `car_mode`
@@ -278,6 +279,7 @@
 - `InputKeyEventAction` → `input_key_event`
 - `InvertColoursAction` → `set_invert_colors`
 - `IterateDictionaryAction` → `repeat_start`
+- `JavaAction` → `java_script`
 - `JavaScriptAction` → `javascript`
 - `JsonOutputAction` → `json_build`
 - `JsonParseAction` → `json_parse`
@@ -330,6 +332,7 @@
 - `RejectCallAction` → `reject_call`
 - `RestoreNotificationsAction` → `restore_notifications`
 - `RewriteTextAction` → `ai_text`
+- `SamsungRoutinesAction` → `samsung_routine`
 - `SayTimeAction` → `say_time`
 - `ScreenOnAction` → `screen_on`
 - `SecureSettingsAction` → `system_setting`
@@ -411,9 +414,6 @@
 
 **普通应用做不到（原因）**：
 
-- `CameraNotificationCircleAction`：Android 15 相机挖孔通知圈是系统设置，无公开接口
-- `JavaAction`：Android 不能在运行时编译 Java
-- `SamsungRoutinesAction`：三星 Routines 为私有接口
 
 ## 约束
 
@@ -434,6 +434,7 @@
 - `BluetoothConstraint` → `bluetooth_enabled`
 - `BrightnessConstraint` → `state_brightness`
 - `CalendarConstraint` → `calendar_busy`
+- `CameraCircleShowingConstraint` → `camera_circle_showing`
 - `CameraInUseConstraint` → `state_camera_in_use`
 - `CategoryEnabledConstraint` → `category_enabled`
 - `CellTowerConstraint` → `cell_tower`
@@ -479,6 +480,7 @@
 - `NFCStateConstraint` → `state_nfc`
 - `NotificationPresentConstraint` → `notification_present`
 - `NotificationVolumeConstraint` → `state_volume_notification`
+- `PebbleConstraint` → `pebble_connected`
 - `PhoneRingingConstraint` → `phone_ringing`
 - `PriorityModeConstraint` → `state_priority_mode`
 - `ProximitySensorConstraint` → `state_proximity`
@@ -513,5 +515,3 @@
 
 **普通应用做不到（原因）**：
 
-- `CameraCircleShowingConstraint`：相机通知圈是系统设置，无公开接口
-- `PebbleConstraint`：Pebble 已停服
