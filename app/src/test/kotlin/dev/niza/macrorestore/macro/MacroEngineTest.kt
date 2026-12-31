@@ -11,15 +11,18 @@ import dev.niza.macrorestore.triggers.Trigger
 import dev.niza.macrorestore.triggers.TriggerContextInfo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import java.time.ZoneId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -577,5 +580,134 @@ class MacroEngineTest {
         assertFalse(engine.deleteMacro("a"))
         assertEquals(listOf("b", "watcher"), engine.macros.value.map { it.id })
         assertEquals(2, saved.size, "启停与删除各通知宿主一次")
+    }
+
+    @Test
+    fun elseIfChainPicksTheFirstTrueBranchAndSkipsTheRest() = runTest {
+        val state = FakeState()
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        val macro = Macro(
+            id = "chain",
+            actions = listOf(
+                Action(typeId = "if", config = mapOf("condition" to "{battery_level} > 90")),
+                Action(typeId = "toast", config = mapOf("message" to "high")),
+                Action(typeId = "toast", config = mapOf("message" to "high-2")),
+                Action(typeId = "else_if", config = mapOf("condition" to "{battery_level} > 40")),
+                Action(typeId = "if", config = mapOf("condition" to "{battery_level} > 60")),
+                Action(typeId = "toast", config = mapOf("message" to "mid-high")),
+                Action(typeId = "else"),
+                Action(typeId = "toast", config = mapOf("message" to "mid-low")),
+                Action(typeId = "end_if"),
+                Action(typeId = "else"),
+                Action(typeId = "toast", config = mapOf("message" to "low")),
+                Action(typeId = "end_if"),
+                Action(typeId = "toast", config = mapOf("message" to "after")),
+            ),
+        )
+        state.battery = 95
+        engine.runNow(macro)
+        assertEquals(listOf("high", "high-2", "after"), executor.resolvedMessages)
+        executor.resolvedMessages.clear()
+        state.battery = 50
+        engine.runNow(macro)
+        assertEquals(listOf("mid-low", "after"), executor.resolvedMessages, "第二个 else_if 为真、其内嵌 if 为假")
+        executor.resolvedMessages.clear()
+        state.battery = 20
+        engine.runNow(macro)
+        assertEquals(listOf("low", "after"), executor.resolvedMessages, "整条 else-if 链都为假时走 else")
+    }
+
+    @Test
+    fun repeatSupportsWhileUntilForEachAndCapsInfiniteLoops() = runTest {
+        val state = FakeState().apply { battery = 0 }
+        val executor = object : ActionExecutor {
+            val messages = ArrayList<String>()
+            override suspend fun execute(action: Action, context: ExecutionContext): ActionOutcome {
+                if (action.typeId == "toast") {
+                    state.battery = state.battery + 1
+                    messages += context.magic(action.string("message"))
+                }
+                return ActionOutcome.OK
+            }
+        }
+        val engine = MacroEngine(state, executor, InMemoryVariableStore(), CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+        val whileLoop = Macro(id = "w", actions = listOf(Action(typeId = "repeat_start", config = mapOf("mode" to "while", "condition" to "{battery_level} < 3")), Action(typeId = "toast", config = mapOf("message" to "w")), Action(typeId = "repeat_end")))
+        engine.runNow(whileLoop)
+        assertEquals(3, state.battery, "while：条件不满足时停止")
+        state.battery = 0
+        val untilLoop = Macro(id = "u", actions = listOf(Action(typeId = "repeat_start", config = mapOf("mode" to "until", "condition" to "{battery_level} >= 2")), Action(typeId = "toast", config = mapOf("message" to "u")), Action(typeId = "repeat_end")))
+        engine.runNow(untilLoop)
+        assertEquals(2, state.battery, "until：条件满足时停止")
+        assertEquals(listOf("w", "w", "w", "u", "u"), executor.messages)
+        val forEach = Macro(
+            id = "each",
+            actions = listOf(
+                Action(typeId = "repeat_start", config = mapOf("mode" to "for_each", "list" to "a\nb\nc", "item_variable" to "item")),
+                Action(typeId = "toast", config = mapOf("message" to "{item}")),
+                Action(typeId = "repeat_end"),
+            ),
+        )
+        engine.runNow(forEach)
+        assertEquals(listOf("w", "w", "w", "u", "u", "a", "b", "c"), executor.messages)
+        val capped = Macro(id = "cap", actions = listOf(Action(typeId = "repeat_start", config = mapOf("mode" to "while", "condition" to "1 == 1")), Action(typeId = "repeat_end")))
+        val result = engine.runNow(capped)
+        assertEquals(1, result.failures.size, "死循环到达上限时记一条失败而不是卡死")
+    }
+
+    @Test
+    fun awaitEventWakesOnMatchingEventAndGivesUpAtTimeout() = runTest {
+        val engine = engine(FakeState(), RecordingExecutor())
+        val waiting = async { engine.awaitEvent(5_000) { it.eventType == "screen_on" } }
+        runCurrent()
+        engine.onEvent(TriggerContextInfo("screen_off"))
+        runCurrent()
+        assertTrue(waiting.isCompleted.not(), "不匹配的事件不该唤醒")
+        engine.onEvent(TriggerContextInfo("screen_on", variables = mapOf("k" to "v")))
+        runCurrent()
+        assertEquals("screen_on", waiting.await()?.eventType)
+        val timedOut = async { engine.awaitEvent(1_000) { it.eventType == "never" } }
+        advanceUntilIdle()
+        assertNull(timedOut.await(), "超时返回 null，宏继续往下走")
+    }
+
+    @Test
+    fun stopMacroHaltsImmediatelyAndMutexLocksCanBeReused() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val holder = Macro(
+            id = "holder",
+            actions = listOf(
+                Action(typeId = "toast", config = mapOf("message" to "before")),
+                Action(typeId = "repeat_start", config = mapOf("count" to "1")),
+                Action(typeId = "toast", config = mapOf("message" to "inside")),
+                Action(typeId = "repeat_end"),
+                Action(typeId = "toast", config = mapOf("message" to "after")),
+            ),
+        )
+        assertTrue(engine.acquireMutex("m", wait = false))
+        val skipper = Macro(id = "skipper", actions = listOf(Action(typeId = "stop_macro"), Action(typeId = "toast", config = mapOf("message" to "never"))))
+        val result = engine.runNow(skipper)
+        assertEquals(1, result.actionsRun, "Stop 之后的动作不执行")
+        engine.releaseMutex("m")
+        engine.runNow(holder)
+        assertEquals(listOf("before", "inside", "after"), executor.resolvedMessages)
+    }
+
+    @Test
+    fun categoryAndTriggerTogglesGoThroughTheEngine() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val saved = ArrayList<List<Macro>>()
+        engine.onMacrosChanged = { saved += it }
+        engine.submit(listOf(Macro(id = "a", category = "work"), Macro(id = "b", category = "home"), Macro(id = "c", category = "work", triggers = listOf(Trigger(guid = "t1", typeId = "manual")))))
+        assertEquals(2, engine.setCategoryEnabled("work", false))
+        assertTrue(engine.isEnabled("a") == false && engine.isEnabled("c") == false && engine.isEnabled("b") == true)
+        assertEquals(0, engine.setCategoryEnabled("nothing", true))
+        assertTrue(engine.setTriggerEnabled("c", "t1", false))
+        assertFalse(engine.setTriggerEnabled("c", "t1", false), "已是该状态")
+        assertFalse(engine.setTriggerEnabled("zzz", "t1", true))
+        assertEquals(listOf("c"), engine.macros.value.filter { it.triggers.any { t -> !t.enabled } }.map { it.id })
+        assertEquals(2, saved.size)
     }
 }

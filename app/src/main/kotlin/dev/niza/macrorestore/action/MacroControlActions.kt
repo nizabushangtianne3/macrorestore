@@ -1,10 +1,19 @@
 package dev.niza.macrorestore.action
 
 import dev.niza.macrorestore.common.ActionOutcome
+import dev.niza.macrorestore.common.Stopwatches
 import dev.niza.macrorestore.macro.ExecutionContext
+import dev.niza.macrorestore.ui.MainActivity
+import java.util.WeakHashMap
 
-/** 宏控制与变量类动作：运行/启停/删除宏、暂停或恢复引擎、清空/删除变量、写/清/导出日志。 */
+/**
+ * 宏控制与变量类动作：运行/启停/删除宏、暂停或恢复引擎、清空/删除变量、写/清/导出日志，
+ * 以及流程类：互斥锁、等待触发器、秒表、分类/触发器启停、宏导入导出、打开日志界面。
+ */
 class MacroControlActions(private val ctx: ActionContext) : ActionHandler {
+    /** 每次运行仍持有的互斥锁：宏结束时只释放这些，避免误放别的宏后来拿到的锁。 */
+    private val heldMutexes = WeakHashMap<ExecutionContext, MutableSet<String>>()
+
     override suspend fun handle(action: Action, exec: ExecutionContext): ActionOutcome? =
         when (action.typeId) {
             "run_macro" -> runMacro(action, exec)
@@ -29,6 +38,15 @@ class MacroControlActions(private val ctx: ActionContext) : ActionHandler {
                 ActionOutcome.OK
             }
             "export_log" -> exportLog(action, exec)
+            "mutex" -> mutex(action, exec)
+            "mutex_end" -> mutexEnd(action, exec)
+            "wait_until_trigger" -> waitUntilTrigger(action, exec)
+            "stopwatch" -> stopwatch(action, exec)
+            "set_category_enabled" -> setCategoryEnabled(action, exec)
+            "set_trigger_enabled" -> setTriggerEnabled(action, exec)
+            "export_macros" -> exportMacros(action, exec)
+            "import_macros" -> importMacros(action, exec)
+            "open_log" -> openLog()
             else -> null
         }
 
@@ -96,6 +114,106 @@ class MacroControlActions(private val ctx: ActionContext) : ActionHandler {
             ActionOutcome(true, "已导出到 ${file.absolutePath}")
         } catch (e: Exception) {
             ActionOutcome.failure("写入失败：${e.message}")
+        }
+    }
+
+    private suspend fun mutex(action: Action, exec: ExecutionContext): ActionOutcome {
+        val name = exec.magic(action.string("name")).trim().ifBlank { "default" }
+        val wait = action.string("mode", "wait") != "skip"
+        if (!ctx.engine.acquireMutex(name, wait)) return ActionOutcome.cancel("互斥锁「$name」正被占用，跳过本宏余下部分")
+        synchronized(heldMutexes) { heldMutexes.getOrPut(exec) { LinkedHashSet() } += name }
+        exec.onFinish += {
+            val stillHeld = synchronized(heldMutexes) { heldMutexes.remove(exec)?.toList() }.orEmpty()
+            stillHeld.forEach { ctx.engine.releaseMutex(it) }
+        }
+        return ActionOutcome(true, if (wait) "已持有互斥锁「$name」" else "互斥锁「$name」空闲，已持有")
+    }
+
+    private fun mutexEnd(action: Action, exec: ExecutionContext): ActionOutcome {
+        val name = exec.magic(action.string("name")).trim().ifBlank { "default" }
+        val owned = synchronized(heldMutexes) { heldMutexes[exec]?.remove(name) } == true
+        if (owned) ctx.engine.releaseMutex(name)
+        return ActionOutcome(true, if (owned) "已释放互斥锁「$name」" else "本宏没有持有互斥锁「$name」，无需释放")
+    }
+
+    private suspend fun waitUntilTrigger(action: Action, exec: ExecutionContext): ActionOutcome {
+        val event = action.string("event", "screen_on")
+        val filter = exec.magic(action.string("filter")).trim()
+        val timeoutMs = action.int("timeout", 60).coerceIn(1, 86_400) * 1000L
+        val result = ctx.engine.awaitEvent(timeoutMs) { info ->
+            info.eventType == event && (filter.isEmpty() || info.variables.values.any { it.contains(filter, ignoreCase = true) })
+        }
+        val label = ActionCatalog.WAIT_EVENTS.firstOrNull { it.id == event }?.label ?: event
+        return if (result == null) {
+            ActionOutcome.failure("等待「$label」超时（${timeoutMs / 1000} 秒），继续执行")
+        } else {
+            ActionOutcome(true, "等到「$label」" + result.variables.entries.joinToString(prefix = "：", separator = "，") { "${it.key}=${it.value}" })
+        }
+    }
+
+    private fun stopwatch(action: Action, exec: ExecutionContext): ActionOutcome {
+        val name = exec.magic(action.string("name", "default")).trim().ifBlank { "default" }
+        val now = exec.state.now()
+        when (action.string("operation", "start")) {
+            "pause" -> Stopwatches.pause(name, now)
+            "reset" -> Stopwatches.reset(name)
+            "restart" -> Stopwatches.start(name, now, reset = true)
+            else -> Stopwatches.start(name, now, reset = false)
+        }
+        return ActionOutcome(true, "{stopwatch_$name} = ${Stopwatches.format(name, now)}")
+    }
+
+    private fun setCategoryEnabled(action: Action, exec: ExecutionContext): ActionOutcome {
+        val category = exec.magic(action.string("category")).trim()
+        if (category.isEmpty()) return ActionOutcome.failure("分类名为空")
+        val wanted = action.string("state", "on") != "off"
+        val changed = ctx.engine.setCategoryEnabled(category, wanted)
+        return ActionOutcome(true, if (changed == 0) "分类「$category」里没有需要改动的宏" else "已${if (wanted) "启用" else "禁用"} $changed 个宏")
+    }
+
+    private fun setTriggerEnabled(action: Action, exec: ExecutionContext): ActionOutcome {
+        val macroId = exec.magic(action.string("macro_id")).trim()
+        val guid = exec.magic(action.string("trigger_guid")).trim()
+        val wanted = action.string("state", "on") != "off"
+        if (guid.isEmpty()) return ActionOutcome.failure("触发器 GUID 为空")
+        return if (ctx.engine.setTriggerEnabled(macroId, guid, wanted)) {
+            ActionOutcome(true, if (wanted) "触发器已启用" else "触发器已禁用")
+        } else {
+            ActionOutcome(true, "触发器本来就是该状态，或宏/GUID 不存在")
+        }
+    }
+
+    private fun exportMacros(action: Action, exec: ExecutionContext): ActionOutcome {
+        val json = ctx.engine.macrosJson()
+        val file = FileActions.resolve(ctx, exec.magic(action.string("path", "Documents/macrorestore-macros.json")))
+            ?: return ActionOutcome.failure("路径不合法")
+        return try {
+            file.parentFile?.mkdirs()
+            file.writeText(json)
+            ActionOutcome(true, "已导出到 ${file.absolutePath}（${json.length / 1024} KB）")
+        } catch (e: Exception) {
+            ActionOutcome.failure("写入失败：${e.message}")
+        }
+    }
+
+    private fun importMacros(action: Action, exec: ExecutionContext): ActionOutcome {
+        val file = FileActions.resolve(ctx, exec.magic(action.string("path"))) ?: return ActionOutcome.failure("路径不合法")
+        if (!file.isFile) return ActionOutcome.failure("文件不存在：${file.name}")
+        val text = try { file.readText() } catch (e: Exception) { return ActionOutcome.failure("读取失败：${e.message}") }
+        val count = ctx.engine.importMacros(text)
+        return if (count == 0) ActionOutcome.failure("文件里没有可导入的宏") else ActionOutcome(true, "导入了 $count 个宏")
+    }
+
+    private fun openLog(): ActionOutcome {
+        return try {
+            ctx.context.startActivity(
+                android.content.Intent(ctx.context, MainActivity::class.java)
+                    .putExtra(MainActivity.EXTRA_OPEN_LOG, true)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            ActionOutcome.OK
+        } catch (e: Exception) {
+            ActionOutcome.failure("打开失败：${e.message}")
         }
     }
 }

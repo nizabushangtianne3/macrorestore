@@ -58,11 +58,16 @@ class InMemoryVariableStore : VariableStore {
     override fun names(): Set<String> = values.keys.toSet()
 }
 
-data class ActionOutcome(val success: Boolean, val message: String? = null) {
+/**
+ * 一次动作的结果。[cancel] 为真表示动作要求宏到此为止（例如互斥锁「占用时跳过」）：引擎记日志后结束宏，不算失败。
+ */
+data class ActionOutcome(val success: Boolean, val message: String? = null, val cancel: Boolean = false) {
     companion object {
         val OK = ActionOutcome(true)
 
         fun failure(message: String) = ActionOutcome(false, message)
+
+        fun cancel(message: String) = ActionOutcome(true, message, cancel = true)
     }
 }
 

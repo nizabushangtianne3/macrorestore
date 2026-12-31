@@ -2,6 +2,7 @@ package dev.niza.macrorestore.action
 
 import dev.niza.macrorestore.macro.Macro
 import dev.niza.macrorestore.macro.MacroEngine
+import dev.niza.macrorestore.triggers.TriggerContextInfo
 
 /** 动作调用引擎能力的桥（运行宏、启停宏、暂停全部、写日志）；由 AppGraph 用真实引擎实现，测试里可用假实现。 */
 interface EngineConnector {
@@ -28,10 +29,31 @@ interface EngineConnector {
 
     /** 运行日志全文，每行一条。 */
     fun logDump(): String
+
+    /** 「等待触发器」：挂起直到匹配的事件到来或超时（返回 null）。 */
+    suspend fun awaitEvent(timeoutMs: Long, matcher: (TriggerContextInfo) -> Boolean): TriggerContextInfo?
+
+    /** 命名互斥锁；wait 为假且被占用时立即返回 false。 */
+    suspend fun acquireMutex(name: String, wait: Boolean): Boolean
+
+    fun releaseMutex(name: String)
+
+    fun setCategoryEnabled(category: String, enabled: Boolean): Int
+
+    fun setTriggerEnabled(macroId: String, triggerGuid: String, enabled: Boolean): Boolean
+
+    /** 全部宏的 JSON 文本 / 导入 JSON，返回导入数。 */
+    fun macrosJson(): String
+
+    fun importMacros(json: String): Int
 }
 
 /** 用真实 [MacroEngine] 实现 [EngineConnector]；AppGraph 装配时把它交给执行器。 */
-class EngineBridge(private val engine: MacroEngine) : EngineConnector {
+class EngineBridge(
+    private val engine: MacroEngine,
+    private val encode: () -> String,
+    private val import: (String) -> Int,
+) : EngineConnector {
     override suspend fun runMacro(macroId: String) = engine.runMacroById(macroId)
 
     override fun launchMacro(macroId: String) = engine.launchMacroById(macroId)
@@ -51,4 +73,18 @@ class EngineBridge(private val engine: MacroEngine) : EngineConnector {
     override fun clearLog() = engine.clearLog()
 
     override fun logDump() = engine.logDump()
+
+    override suspend fun awaitEvent(timeoutMs: Long, matcher: (TriggerContextInfo) -> Boolean) = engine.awaitEvent(timeoutMs, matcher)
+
+    override suspend fun acquireMutex(name: String, wait: Boolean) = engine.acquireMutex(name, wait)
+
+    override fun releaseMutex(name: String) = engine.releaseMutex(name)
+
+    override fun setCategoryEnabled(category: String, enabled: Boolean) = engine.setCategoryEnabled(category, enabled)
+
+    override fun setTriggerEnabled(macroId: String, triggerGuid: String, enabled: Boolean) = engine.setTriggerEnabled(macroId, triggerGuid, enabled)
+
+    override fun macrosJson() = encode()
+
+    override fun importMacros(json: String) = import(json)
 }

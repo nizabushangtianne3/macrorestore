@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import dev.niza.macrorestore.common.AndroidSystemState
 import dev.niza.macrorestore.common.InMemoryVariableStore
+import dev.niza.macrorestore.common.Stopwatches
 import dev.niza.macrorestore.common.SystemState
 import dev.niza.macrorestore.macro.ExecutionContext
 import dev.niza.macrorestore.macro.Macro
@@ -46,6 +47,11 @@ class MacroControlActionsTest {
         val logs = ArrayList<Pair<String, String>>()
         var paused: Boolean? = null
         var runResult: MacroRunResult? = null
+        var mutexFree = true
+        var mutexReleases = 0
+        var awaited: TriggerContextInfo? = null
+        var categoryChanged = 0
+        var importCount = 0
 
         override suspend fun runMacro(macroId: String): MacroRunResult? = if (macroId in enabled) runResult else null
 
@@ -85,6 +91,30 @@ class MacroControlActionsTest {
         }
 
         override fun logDump() = logs.joinToString("\n") { "${it.first}: ${it.second}" }
+
+        override suspend fun awaitEvent(timeoutMs: Long, matcher: (TriggerContextInfo) -> Boolean): TriggerContextInfo? = awaited
+
+        override suspend fun acquireMutex(name: String, wait: Boolean): Boolean {
+            if (!mutexFree) return false
+            mutexFree = false
+            return true
+        }
+
+        override fun releaseMutex(name: String) {
+            mutexReleases++
+            mutexFree = true
+        }
+
+        override fun setCategoryEnabled(category: String, enabled: Boolean): Int {
+            categoryChanged = 1
+            return categoryChanged
+        }
+
+        override fun setTriggerEnabled(macroId: String, triggerGuid: String, enabled: Boolean): Boolean = true
+
+        override fun macrosJson() = "{\"macros\":[{\"id\":\"x\"}]}"
+
+        override fun importMacros(json: String): Int = importCount
     }
 
     private class Fixture {
@@ -200,5 +230,63 @@ class MacroControlActionsTest {
         assertTrue("空路径要拒绝", FileActions.resolve(actionContext, "   ") == null)
         val absolute = File(base, "abs.txt")
         assertEquals(absolute.canonicalPath, FileActions.resolve(actionContext, absolute.absolutePath)!!.path)
+    }
+
+    @Test
+    fun mutexSkipCancelsWhileWaitReleasesOnlyWhatIsStillHeld() = runTest {
+        val f = Fixture()
+        f.engine.mutexFree = false
+        val skipped = f.handler.handle(f.action("mutex", "name" to "m", "mode" to "skip"), f.exec)!!
+        assertTrue("占用中且选「跳过」时要求结束宏", skipped.cancel)
+        assertTrue(skipped.success)
+        f.engine.mutexFree = true
+        val waited = f.handler.handle(f.action("mutex", "name" to "m"), f.exec)!!
+        assertFalse(waited.cancel)
+        assertEquals(0, f.engine.mutexReleases)
+        assertTrue(f.handler.handle(f.action("mutex_end", "name" to "m"), f.exec)!!.success)
+        assertEquals("显式离开释放一次", 1, f.engine.mutexReleases)
+        f.exec.onFinish.forEach { it() }
+        assertEquals("宏结束只释放仍持有的锁，不重复释放", 1, f.engine.mutexReleases)
+        assertTrue(f.handler.handle(f.action("mutex", "name" to "n"), f.exec)!!.success)
+        f.exec.onFinish.forEach { it() }
+        assertEquals("没显式离开的锁在宏结束时兜底释放", 2, f.engine.mutexReleases)
+    }
+
+    @Test
+    fun waitUntilTriggerReportsTimeoutOrTheEvent() = runTest {
+        val f = Fixture()
+        val timedOut = f.handler.handle(f.action("wait_until_trigger", "event" to "screen_on", "timeout" to "5"), f.exec)!!
+        assertFalse(timedOut.success)
+        assertTrue(timedOut.message!!.contains("超时"))
+        f.engine.awaited = TriggerContextInfo("screen_on", variables = mapOf("k" to "v"))
+        val woken = f.handler.handle(f.action("wait_until_trigger", "event" to "screen_on"), f.exec)!!
+        assertTrue(woken.success)
+        assertTrue(woken.message!!.contains("k=v"))
+    }
+
+    @Test
+    fun stopwatchIsReadableThroughMagicText() = runTest {
+        val f = Fixture()
+        assertTrue(f.handler.handle(f.action("stopwatch", "operation" to "start"), f.exec)!!.success)
+        assertTrue(Regex("\\d+:\\d{2}\\.\\d{3}").matches(f.exec.magic("{stopwatch_default}")))
+        assertTrue(f.handler.handle(f.action("stopwatch", "operation" to "reset"), f.exec)!!.success)
+        assertEquals("0:00.000", Stopwatches.format("default", 1_700_000_000_000L))
+        Stopwatches.start("tick", 1_700_000_000_000L, reset = true)
+        assertEquals("1:01.500", Stopwatches.format("tick", 1_700_000_000_000L + 61_500L))
+    }
+
+    @Test
+    fun exportAndImportMacrosThroughTheEngine() = runTest {
+        val f = Fixture()
+        val exported = f.handler.handle(f.action("export_macros", "path" to "backup/macros.json"), f.exec)!!
+        assertTrue(exported.success)
+        assertEquals("{\"macros\":[{\"id\":\"x\"}]}", File(f.context.getExternalFilesDir(null), "backup/macros.json").readText())
+        f.engine.importCount = 0
+        assertFalse(f.handler.handle(f.action("import_macros", "path" to "backup/macros.json"), f.exec)!!.success)
+        f.engine.importCount = 2
+        val imported = f.handler.handle(f.action("import_macros", "path" to "backup/macros.json"), f.exec)!!
+        assertTrue(imported.success)
+        assertTrue(imported.message!!.contains("2 个宏"))
+        assertFalse(f.handler.handle(f.action("import_macros", "path" to "nope.json"), f.exec)!!.success)
     }
 }

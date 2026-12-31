@@ -42,6 +42,19 @@ $done = @{
     LaunchActivityAction='open_app_activity'; SendIntentAction='send_intent'; SetRingtoneAction='set_ringtone'; SetNotificationSoundAction='set_ringtone'; SetWallpaperAction='set_wallpaper'
     SecureSettingsAction='system_setting'; SystemSettingAction='system_setting'; SyncAccountAction='sync_account'; WifiSSIDScanAction='wifi_ssid_scan'
     UIInteractionAction='ui_click|ui_input_text|ui_gesture'; TouchScreenAction='ui_click|ui_gesture'; ReadScreenContentsAction='get_screen_text'
+    # 第四批：流程控制其余、数据/文本、需要特殊权限的设备动作、通知交互与分享类。ForceLocationUpdateAction 只取定位、不分享；IterateDictionaryAction 用 for_each 循环覆盖。
+    ConditionAction='if'; ElseIfConditionAction='else_if'; ElseParentAction='else'; EndParentAction='end_if'; ParentAction='if'; ElseIfConfirmedThenAction='else_if|dialog_confirm'; ExitActionBlockAction='break_loop'
+    WaitUntilTriggerAction='wait_until_trigger'; MutexAction='mutex'; MutexEndAction='mutex_end'; StopWatchAction='stopwatch'; DisableCategoryAction='set_category_enabled'; DisableTriggerAction='set_trigger_enabled'
+    ExportMacrosAction='export_macros'; ImportMacrosAction='import_macros'; OpenMacroDroidLogAction='open_log'; LaunchAndPressAction='launch_and_press'
+    TextManipulationAction='text_manipulate'; EncryptDecryptTextAction='encrypt_text'; JsonParseAction='json_parse'; JsonOutputAction='json_build'; ArrayManipulationAction='array_manipulate'
+    ClearDictionaryArrayEntryAction='dictionary_manipulate'; IterateDictionaryAction='repeat_start'; GetTextByViewIdAction='get_text_by_id'; CheckTextOnScreenAction='screen_contains_text'
+    SensorReadAction='sensor_read'; GetLightLevelAction='sensor_read'; ReadSoundLevelAction='sensor_read'; GetCalendarEventsAction='get_calendar_events'; GetDataUsedAction='get_data_used'; GetNotificationsAction='get_notifications'
+    ConnectivityCheckAction='connectivity_wait'; ForceLocationUpdateAction='get_location'; UploadPhotoAction='http_upload'
+    DisplayDensityAction='set_display_density'; FontScaleAction='set_font_scale'; InvertColoursAction='set_invert_colors'; ImmersiveModeAction='set_immersive_mode'; DemoModeAction='set_demo_mode'
+    ChangeKeyboardAction='set_keyboard'; ShowVolumePopupAction='show_volume_popup'; MuteMicrophoneAction='mute_mic'; SetQuickSettingsStateAction='quick_settings_toggle'; SetHotspotAction='toggle_hotspot'
+    SetNFCAction='toggle_nfc'; SetDataAction='set_mobile_data'; USBTetheringAction='usb_tethering'; BluetoothTetheringAction='bluetooth_tethering'; AccessibilityServiceAction='accessibility_service_toggle'
+    CarModeAction='car_mode'; ClearAppDataAction='clear_app_data'; DisableAppAction='disable_app'; DisableCameraAction='disable_camera'; RebootAction='reboot'; DeleteSMSAction='delete_sms'; SetKeyguardAction='screen_off'
+    NotificationReplyAction='notification_reply'; NotificationInteractionAction='notification_action'; ClearNotificationsAction='clear_notifications'; SendEmailAction='send_email'; ContactViaAppAction='contact_via_app'; WhatsAppAction='whatsapp'
   }
   constraint = @{
     AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'

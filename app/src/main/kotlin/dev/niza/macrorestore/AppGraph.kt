@@ -37,7 +37,7 @@ class AppGraph(private val context: Context) {
 
     init {
         // 宏控制/日志类动作经桥回到引擎；放在 init 里保证任何路径拿到执行器时桥已接好。
-        executor.attachEngine(EngineBridge(engine))
+        executor.attachEngine(EngineBridge(engine, encode = { exportJson() }, import = { importMacros(it) }))
     }
 
     fun start() {

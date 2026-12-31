@@ -12,13 +12,24 @@ import dev.niza.macrorestore.service.MacroService
 import dev.niza.macrorestore.ui.theme.MacroRestoreTheme
 
 class MainActivity : ComponentActivity() {
+    private var openLog = false
+
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        openLog = intent?.getBooleanExtra(EXTRA_OPEN_LOG, false) == true
         enableEdgeToEdge()
         setContent {
-            MacroRestoreTheme { MacroRestoreApp() }
+            MacroRestoreTheme { MacroRestoreApp(startOnLog = openLog) }
+        }
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_LOG, false)) {
+            openLog = true
+            setContent { MacroRestoreTheme { MacroRestoreApp(startOnLog = true) } }
         }
     }
 
@@ -47,5 +58,9 @@ class MainActivity : ComponentActivity() {
             add(Manifest.permission.ACCESS_FINE_LOCATION)
         }.filter { ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
         if (wanted.isNotEmpty()) permissionLauncher.launch(wanted.toTypedArray())
+    }
+
+    companion object {
+        const val EXTRA_OPEN_LOG = "open_log"
     }
 }

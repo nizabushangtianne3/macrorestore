@@ -4,6 +4,7 @@ import dev.niza.macrorestore.common.VariableStore
 
 import dev.niza.macrorestore.common.Expression
 import dev.niza.macrorestore.common.MagicText
+import dev.niza.macrorestore.common.Stopwatches
 import dev.niza.macrorestore.triggers.Trigger
 import dev.niza.macrorestore.triggers.TriggerContextInfo
 import java.time.Instant
@@ -33,11 +34,15 @@ class ExecutionContext(
     @Volatile
     var cancelled: Boolean = false
 
+    /** 宏结束（正常、停止或取消）时必须执行清理的动作登记在这里，例如释放持有的互斥锁。 */
+    val onFinish = ArrayList<() -> Unit>()
+
     fun now(): ZonedDateTime = Instant.ofEpochMilli(startedAt).atZone(zone)
 
     fun resolve(name: String): String? = when {
         name == "loop_index" -> loopIndex?.toString()
         name == "macro_name" -> macro.name
+        name.startsWith("stopwatch_") -> Stopwatches.format(name.removePrefix("stopwatch_"), state.now())
         local.containsKey(name) -> local[name]
         else -> global.get(name) ?: triggerContext[name] ?: deviceVariable(name) ?: MagicText.builtin(name, startedAt, zone)
     }

@@ -80,6 +80,13 @@ class AccessibilityMonitor : AccessibilityService() {
         return target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
+    /** 读控件上的文字（text，没有则 contentDescription）。 */
+    fun textById(viewId: String): String? {
+        val root = rootInActiveWindow ?: return null
+        val node = root.findAccessibilityNodeInfosByViewId(viewId).firstOrNull() ?: return null
+        return node.text?.toString()?.takeIf { it.isNotBlank() } ?: node.contentDescription?.toString()
+    }
+
     fun clickAt(x: Float, y: Float): Boolean = gesture(60, x to y)
 
     fun swipe(fromX: Float, fromY: Float, toX: Float, toY: Float, durationMs: Long): Boolean =

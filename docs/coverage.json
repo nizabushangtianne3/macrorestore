@@ -9,8 +9,8 @@
     },
     "action": {
       "total": 236,
-      "done": 108,
-      "pending": 128
+      "done": 171,
+      "pending": 65
     },
     "constraint": {
       "total": 89,
@@ -904,8 +904,8 @@
     {
       "kind": "action",
       "class": "AccessibilityServiceAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "accessibility_service_toggle"
     },
     {
       "kind": "action",
@@ -976,8 +976,8 @@
     {
       "kind": "action",
       "class": "ArrayManipulationAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "array_manipulate"
     },
     {
       "kind": "action",
@@ -1000,8 +1000,8 @@
     {
       "kind": "action",
       "class": "BluetoothTetheringAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "bluetooth_tethering"
     },
     {
       "kind": "action",
@@ -1042,14 +1042,14 @@
     {
       "kind": "action",
       "class": "CarModeAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "car_mode"
     },
     {
       "kind": "action",
       "class": "ChangeKeyboardAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_keyboard"
     },
     {
       "kind": "action",
@@ -1072,14 +1072,14 @@
     {
       "kind": "action",
       "class": "CheckTextOnScreenAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "screen_contains_text"
     },
     {
       "kind": "action",
       "class": "ClearAppDataAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "clear_app_data"
     },
     {
       "kind": "action",
@@ -1096,8 +1096,8 @@
     {
       "kind": "action",
       "class": "ClearDictionaryArrayEntryAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "dictionary_manipulate"
     },
     {
       "kind": "action",
@@ -1108,8 +1108,8 @@
     {
       "kind": "action",
       "class": "ClearNotificationsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "clear_notifications"
     },
     {
       "kind": "action",
@@ -1132,8 +1132,8 @@
     {
       "kind": "action",
       "class": "ConditionAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "if"
     },
     {
       "kind": "action",
@@ -1156,14 +1156,14 @@
     {
       "kind": "action",
       "class": "ConnectivityCheckAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "connectivity_wait"
     },
     {
       "kind": "action",
       "class": "ContactViaAppAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "contact_via_app"
     },
     {
       "kind": "action",
@@ -1210,8 +1210,8 @@
     {
       "kind": "action",
       "class": "DeleteSMSAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "delete_sms"
     },
     {
       "kind": "action",
@@ -1222,8 +1222,8 @@
     {
       "kind": "action",
       "class": "DemoModeAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_demo_mode"
     },
     {
       "kind": "action",
@@ -1234,20 +1234,20 @@
     {
       "kind": "action",
       "class": "DisableAppAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "disable_app"
     },
     {
       "kind": "action",
       "class": "DisableCameraAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "disable_camera"
     },
     {
       "kind": "action",
       "class": "DisableCategoryAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_category_enabled"
     },
     {
       "kind": "action",
@@ -1264,14 +1264,14 @@
     {
       "kind": "action",
       "class": "DisableTriggerAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_trigger_enabled"
     },
     {
       "kind": "action",
       "class": "DisplayDensityAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_display_density"
     },
     {
       "kind": "action",
@@ -1288,20 +1288,20 @@
     {
       "kind": "action",
       "class": "ElseIfConditionAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "else_if"
     },
     {
       "kind": "action",
       "class": "ElseIfConfirmedThenAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "else_if|dialog_confirm"
     },
     {
       "kind": "action",
       "class": "ElseParentAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "else"
     },
     {
       "kind": "action",
@@ -1312,8 +1312,8 @@
     {
       "kind": "action",
       "class": "EncryptDecryptTextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "encrypt_text"
     },
     {
       "kind": "action",
@@ -1330,14 +1330,14 @@
     {
       "kind": "action",
       "class": "EndParentAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "end_if"
     },
     {
       "kind": "action",
       "class": "ExitActionBlockAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "break_loop"
     },
     {
       "kind": "action",
@@ -1354,8 +1354,8 @@
     {
       "kind": "action",
       "class": "ExportMacrosAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "export_macros"
     },
     {
       "kind": "action",
@@ -1396,14 +1396,14 @@
     {
       "kind": "action",
       "class": "FontScaleAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_font_scale"
     },
     {
       "kind": "action",
       "class": "ForceLocationUpdateAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_location"
     },
     {
       "kind": "action",
@@ -1432,8 +1432,8 @@
     {
       "kind": "action",
       "class": "GetCalendarEventsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_calendar_events"
     },
     {
       "kind": "action",
@@ -1444,8 +1444,8 @@
     {
       "kind": "action",
       "class": "GetDataUsedAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_data_used"
     },
     {
       "kind": "action",
@@ -1456,20 +1456,20 @@
     {
       "kind": "action",
       "class": "GetLightLevelAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sensor_read"
     },
     {
       "kind": "action",
       "class": "GetNotificationsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_notifications"
     },
     {
       "kind": "action",
       "class": "GetTextByViewIdAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "get_text_by_id"
     },
     {
       "kind": "action",
@@ -1522,14 +1522,14 @@
     {
       "kind": "action",
       "class": "ImmersiveModeAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_immersive_mode"
     },
     {
       "kind": "action",
       "class": "ImportMacrosAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "import_macros"
     },
     {
       "kind": "action",
@@ -1540,14 +1540,14 @@
     {
       "kind": "action",
       "class": "InvertColoursAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_invert_colors"
     },
     {
       "kind": "action",
       "class": "IterateDictionaryAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "repeat_start"
     },
     {
       "kind": "action",
@@ -1564,14 +1564,14 @@
     {
       "kind": "action",
       "class": "JsonOutputAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "json_build"
     },
     {
       "kind": "action",
       "class": "JsonParseAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "json_parse"
     },
     {
       "kind": "action",
@@ -1594,8 +1594,8 @@
     {
       "kind": "action",
       "class": "LaunchAndPressAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "launch_and_press"
     },
     {
       "kind": "action",
@@ -1672,20 +1672,20 @@
     {
       "kind": "action",
       "class": "MuteMicrophoneAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "mute_mic"
     },
     {
       "kind": "action",
       "class": "MutexAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "mutex"
     },
     {
       "kind": "action",
       "class": "MutexEndAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "mutex_end"
     },
     {
       "kind": "action",
@@ -1696,14 +1696,14 @@
     {
       "kind": "action",
       "class": "NotificationInteractionAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "notification_action"
     },
     {
       "kind": "action",
       "class": "NotificationReplyAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "notification_reply"
     },
     {
       "kind": "action",
@@ -1732,8 +1732,8 @@
     {
       "kind": "action",
       "class": "OpenMacroDroidLogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "open_log"
     },
     {
       "kind": "action",
@@ -1756,8 +1756,8 @@
     {
       "kind": "action",
       "class": "ParentAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "if"
     },
     {
       "kind": "action",
@@ -1822,14 +1822,14 @@
     {
       "kind": "action",
       "class": "ReadSoundLevelAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sensor_read"
     },
     {
       "kind": "action",
       "class": "RebootAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "reboot"
     },
     {
       "kind": "action",
@@ -1906,8 +1906,8 @@
     {
       "kind": "action",
       "class": "SendEmailAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "send_email"
     },
     {
       "kind": "action",
@@ -1924,8 +1924,8 @@
     {
       "kind": "action",
       "class": "SensorReadAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sensor_read"
     },
     {
       "kind": "action",
@@ -1972,8 +1972,8 @@
     {
       "kind": "action",
       "class": "SetDataAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_mobile_data"
     },
     {
       "kind": "action",
@@ -1990,8 +1990,8 @@
     {
       "kind": "action",
       "class": "SetHotspotAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "toggle_hotspot"
     },
     {
       "kind": "action",
@@ -2002,8 +2002,8 @@
     {
       "kind": "action",
       "class": "SetKeyguardAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "screen_off"
     },
     {
       "kind": "action",
@@ -2038,8 +2038,8 @@
     {
       "kind": "action",
       "class": "SetNFCAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "toggle_nfc"
     },
     {
       "kind": "action",
@@ -2062,8 +2062,8 @@
     {
       "kind": "action",
       "class": "SetQuickSettingsStateAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "quick_settings_toggle"
     },
     {
       "kind": "action",
@@ -2128,8 +2128,8 @@
     {
       "kind": "action",
       "class": "ShowVolumePopupAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "show_volume_popup"
     },
     {
       "kind": "action",
@@ -2152,8 +2152,8 @@
     {
       "kind": "action",
       "class": "StopWatchAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "stopwatch"
     },
     {
       "kind": "action",
@@ -2200,8 +2200,8 @@
     {
       "kind": "action",
       "class": "TextManipulationAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "text_manipulate"
     },
     {
       "kind": "action",
@@ -2248,14 +2248,14 @@
     {
       "kind": "action",
       "class": "UploadPhotoAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "http_upload"
     },
     {
       "kind": "action",
       "class": "USBTetheringAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "usb_tethering"
     },
     {
       "kind": "action",
@@ -2284,8 +2284,8 @@
     {
       "kind": "action",
       "class": "WaitUntilTriggerAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "wait_until_trigger"
     },
     {
       "kind": "action",
@@ -2302,8 +2302,8 @@
     {
       "kind": "action",
       "class": "WhatsAppAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "whatsapp"
     },
     {
       "kind": "action",

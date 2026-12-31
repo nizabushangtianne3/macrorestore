@@ -17,12 +17,12 @@ import dev.niza.macrorestore.ui.macros.MacroListScreen
 val LocalAppViewModel = staticCompositionLocalOf<AppViewModel> { error("AppViewModel not provided") }
 
 @Composable
-fun MacroRestoreApp() {
+fun MacroRestoreApp(startOnLog: Boolean = false) {
     val context = LocalContext.current
     val appViewModel: AppViewModel = viewModel(factory = AppViewModel.factory(context))
     val navController = rememberNavController()
     CompositionLocalProvider(LocalAppViewModel provides appViewModel) {
-        NavHost(navController = navController, startDestination = "macros") {
+        NavHost(navController = navController, startDestination = if (startOnLog) "log" else "macros") {
             composable("macros") {
                 MacroListScreen(
                     onOpenMacro = { id -> navController.navigate("macro/$id") },

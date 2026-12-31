@@ -15,6 +15,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -84,6 +87,8 @@ class MacroEngine(
     private var logCounter = 0L
     private val edgeMemory = HashMap<String, Boolean>()
     private val macroLocks = ConcurrentHashMap<String, Mutex>()
+    private val waiters = CopyOnWriteArrayList<Pair<(TriggerContextInfo) -> Boolean, CompletableDeferred<TriggerContextInfo>>>()
+    private val namedMutexes = ConcurrentHashMap<String, Mutex>()
 
     private class RunCounter {
         var run = 0
@@ -129,6 +134,8 @@ class MacroEngine(
     /** 不看暂停开关的派发：引擎自身的状态变化（禁用/启用）要能被宏感知。 */
     private fun dispatch(event: TriggerContextInfo) {
         val stamped = event.withTimestamp(state.now())
+        // 「等待触发器」的宏挂在总线上：匹配到就唤醒（不受宏启停与触发器配置影响，匹配器由动作自己带）
+        waiters.forEach { (matcher, deferred) -> if (runCatching { matcher(stamped) }.getOrDefault(false)) deferred.complete(stamped) }
         val snapshot = _macros.value
         val matches = ArrayList<Pair<Macro, Trigger>>()
         synchronized(lock) {
@@ -253,9 +260,9 @@ class MacroEngine(
         val mutex = macroLocks.getOrPut(macro.id) { Mutex() }
         return mutex.withLock {
             _running.update { it + macro.id }
+            val exec = ExecutionContext(macro, trigger, context, global, state, state.now(), state.zone())
             try {
-                val started = state.now()
-                val exec = ExecutionContext(macro, trigger, context, global, state, started, state.zone())
+                val started = exec.startedAt
                 val triggerName = trigger?.let { catalogs.trigger(it.typeId)?.name }
                 val header = buildString {
                     append("开始执行")
@@ -290,13 +297,54 @@ class MacroEngine(
                 }
                 MacroRunResult(macro.id, triggerName, started, finished, counter.run, counter.failures.toList())
             } finally {
+                exec.onFinish.forEach { runCatching(it) }
                 _running.update { it - macro.id }
             }
         }
     }
 
-    /** 动作序列执行后的流向：Normal 继续；Break/Continue 交给最近的 Repeat；Cancel 表示宏被停止或取消。 */
-    private enum class Flow { Normal, Break, Continue, Cancel }
+    /** 「等待触发器」：把匹配器挂到事件总线上，直到事件到来或超时；宏被取消时由调用方的协程取消兜底。 */
+    suspend fun awaitEvent(timeoutMs: Long, matcher: (TriggerContextInfo) -> Boolean): TriggerContextInfo? {
+        val deferred = CompletableDeferred<TriggerContextInfo>()
+        val entry = matcher to deferred
+        waiters += entry
+        return try {
+            withTimeoutOrNull(timeoutMs) { deferred.await() }
+        } finally {
+            waiters -= entry
+        }
+    }
+
+    /** 命名互斥锁：wait 为真时挂起直到拿到；为假时占用中直接返回 false。释放必须在宏结束时兜底（ExecutionContext.onFinish）。 */
+    suspend fun acquireMutex(name: String, wait: Boolean): Boolean {
+        val mutex = namedMutexes.getOrPut(name) { Mutex() }
+        if (wait) {
+            mutex.lock()
+            return true
+        }
+        return mutex.tryLock()
+    }
+
+    fun releaseMutex(name: String) {
+        namedMutexes[name]?.let { if (it.isLocked) it.unlock() }
+    }
+
+    /** 启用/禁用某分类下的全部宏，返回改动的宏数。 */
+    fun setCategoryEnabled(category: String, enabled: Boolean): Int {
+        val changed = _macros.value.filter { it.category == category && it.enabled != enabled }
+        if (changed.isEmpty()) return 0
+        replaceMacros(_macros.value.map { if (it.category == category) it.copy(enabled = enabled) else it })
+        return changed.size
+    }
+
+    /** 启用/禁用某个宏里的一个触发器；返回是否改动。 */
+    fun setTriggerEnabled(macroId: String, triggerGuid: String, enabled: Boolean): Boolean {
+        val macro = _macros.value.firstOrNull { it.id == macroId } ?: return false
+        val trigger = macro.triggers.firstOrNull { it.guid == triggerGuid } ?: return false
+        if (trigger.enabled == enabled) return false
+        replaceMacros(_macros.value.map { if (it.id == macroId) it.copy(triggers = it.triggers.map { t -> if (t.guid == triggerGuid) t.copy(enabled = enabled) else t }) else it })
+        return true
+    }
 
     private suspend fun runRange(
         actions: List<Action>,
@@ -322,34 +370,64 @@ class MacroEngine(
                 continue
             }
             when (info.controlFlow) {
-                ControlFlow.If -> {
+                ControlFlow.If, ControlFlow.ElseIf -> {
                     val condition = action.string("condition")
                     val taken = exec.evaluate(condition)
-                    log(LogLevel.Debug, exec.macro, "If「$condition」→ ${if (taken) "真" else "假"}")
-                    if (taken) index++ else index = findBranch(actions, index) + 1
+                    log(LogLevel.Debug, exec.macro, "${info.name}「$condition」→ ${if (taken) "真" else "假"}")
+                    if (taken) {
+                        // 分支体作为子区间执行：体内的 Break/Continue/Stop 原样向外传；跑完后跳过整条 else-if/else 链
+                        val branchEnd = findBranch(actions, index)
+                        val flow = runRange(actions, exec, index + 1, branchEnd, counter, depth)
+                        if (flow != Flow.Normal) return flow
+                        index = chainEnd(actions, branchEnd) + 1
+                    } else {
+                        val branch = findBranch(actions, index)
+                        // 跳到同层的 Else If 继续判断；Else/End If 则越过它
+                        index = if (branch < actions.size && actions[branch].typeId == "else_if") branch else branch + 1
+                    }
                 }
                 ControlFlow.Else -> index = findEndIf(actions, index) + 1
                 ControlFlow.EndIf -> index++
                 ControlFlow.RepeatStart -> {
                     val end = findRepeatEnd(actions, index)
-                    val count = action.int("count", 1).coerceIn(0, 10_000)
+                    val mode = action.string("mode", "count")
                     val outerIndex = exec.loopIndex
                     var flow = Flow.Normal
-                    for (round in 1..count) {
+                    val items = if (mode == "for_each") exec.magic(action.string("list")).lines().filter { it.isNotEmpty() } else emptyList()
+                    val itemVariable = action.string("item_variable", "item")
+                    val count = action.int("count", 1).coerceIn(0, 10_000)
+                    var round = 0
+                    var capped = false
+                    while (true) {
+                        round++
+                        val again = when (mode) {
+                            "while" -> round <= MAX_UNBOUNDED_ROUNDS && exec.evaluate(action.string("condition"))
+                            "until" -> round <= MAX_UNBOUNDED_ROUNDS && !exec.evaluate(action.string("condition"))
+                            "for_each" -> round <= items.size
+                            else -> round <= count
+                        }
+                        if (!again) {
+                            capped = round > MAX_UNBOUNDED_ROUNDS
+                            break
+                        }
                         if (exec.cancelled) {
                             flow = Flow.Cancel
                             break
                         }
                         exec.loopIndex = round
+                        if (mode == "for_each") exec.local[itemVariable] = items[round - 1]
                         flow = runRange(actions, exec, index + 1, end, counter, depth + 1)
                         if (flow == Flow.Break) {
                             flow = Flow.Normal
                             break
                         }
                         if (flow == Flow.Cancel) break
-                        // Continue：直接进入下一轮
                     }
                     exec.loopIndex = outerIndex
+                    if (capped) {
+                        counter.fail("${info.name}：条件始终未变，已到 $MAX_UNBOUNDED_ROUNDS 轮上限")
+                        log(LogLevel.Warn, exec.macro, "⚠ ${info.name}：达到 $MAX_UNBOUNDED_ROUNDS 轮上限仍未结束")
+                    }
                     if (flow == Flow.Cancel) return Flow.Cancel
                     index = end + 1
                 }
@@ -399,6 +477,11 @@ class MacroEngine(
                     counter.run++
                     val outcome = runCatching { executor.execute(action, exec) }
                         .getOrElse { ActionOutcome.failure(it.message ?: it::class.java.simpleName) }
+                    if (outcome.cancel) {
+                        log(LogLevel.Info, exec.macro, "⏹ ${info.name}：${outcome.message ?: "要求结束宏"}")
+                        exec.cancelled = true
+                        return Flow.Cancel
+                    }
                     if (outcome.success) {
                         log(LogLevel.Debug, exec.macro, "✓ ${info.name}" + (outcome.message?.let { "：$it" } ?: ""))
                     } else {
@@ -412,7 +495,12 @@ class MacroEngine(
         }
         return Flow.Normal
     }
-    /** If 为假时要跳到的地方：同层的 Else（进去执行 Else 分支）或 End If（整块跳过）。找不到返回 actions.size。 */
+    /** 动作序列执行后的流向：Normal 继续；Break/Continue 交给最近的 Repeat；Cancel 表示宏被停止或取消。 */
+    private enum class Flow { Normal, Break, Continue, Cancel }
+
+    private val MAX_UNBOUNDED_ROUNDS = 100_000
+
+    /** If 为假时要跳到的地方：同层的 Else If / Else / End If。找不到返回 actions.size。 */
     private fun findBranch(actions: List<Action>, ifIndex: Int): Int {
         var depth = 0
         for (index in ifIndex + 1 until actions.size) {
@@ -420,10 +508,15 @@ class MacroEngine(
                 "if" -> depth++
                 "end_if" -> if (depth == 0) return index else depth--
                 "else" -> if (depth == 0) return index
+                "else_if" -> if (depth == 0) return index
             }
         }
         return actions.size
     }
+
+    /** 分支体跑完后要越过的终点：branchEnd 本身是 End If 就是它，否则（Else If/Else）跳到与之配对的 End If。 */
+    private fun chainEnd(actions: List<Action>, branchEnd: Int): Int =
+        if (branchEnd < actions.size && actions[branchEnd].typeId == "end_if") branchEnd else findEndIf(actions, branchEnd)
 
     /** 从 Else 起跳到与之配对的 End If。找不到返回 actions.size。 */
     private fun findEndIf(actions: List<Action>, elseIndex: Int): Int {

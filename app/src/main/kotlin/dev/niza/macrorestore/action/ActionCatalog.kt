@@ -26,7 +26,13 @@ object ActionCatalog {
         ActionInfo(typeId = "end_if", name = "End If（结束条件）", category = "control_flow", icon = "↳", controlFlow = ControlFlow.EndIf, searchTerms = listOf("结束", "endif")),
         ActionInfo(
             typeId = "repeat_start", name = "Repeat 开始（循环）", category = "control_flow", icon = "🔁",
-            fields = listOf(FieldSpec("count", "循环次数", FieldType.Number, default = "3", required = true, help = "循环体内可用 {loop_index} 取当前次数")),
+            fields = listOf(
+                FieldSpec("mode", "方式", FieldType.Choice(listOf(ChoiceOption("count", "固定次数"), ChoiceOption("while", "条件满足时循环"), ChoiceOption("until", "直到条件满足"), ChoiceOption("for_each", "遍历列表每一行"))), default = "count"),
+                FieldSpec("count", "循环次数", FieldType.Number, default = "3", required = true, help = "循环体内可用 {loop_index} 取当前次数"),
+                FieldSpec("condition", "条件表达式（while/until 用）", FieldType.Text, help = "例：{battery_level} < 100"),
+                FieldSpec("list", "列表（for_each 用，每行一项，支持 {变量}）", FieldType.Text),
+                FieldSpec("item_variable", "每项存入的变量（for_each 用）", FieldType.Text, default = "item"),
+            ),
             controlFlow = ControlFlow.RepeatStart,
             searchTerms = listOf("循环", "重复", "loop", "for"),
         ),
@@ -145,7 +151,202 @@ object ActionCatalog {
             controlFlow = ControlFlow.SetVariable,
             searchTerms = listOf("变量", "variable", "赋值"),
         ),
-    ) + settingActions() + extraActions() + macroControlActions() + dialogActions() + fileActions() + networkActions() + mediaActions() + systemActions() + uiActions()
+    ) + settingActions() + extraActions() + macroControlActions() + dialogActions() + fileActions() + networkActions() + mediaActions() + systemActions() + uiActions() +
+        flowActions() + dataActions() + deviceActions()
+
+    /** 第四批：需要特殊权限或走系统界面/广播的设备动作，以及通知交互与邮件/分享类动作。做不了的如实报错。 */
+    private fun deviceActions() = listOf(
+        ActionInfo(typeId = "set_display_density", name = "设置显示密度（dpi）", category = "device", icon = "🖥", fields = listOf(FieldSpec("dpi", "dpi（如 420、560；0=恢复默认）", FieldType.Number, default = "480", required = true)), searchTerms = listOf("密度", "dpi", "density", "显示大小")),
+        ActionInfo(typeId = "set_font_scale", name = "设置字体大小", category = "device", icon = "🔤", fields = listOf(FieldSpec("scale", "缩放（0.85 / 1.0 / 1.15 / 1.3）", FieldType.Text, default = "1.0", required = true)), searchTerms = listOf("字体", "大小", "font")),
+        ActionInfo(typeId = "set_invert_colors", name = "设置颜色反转", category = "device", icon = "🎨", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("反转", "颜色", "invert")),
+        ActionInfo(typeId = "set_immersive_mode", name = "设置沉浸模式", category = "device", icon = "⛶", fields = listOf(FieldSpec("mode", "模式", FieldType.Choice(listOf(ChoiceOption("off", "关闭"), ChoiceOption("full", "全屏"), ChoiceOption("sticky", "粘性全屏"), ChoiceOption("nav", "隐藏导航栏"))), default = "full")), searchTerms = listOf("沉浸", "全屏", "immersive")),
+        ActionInfo(typeId = "set_demo_mode", name = "设置系统演示模式", category = "device", icon = "🎭", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("演示", "demo")),
+        ActionInfo(typeId = "set_keyboard", name = "切换输入法", category = "device", icon = "⌨️", fields = listOf(FieldSpec("ime_id", "输入法 ID（设置里查看，如 com.example/.IME）", FieldType.Text, required = true)), searchTerms = listOf("输入法", "键盘", "ime", "keyboard")),
+        ActionInfo(typeId = "show_volume_popup", name = "显示音量面板", category = "media", icon = "🔊", fields = listOf(FieldSpec("stream", "音量流", FieldType.Choice(listOf(ChoiceOption("media", "媒体"), ChoiceOption("ring", "铃声"), ChoiceOption("notification", "通知"), ChoiceOption("alarm", "闹钟"))), default = "media")), searchTerms = listOf("音量", "面板", "volume")),
+        ActionInfo(typeId = "mute_mic", name = "静音麦克风", category = "media", icon = "🎙️", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("麦克风", "静音", "microphone")),
+        ActionInfo(typeId = "quick_settings_toggle", name = "点按快捷设置磁贴", category = "device", icon = "🔲", fields = listOf(FieldSpec("label", "磁贴文字", FieldType.Text, required = true)), searchTerms = listOf("快捷设置", "磁贴", "quick settings")),
+        ActionInfo(typeId = "toggle_hotspot", name = "开关 WiFi 热点", category = "connectivity", icon = "📡", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("热点", "hotspot", "tethering")),
+        ActionInfo(typeId = "toggle_nfc", name = "开关 NFC", category = "connectivity", icon = "📶", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("NFC")),
+        ActionInfo(typeId = "set_mobile_data", name = "开关移动数据", category = "connectivity", icon = "📶", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("数据", "流量", "data")),
+        ActionInfo(typeId = "usb_tethering", name = "开关 USB 网络共享", category = "connectivity", icon = "🔌", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("USB", "共享", "tethering")),
+        ActionInfo(typeId = "bluetooth_tethering", name = "开关蓝牙网络共享", category = "connectivity", icon = "🔵", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("蓝牙", "共享", "tethering")),
+        ActionInfo(typeId = "accessibility_service_toggle", name = "启用/禁用本应用的无障碍服务", category = "device", icon = "♿", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("无障碍", "accessibility")),
+        ActionInfo(typeId = "car_mode", name = "进入/退出车载模式", category = "device", icon = "🚗", fields = listOf(FieldSpec("mode", "模式", FieldType.Choice(listOf(ChoiceOption("enter", "进入"), ChoiceOption("exit", "退出"))), default = "enter")), searchTerms = listOf("车载", "car")),
+        ActionInfo(typeId = "clear_app_data", name = "清除应用数据", category = "app", icon = "🧹", fields = listOf(FieldSpec("app", "应用", FieldType.App, required = true)), searchTerms = listOf("清除", "数据", "clear")),
+        ActionInfo(typeId = "disable_app", name = "启用/禁用应用", category = "app", icon = "🚫", fields = listOf(FieldSpec("app", "应用", FieldType.App, required = true), FieldSpec.onOffToggle), searchTerms = listOf("禁用", "应用", "disable")),
+        ActionInfo(typeId = "disable_camera", name = "启用/禁用相机", category = "device", icon = "📷", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("相机", "禁用", "camera")),
+        ActionInfo(typeId = "reboot", name = "重启设备", category = "device", icon = "🔁", searchTerms = listOf("重启", "reboot")),
+        ActionInfo(typeId = "delete_sms", name = "删除触发本次运行的短信", category = "call_sms", icon = "🗑️", searchTerms = listOf("短信", "删除", "sms")),
+        ActionInfo(
+            typeId = "notification_reply", name = "回复通知（如消息应用）", category = "notification", icon = "💬",
+            fields = listOf(FieldSpec("match", "匹配通知（应用包名或标题包含，留空最近一条）", FieldType.Text), FieldSpec("text", "回复内容", FieldType.Text, required = true)),
+            searchTerms = listOf("通知", "回复", "reply"),
+        ),
+        ActionInfo(
+            typeId = "notification_action", name = "点按通知上的操作按钮", category = "notification", icon = "🔔",
+            fields = listOf(FieldSpec("match", "匹配通知（应用包名或标题包含，留空最近一条）", FieldType.Text), FieldSpec("index", "第几个按钮（从 1 起）", FieldType.Number, default = "1", required = true)),
+            searchTerms = listOf("通知", "操作", "action"),
+        ),
+        ActionInfo(typeId = "clear_notifications", name = "清除通知", category = "notification", icon = "🧹", fields = listOf(FieldSpec("app", "只清除这个应用（包名，留空全部）", FieldType.App)), searchTerms = listOf("通知", "清除", "clear")),
+        ActionInfo(typeId = "send_email", name = "发送邮件", category = "app", icon = "✉️", fields = listOf(FieldSpec("to", "收件人", FieldType.Text, required = true), FieldSpec("subject", "主题", FieldType.Text), FieldSpec("body", "正文", FieldType.Text)), searchTerms = listOf("邮件", "email", "mail")),
+        ActionInfo(typeId = "contact_via_app", name = "通过指定应用分享文本", category = "app", icon = "📤", fields = listOf(FieldSpec("app", "应用", FieldType.App, required = true), FieldSpec("text", "内容", FieldType.Text, required = true)), searchTerms = listOf("分享", "应用", "share")),
+        ActionInfo(typeId = "whatsapp", name = "发送 WhatsApp 消息", category = "call_sms", icon = "💚", fields = listOf(FieldSpec("number", "号码（含国际区号）", FieldType.Text, required = true), FieldSpec("text", "内容", FieldType.Text)), searchTerms = listOf("whatsapp", "消息")),
+        ActionInfo(
+            typeId = "launch_and_press", name = "打开应用并点击按钮", category = "app", icon = "🆒",
+            fields = listOf(FieldSpec("app", "应用", FieldType.App, required = true), FieldSpec("mode", "定位方式", FieldType.Choice(listOf(ChoiceOption("text", "按文字"), ChoiceOption("id", "按控件 ID"))), default = "text"), FieldSpec("value", "文字 / 控件 ID", FieldType.Text, required = true), FieldSpec("timeout", "等待界面（秒）", FieldType.Number, default = "10")),
+            searchTerms = listOf("打开", "点击", "launch", "press"),
+        ),
+    )
+
+    /** 第四批：流程控制其余（Else If、等待触发器、互斥锁、秒表、分类/触发器启停、宏导入导出）与数据/文本类动作。 */
+    private fun flowActions() = listOf(
+        ActionInfo(
+            typeId = "else_if", name = "Else If（否则如果）", category = "control_flow", icon = "↳",
+            fields = listOf(FieldSpec("condition", "条件表达式", FieldType.Text, required = true)),
+            controlFlow = ControlFlow.ElseIf, searchTerms = listOf("条件", "否则", "elseif", "分支"),
+        ),
+        ActionInfo(
+            typeId = "wait_until_trigger", name = "等待触发器发生", category = "control_flow", icon = "⏳",
+            fields = listOf(
+                FieldSpec("event", "等待的事件", FieldType.Choice(WAIT_EVENTS), default = "screen_on"),
+                FieldSpec("filter", "过滤（短信发件人/应用包名/通知标题 包含）", FieldType.Text),
+                FieldSpec("timeout", "超时（秒，超时继续执行并记失败）", FieldType.Number, default = "60"),
+            ),
+            searchTerms = listOf("等待", "触发器", "wait", "until"),
+        ),
+        ActionInfo(
+            typeId = "mutex", name = "互斥锁：进入", category = "control_flow", icon = "🔐",
+            fields = listOf(FieldSpec("name", "锁名", FieldType.Text, required = true), FieldSpec("mode", "占用中时", FieldType.Choice(listOf(ChoiceOption("wait", "等待"), ChoiceOption("skip", "跳过本宏余下部分"))), default = "wait")),
+            searchTerms = listOf("互斥", "锁", "mutex", "临界"),
+        ),
+        ActionInfo(typeId = "mutex_end", name = "互斥锁：离开", category = "control_flow", icon = "🔓", fields = listOf(FieldSpec("name", "锁名", FieldType.Text, required = true)), searchTerms = listOf("互斥", "锁", "mutex")),
+        ActionInfo(
+            typeId = "stopwatch", name = "秒表", category = "control_flow", icon = "⏱",
+            fields = listOf(FieldSpec("name", "秒表名", FieldType.Text, default = "default"), FieldSpec("operation", "操作", FieldType.Choice(listOf(ChoiceOption("start", "开始"), ChoiceOption("pause", "暂停"), ChoiceOption("reset", "归零"), ChoiceOption("restart", "归零并重新开始"))), default = "start"), FieldSpec("help", "读取方式", FieldType.Text, default = "用 {stopwatch_名字} 读取，格式 分:秒.毫秒")),
+            searchTerms = listOf("秒表", "计时", "stopwatch", "timer"),
+        ),
+        ActionInfo(
+            typeId = "set_category_enabled", name = "启用/禁用整个分类", category = "control_flow", icon = "🗂",
+            fields = listOf(FieldSpec("category", "分类名", FieldType.Text, required = true), FieldSpec.onOffToggle),
+            searchTerms = listOf("分类", "启用", "禁用", "category"),
+        ),
+        ActionInfo(
+            typeId = "set_trigger_enabled", name = "启用/禁用某个触发器", category = "control_flow", icon = "🎯",
+            fields = listOf(FieldSpec("macro_id", "宏", FieldType.Macro, required = true), FieldSpec("trigger_guid", "触发器 GUID", FieldType.Text, required = true, help = "编辑器里长按触发器可复制 GUID"), FieldSpec.onOffToggle),
+            searchTerms = listOf("触发器", "启用", "禁用", "trigger"),
+        ),
+        ActionInfo(typeId = "export_macros", name = "导出全部宏到文件", category = "control_flow", icon = "💾", fields = listOf(FieldSpec("path", "路径（默认 Documents/macrorestore-macros.json）", FieldType.Text, default = "Documents/macrorestore-macros.json")), searchTerms = listOf("导出", "宏", "export")),
+        ActionInfo(typeId = "import_macros", name = "从文件导入宏", category = "control_flow", icon = "📥", fields = listOf(FieldSpec("path", "路径（相对=应用外部文件目录）", FieldType.Text, required = true)), searchTerms = listOf("导入", "宏", "import")),
+        ActionInfo(typeId = "open_log", name = "打开运行日志界面", category = "control_flow", icon = "📋", searchTerms = listOf("日志", "打开", "log")),
+    )
+
+    private fun dataActions() = listOf(
+        ActionInfo(
+            typeId = "text_manipulate", name = "文本处理", category = "variables", icon = "✂️",
+            fields = listOf(
+                FieldSpec("input", "输入文本（支持 {变量}）", FieldType.Text, required = true),
+                FieldSpec("operation", "操作", FieldType.Choice(TEXT_OPERATIONS), default = "uppercase"),
+                FieldSpec("params", "参数（替换 a=>b；截取 起,长；正则 模式=>替换；分割取值 分隔符=>序号；前后缀直接写）", FieldType.Text),
+                FieldSpec("variable", "结果变量", FieldType.Text, required = true),
+                FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"),
+            ),
+            searchTerms = listOf("文本", "大小写", "替换", "正则", "text", "regex"),
+        ),
+        ActionInfo(
+            typeId = "encrypt_text", name = "加密/解密文本（AES）", category = "variables", icon = "🔑",
+            fields = listOf(
+                FieldSpec("operation", "操作", FieldType.Choice(listOf(ChoiceOption("encrypt", "加密"), ChoiceOption("decrypt", "解密"))), default = "encrypt"),
+                FieldSpec("input", "输入文本", FieldType.Text, required = true),
+                FieldSpec("password", "密码", FieldType.Text, required = true),
+                FieldSpec("variable", "结果变量", FieldType.Text, required = true),
+                FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"),
+            ),
+            searchTerms = listOf("加密", "解密", "AES", "encrypt", "decrypt"),
+        ),
+        ActionInfo(
+            typeId = "json_parse", name = "解析 JSON 字段", category = "variables", icon = "🧾",
+            fields = listOf(
+                FieldSpec("json", "JSON 文本（支持 {变量}）", FieldType.Text, required = true),
+                FieldSpec("path", "路径（点号，数组用 [索引]）", FieldType.Text, default = "result.items[0].name"),
+                FieldSpec("variable", "结果变量", FieldType.Text, required = true),
+                FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"),
+            ),
+            searchTerms = listOf("json", "解析", "parse"),
+        ),
+        ActionInfo(
+            typeId = "json_build", name = "生成 JSON 对象", category = "variables", icon = "🧾",
+            fields = listOf(FieldSpec("pairs", "键值（每行 键=值）", FieldType.Text, required = true), FieldSpec("variable", "结果变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")),
+            searchTerms = listOf("json", "生成", "build"),
+        ),
+        ActionInfo(
+            typeId = "array_manipulate", name = "数组操作（按行存储）", category = "variables", icon = "📚",
+            fields = listOf(
+                FieldSpec("operation", "操作", FieldType.Choice(listOf(ChoiceOption("add", "追加"), ChoiceOption("remove", "删除（按值或序号）"), ChoiceOption("get", "取第 N 项"), ChoiceOption("join", "用分隔符连接"), ChoiceOption("size", "统计项数"), ChoiceOption("clear", "清空"))), default = "add"),
+                FieldSpec("variable", "数组变量", FieldType.Text, required = true),
+                FieldSpec("value", "值 / 序号", FieldType.Text),
+                FieldSpec("separator", "连接分隔符（join）", FieldType.Text, default = ","),
+                FieldSpec("target", "结果变量（get/join/size）", FieldType.Text),
+                FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"),
+            ),
+            searchTerms = listOf("数组", "列表", "array", "list"),
+        ),
+        ActionInfo(
+            typeId = "dictionary_manipulate", name = "字典操作（JSON 对象存储）", category = "variables", icon = "📖",
+            fields = listOf(
+                FieldSpec("operation", "操作", FieldType.Choice(listOf(ChoiceOption("set", "设置键"), ChoiceOption("get", "读取键"), ChoiceOption("remove", "删除键"), ChoiceOption("clear", "清空"), ChoiceOption("keys", "列出所有键"))), default = "set"),
+                FieldSpec("variable", "字典变量", FieldType.Text, required = true),
+                FieldSpec("key", "键", FieldType.Text),
+                FieldSpec("value", "值", FieldType.Text),
+                FieldSpec("target", "结果变量（get/keys）", FieldType.Text),
+                FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"),
+            ),
+            searchTerms = listOf("字典", "键值", "dictionary", "map"),
+        ),
+        ActionInfo(typeId = "get_text_by_id", name = "读取控件文字到变量", category = "app", icon = "🔍", fields = listOf(FieldSpec("view_id", "控件 ID（包名:id/名字）", FieldType.Text, required = true), FieldSpec("variable", "结果变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("控件", "文字", "view", "id")),
+        ActionInfo(
+            typeId = "screen_contains_text", name = "屏幕是否包含文字", category = "app", icon = "🔍",
+            fields = listOf(FieldSpec("text", "文字", FieldType.Text, required = true), FieldSpec("variable", "结果变量（true/false）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")),
+            searchTerms = listOf("屏幕", "文字", "包含", "screen"),
+        ),
+        ActionInfo(typeId = "sensor_read", name = "读取传感器到变量", category = "device", icon = "🌡️", fields = listOf(FieldSpec("sensor", "传感器", FieldType.Choice(SENSORS), default = "light"), FieldSpec("variable", "结果变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("传感器", "光照", "sound", "sensor")),
+        ActionInfo(typeId = "get_calendar_events", name = "读取日历事件到变量", category = "app", icon = "📅", fields = listOf(FieldSpec("days_ahead", "未来天数", FieldType.Number, default = "7"), FieldSpec("variable", "结果变量（每行 标题 | 开始 | 结束）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("日历", "事件", "calendar")),
+        ActionInfo(typeId = "get_data_used", name = "读取本月已用流量到变量", category = "connectivity", icon = "📊", fields = listOf(FieldSpec("variable", "结果变量（MB）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("流量", "data", "used")),
+        ActionInfo(typeId = "get_notifications", name = "读取当前通知到变量", category = "notification", icon = "🔔", fields = listOf(FieldSpec("app", "只看这个应用（包名，留空全部）", FieldType.App), FieldSpec("variable", "结果变量（每行 包名 | 标题 | 内容）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("通知", "列表", "notification")),
+        ActionInfo(typeId = "connectivity_wait", name = "等待网络可用", category = "connectivity", icon = "📶", fields = listOf(FieldSpec("timeout", "超时（秒）", FieldType.Number, default = "60")), searchTerms = listOf("网络", "等待", "connectivity")),
+        ActionInfo(typeId = "get_location", name = "获取当前位置到变量", category = "device", icon = "📍", fields = listOf(FieldSpec("variable", "结果变量（纬度,经度）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("位置", "定位", "location", "gps")),
+        ActionInfo(
+            typeId = "http_upload", name = "上传文件（HTTP 多部分表单）", category = "app", icon = "🌐",
+            fields = listOf(FieldSpec("url", "URL", FieldType.Text, required = true), FieldSpec("path", "文件路径（相对=应用外部文件目录）", FieldType.Text, required = true), FieldSpec("field", "表单字段名", FieldType.Text, default = "file"), FieldSpec("variable", "响应变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")),
+            searchTerms = listOf("上传", "upload", "http", "文件"),
+        ),
+    )
+
+    /** 「等待触发器」可选的事件：都是监听器已经派发的事件名。 */
+    val WAIT_EVENTS = listOf(
+        ChoiceOption("screen_on", "亮屏"), ChoiceOption("screen_off", "灭屏"), ChoiceOption("power_connected", "接上电源"), ChoiceOption("power_disconnected", "断开电源"),
+        ChoiceOption("sms_received", "收到短信"), ChoiceOption("call_incoming", "来电"), ChoiceOption("call_outgoing", "去电"), ChoiceOption("call_ended", "通话结束"),
+        ChoiceOption("headphones_plugged", "耳机插入"), ChoiceOption("headphones_unplugged", "耳机拔出"), ChoiceOption("wifi_connected", "WiFi 已连接"), ChoiceOption("wifi_disconnected", "WiFi 已断开"),
+        ChoiceOption("bluetooth_on", "蓝牙开启"), ChoiceOption("bluetooth_off", "蓝牙关闭"), ChoiceOption("airplane_mode_on", "飞行模式开启"), ChoiceOption("airplane_mode_off", "飞行模式关闭"),
+        ChoiceOption("app_opened", "应用打开"), ChoiceOption("app_closed", "应用关闭"), ChoiceOption("notification_posted", "通知发出"), ChoiceOption("foreground_app", "前台应用切换"),
+        ChoiceOption("boot_completed", "开机完成"), ChoiceOption("day_time", "定时时刻"), ChoiceOption("manual", "手动触发"),
+    )
+
+    val TEXT_OPERATIONS = listOf(
+        ChoiceOption("uppercase", "转大写"), ChoiceOption("lowercase", "转小写"), ChoiceOption("trim", "去首尾空白"), ChoiceOption("reverse", "反转"),
+        ChoiceOption("replace", "替换（a=>b）"), ChoiceOption("replace_regex", "正则替换"), ChoiceOption("extract_regex", "正则提取（第 1 个匹配）"),
+        ChoiceOption("substring", "截取（起,长）"), ChoiceOption("split_get", "分割后取第 N 项（从 1 起）"), ChoiceOption("length", "字符数"),
+        ChoiceOption("prefix", "加前缀"), ChoiceOption("suffix", "加后缀"), ChoiceOption("remove_prefix", "去前缀"), ChoiceOption("remove_suffix", "去后缀"),
+        ChoiceOption("base64_encode", "Base64 编码"), ChoiceOption("base64_decode", "Base64 解码"), ChoiceOption("md5", "MD5（十六进制）"), ChoiceOption("sha256", "SHA-256（十六进制）"),
+        ChoiceOption("url_encode", "URL 编码"), ChoiceOption("url_decode", "URL 解码"), ChoiceOption("words", "单词数"), ChoiceOption("lines", "行数"),
+    )
+
+    val SENSORS = listOf(
+        ChoiceOption("light", "环境光（lux）"), ChoiceOption("proximity", "距离（cm）"), ChoiceOption("sound_level", "环境声级（dB 近似）"),
+        ChoiceOption("accelerometer", "加速度（x,y,z m/s²）"), ChoiceOption("gyroscope", "角速度（x,y,z rad/s）"), ChoiceOption("magnetic", "磁场（x,y,z μT）"),
+        ChoiceOption("pressure", "气压（hPa）"), ChoiceOption("humidity", "湿度（%）"), ChoiceOption("temperature", "环境温度（℃）"), ChoiceOption("step_counter", "计步器累计步数"),
+    )
+
+    val SCOPE = listOf(ChoiceOption("local", "局部"), ChoiceOption("global", "全局"))
 
     private fun macroControlActions() = listOf(
         ActionInfo(

@@ -13,6 +13,7 @@ class UiActions(private val ctx: ActionContext) : ActionHandler {
             "ui_input_text" -> inputText(action, exec)
             "ui_gesture" -> gesture(action)
             "get_screen_text" -> screenText(action, exec)
+            "launch_and_press" -> launchAndPress(action, exec)
             else -> null
         }
 
@@ -57,5 +58,27 @@ class UiActions(private val ctx: ActionContext) : ActionHandler {
         val lines = service.screenText() ?: return ActionOutcome.failure("读不到当前窗口内容（屏幕锁定或受保护的应用）")
         exec.setVariable(action.string("scope", "local"), action.string("variable"), lines.joinToString("\n"))
         return ActionOutcome(true, if (lines.isEmpty()) "当前屏幕没有文字" else "读取了 ${lines.size} 段文字")
+    }
+
+    /** 打开应用后轮询界面，直到目标出现就点击；超时如实报告。 */
+    private suspend fun launchAndPress(action: Action, exec: ExecutionContext): ActionOutcome {
+        AccessibilityMonitor.instance ?: return missing()
+        val packageName = exec.magic(action.string("app")).trim()
+        if (packageName.isEmpty()) return ActionOutcome.failure("未选择应用")
+        val launch = ctx.context.packageManager.getLaunchIntentForPackage(packageName) ?: return ActionOutcome.failure("应用未安装：$packageName")
+        launch.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        runCatching { ctx.context.startActivity(launch) }
+        val byId = action.string("mode", "text") == "id"
+        val value = exec.magic(action.string("value")).trim()
+        val deadline = System.currentTimeMillis() + action.int("timeout", 10).coerceIn(1, 120) * 1000L
+        while (System.currentTimeMillis() < deadline) {
+            if (AccessibilityMonitor.lastForegroundPackage == packageName) {
+                val service = AccessibilityMonitor.instance
+                val clicked = service != null && (if (byId) service.clickById(value) else service.clickByText(value))
+                if (clicked) return ActionOutcome(true, "已点击「$value」")
+            }
+            kotlinx.coroutines.delay(500)
+        }
+        return ActionOutcome.failure("${action.int("timeout", 10)} 秒内没有在 $packageName 里找到「$value」")
     }
 }

@@ -5,7 +5,7 @@
 | 类别 | MacroDroid 类型类 | 已还原 | 待还原 |
 | --- | --- | --- | --- |
 | 触发器 | 147 | 61 | 86 |
-| 动作 | 236 | 108 | 128 |
+| 动作 | 236 | 171 | 65 |
 | 约束 | 89 | 45 | 44 |
 
 ## 触发器
@@ -82,68 +82,117 @@
 
 **已还原**：
 
+- `AccessibilityServiceAction` → `accessibility_service_toggle`
 - `ActionBlockAction` → `repeat_start`
 - `ActionGroupAction` → `repeat_start`
 - `ActionGroupEndAction` → `repeat_end`
 - `AddCalendarEntryAction` → `add_calendar_event`
 - `AmbientDisplayAction` → `set_ambient_display`
 - `AnswerCallAction` → `answer_call`
+- `ArrayManipulationAction` → `array_manipulate`
 - `BatterySaverAction` → `set_battery_saver`
+- `BluetoothTetheringAction` → `bluetooth_tethering`
 - `BreakFromLoopAction` → `break_loop`
 - `CameraFlashLightAction` → `flashlight`
 - `CancelActiveMacroAction` → `stop_macro`
+- `CarModeAction` → `car_mode`
+- `ChangeKeyboardAction` → `set_keyboard`
+- `CheckTextOnScreenAction` → `screen_contains_text`
+- `ClearAppDataAction` → `clear_app_data`
 - `ClearCallLogAction` → `clear_call_log`
+- `ClearDictionaryArrayEntryAction` → `dictionary_manipulate`
 - `ClearLogAction` → `clear_log`
+- `ClearNotificationsAction` → `clear_notifications`
 - `ClearVariablesAction` → `clear_variables`
 - `ClipboardAction` → `copy_clipboard`
 - `CloseApplicationAction` → `kill_background_app`
+- `ConditionAction` → `if`
 - `ConfigureAppNotificationsAction` → `open_app_notifications`
 - `ConfirmNextAction` → `dialog_confirm`
+- `ConnectivityCheckAction` → `connectivity_wait`
+- `ContactViaAppAction` → `contact_via_app`
 - `ContinueLoopAction` → `continue_loop`
 - `ControlMediaAction` → `control_media`
 - `DarkThemeAction` → `set_dark_theme`
 - `DayDreamAction` → `set_daydream`
 - `DeleteMacroAction` → `delete_macro`
+- `DeleteSMSAction` → `delete_sms`
 - `DeleteVariableAction` → `delete_variable`
+- `DemoModeAction` → `set_demo_mode`
+- `DisableAppAction` → `disable_app`
+- `DisableCameraAction` → `disable_camera`
+- `DisableCategoryAction` → `set_category_enabled`
 - `DisableMacroAction` → `set_macro_enabled`
 - `DisableMacroDroidAction` → `disable_macrodroid|enable_macrodroid`
+- `DisableTriggerAction` → `set_trigger_enabled`
+- `DisplayDensityAction` → `set_display_density`
 - `ElseAction` → `else`
+- `ElseIfConditionAction` → `else_if`
+- `ElseIfConfirmedThenAction` → `else_if|dialog_confirm`
+- `ElseParentAction` → `else`
 - `EmptyAction` → `wait`
+- `EncryptDecryptTextAction` → `encrypt_text`
 - `EndIfAction` → `end_if`
 - `EndLoopAction` → `repeat_end`
+- `EndParentAction` → `end_if`
+- `ExitActionBlockAction` → `break_loop`
 - `ExpandCollapseStatusBarAction` → `expand_status_bar|collapse_status_bar`
 - `ExportLogAction` → `export_log`
+- `ExportMacrosAction` → `export_macros`
 - `FileOperationAction` → `file_operation`
 - `FileOperationAllFilesAction` → `file_operation`
 - `FileOperationV21Action` → `file_operation`
+- `FontScaleAction` → `set_font_scale`
+- `ForceLocationUpdateAction` → `get_location`
 - `ForceMacroRunAction` → `run_macro`
 - `ForceScreenRotationAction` → `force_rotation`
 - `ForwardSMSAction` → `forward_sms`
+- `GetCalendarEventsAction` → `get_calendar_events`
 - `GetContactsAction` → `get_contacts`
+- `GetDataUsedAction` → `get_data_used`
 - `GetInstalledAppsAction` → `get_installed_apps`
+- `GetLightLevelAction` → `sensor_read`
+- `GetNotificationsAction` → `get_notifications`
+- `GetTextByViewIdAction` → `get_text_by_id`
 - `HttpRequestAction` → `http_request`
 - `IfConditionAction` → `if`
 - `IfConfirmedThenAction` → `dialog_confirm`
+- `ImmersiveModeAction` → `set_immersive_mode`
+- `ImportMacrosAction` → `import_macros`
+- `InvertColoursAction` → `set_invert_colors`
+- `IterateDictionaryAction` → `repeat_start`
+- `JsonOutputAction` → `json_build`
+- `JsonParseAction` → `json_parse`
 - `KeepAwakeAction` → `keep_awake`
 - `KillBackgroundAppAction` → `kill_background_app`
 - `LaunchActivityAction` → `open_app_activity`
+- `LaunchAndPressAction` → `launch_and_press`
 - `LaunchAppActivityAction` → `open_app`
 - `LaunchHomeScreenAction` → `launch_home_screen`
 - `LogAction` → `log_message`
 - `LoopAction` → `repeat_start`
 - `MakeCallAction` → `make_call`
 - `MessageDialogAction` → `dialog_message`
+- `MuteMicrophoneAction` → `mute_mic`
+- `MutexAction` → `mutex`
+- `MutexEndAction` → `mutex_end`
 - `NotificationAction` → `notification`
+- `NotificationInteractionAction` → `notification_action`
+- `NotificationReplyAction` → `notification_reply`
 - `OpenCallLogAction` → `open_call_log`
 - `OpenFileAction` → `open_file`
 - `OpenLastPhotoAction` → `open_last_photo`
+- `OpenMacroDroidLogAction` → `open_log`
 - `OpenWebPageAction` → `open_url`
 - `OptionDialogAction` → `dialog_choice`
+- `ParentAction` → `if`
 - `PauseAction` → `wait`
 - `PlaySoundAction` → `play_tone`
 - `PressBackAction` → `press_back`
 - `ReadFileAction` → `read_file`
 - `ReadScreenContentsAction` → `get_screen_text`
+- `ReadSoundLevelAction` → `sensor_read`
+- `RebootAction` → `reboot`
 - `RecordMicrophoneAction` → `record_audio`
 - `RejectCallAction` → `reject_call`
 - `SayTimeAction` → `say_time`
@@ -151,8 +200,10 @@
 - `SecureSettingsAction` → `system_setting`
 - `SelectionDialogAction` → `dialog_choice`
 - `SendDataSMSAction` → `send_data_sms`
+- `SendEmailAction` → `send_email`
 - `SendIntentAction` → `send_intent`
 - `SendSMSAction` → `send_sms`
+- `SensorReadAction` → `sensor_read`
 - `SeparatorAction` → `wait`
 - `SetAirplaneModeAction` → `set_airplane_mode`
 - `SetAlarmClockAction` → `set_alarm_clock`
@@ -160,12 +211,17 @@
 - `SetAutoSyncAction` → `set_auto_sync`
 - `SetBluetoothAction` → `set_bluetooth`
 - `SetBrightnessAction` → `set_brightness`
+- `SetDataAction` → `set_mobile_data`
 - `SetGPSAction` → `set_gps`
+- `SetHotspotAction` → `toggle_hotspot`
 - `SetKeyboardAction` → `keyboard_picker`
+- `SetKeyguardAction` → `screen_off`
 - `SetLanguageAction` → `set_language`
 - `SetLocationModeAction` → `set_location_mode`
+- `SetNFCAction` → `toggle_nfc`
 - `SetNotificationSoundAction` → `set_ringtone`
 - `SetPriorityMode` → `set_priority_mode`
+- `SetQuickSettingsStateAction` → `quick_settings_toggle`
 - `SetRingtoneAction` → `set_ringtone`
 - `SetScreenTimeoutAction` → `set_screen_timeout`
 - `SetVariableAction` → `set_variable`
@@ -174,26 +230,33 @@
 - `SetWallpaperAction` → `set_wallpaper`
 - `SetWifiAction` → `set_wifi_enabled`
 - `ShareTextAction` → `share_text`
+- `ShowVolumePopupAction` → `show_volume_popup`
 - `SilentModeVibrateOffAction` → `ringer_mode`
 - `SpeakerPhoneAction` → `set_speakerphone`
 - `SpeakTextAction` → `speak`
+- `StopWatchAction` → `stopwatch`
 - `SyncAccountAction` → `sync_account`
 - `SystemSettingAction` → `system_setting`
 - `TakePictureAction` → `take_photo`
 - `TerminateRunningAction` → `stop_macro`
+- `TextManipulationAction` → `text_manipulate`
 - `ToastAction` → `toast`
 - `TouchScreenAction` → `ui_click|ui_gesture`
 - `UDPCommandAction` → `udp_command`
 - `UIInteractionAction` → `ui_click|ui_input_text|ui_gesture`
 - `UpdateClipboardAction` → `copy_clipboard`
+- `UploadPhotoAction` → `http_upload`
+- `USBTetheringAction` → `usb_tethering`
 - `VibrateAction` → `vibrate`
 - `VolumeIncrementDecrementAction` → `volume_up_down`
+- `WaitUntilTriggerAction` → `wait_until_trigger`
+- `WhatsAppAction` → `whatsapp`
 - `WifiSSIDScanAction` → `wifi_ssid_scan`
 - `WriteToFileAction` → `write_file`
 
 **待还原**：
 
-`AccessibilityServiceAction`、`AiLlmQueryAction`、`AllowLEDNotificationLightAction`、`AndroidShortcutsAction`、`AndroidWearAction`、`AnimationOverlayAction`、`ArrayManipulationAction`、`AuthenticateUserAction`、`BlockTouchesAction`、`BluetoothTetheringAction`、`BubbleNotificationAction`、`CameraNotificationCircleAction`、`CaptureNextClickXYAction`、`CarModeAction`、`ChangeKeyboardAction`、`CheckImageOnScreenAction`、`CheckPixelColorAction`、`CheckTextInScreenshotAction`、`CheckTextOnScreenAction`、`ClearAppDataAction`、`ClearDialogAction`、`ClearDictionaryArrayEntryAction`、`ClearNotificationsAction`、`ConditionAction`、`ConfigureWidgetButtonAction`、`ConnectivityCheckAction`、`ContactViaAppAction`、`CreateChartAction`、`CustomSceneAction`、`DeleteSMSAction`、`DemoModeAction`、`DimScreenAction`、`DisableAppAction`、`DisableCameraAction`、`DisableCategoryAction`、`DisableTriggerAction`、`DisplayDensityAction`、`EdgeLightingAction`、`ElseIfConditionAction`、`ElseIfConfirmedThenAction`、`ElseParentAction`、`EncryptDecryptTextAction`、`EndParentAction`、`ExitActionBlockAction`、`ExportMacrosAction`、`FileSelectionAction`、`FloatingButtonConfigureAction`、`FloatingTextAction`、`FontScaleAction`、`ForceLocationUpdateAction`、`GenerateQRCodeAction`、`GetCalendarEventsAction`、`GetDataUsedAction`、`GetLightLevelAction`、`GetNotificationsAction`、`GetTextByViewIdAction`、`GotoAction`、`HeadsUpNotificationsAction`、`HideSceneAction`、`HttpServerResponseAction`、`ImageDescriptionAction`、`ImmersiveModeAction`、`ImportMacrosAction`、`InputKeyEventAction`、`InvertColoursAction`、`IterateDictionaryAction`、`JavaAction`、`JavaScriptAction`、`JsonOutputAction`、`JsonParseAction`、`LaunchAndPressAction`、`LaunchShortcutAction`、`LocalePluginAction`、`MacroDroidDrawerAction`、`MacroDroidNotificationTextAction`、`MacroDroidSettingAction`、`McpResponseAction`、`MuteMicrophoneAction`、`MutexAction`、`MutexEndAction`、`NotificationInteractionAction`、`NotificationReplyAction`、`OCRAction`、`OpenMacroDroidLogAction`、`OverlayDialogAction`、`ParentAction`、`PebbleAction`、`PinUnlockAction`、`ProofreadingAction`、`ReadQRCodeAction`、`ReadScreenshotContentsAction`、`ReadSoundLevelAction`、`RebootAction`、`RecordVideoAction`、`RefreshWidgetAction`、`RestoreNotificationsAction`、`RewriteTextAction`、`SamsungRoutinesAction`、`SendEmailAction`、`SensorReadAction`、`SetDataAction`、`SetDigitalAssistantAction`、`SetHotspotAction`、`SetKeyguardAction`、`SetLocationUpdateRateAction`、`SetMacroDroidIconAction`、`SetModeAction`、`SetNFCAction`、`SetNotificationBarIconAction`、`SetQuickSettingsStateAction`、`ShareLocationAction`、`ShellScriptAction`、`ShowVolumePopupAction`、`StopWatchAction`、`SummariseMacrosAction`、`SummariseTextAction`、`TakeScreenshotAction`、`TextManipulationAction`、`TranscribeAudioAction`、`TranslateTextAction`、`UploadPhotoAction`、`USBTetheringAction`、`VoiceInputAction`、`VoiceSearchAction`、`WaitUntilTriggerAction`、`WearOsComplicationAction`、`WebHook2wayResponseAction`、`WhatsAppAction`
+`AiLlmQueryAction`、`AllowLEDNotificationLightAction`、`AndroidShortcutsAction`、`AndroidWearAction`、`AnimationOverlayAction`、`AuthenticateUserAction`、`BlockTouchesAction`、`BubbleNotificationAction`、`CameraNotificationCircleAction`、`CaptureNextClickXYAction`、`CheckImageOnScreenAction`、`CheckPixelColorAction`、`CheckTextInScreenshotAction`、`ClearDialogAction`、`ConfigureWidgetButtonAction`、`CreateChartAction`、`CustomSceneAction`、`DimScreenAction`、`EdgeLightingAction`、`FileSelectionAction`、`FloatingButtonConfigureAction`、`FloatingTextAction`、`GenerateQRCodeAction`、`GotoAction`、`HeadsUpNotificationsAction`、`HideSceneAction`、`HttpServerResponseAction`、`ImageDescriptionAction`、`InputKeyEventAction`、`JavaAction`、`JavaScriptAction`、`LaunchShortcutAction`、`LocalePluginAction`、`MacroDroidDrawerAction`、`MacroDroidNotificationTextAction`、`MacroDroidSettingAction`、`McpResponseAction`、`OCRAction`、`OverlayDialogAction`、`PebbleAction`、`PinUnlockAction`、`ProofreadingAction`、`ReadQRCodeAction`、`ReadScreenshotContentsAction`、`RecordVideoAction`、`RefreshWidgetAction`、`RestoreNotificationsAction`、`RewriteTextAction`、`SamsungRoutinesAction`、`SetDigitalAssistantAction`、`SetLocationUpdateRateAction`、`SetMacroDroidIconAction`、`SetModeAction`、`SetNotificationBarIconAction`、`ShareLocationAction`、`ShellScriptAction`、`SummariseMacrosAction`、`SummariseTextAction`、`TakeScreenshotAction`、`TranscribeAudioAction`、`TranslateTextAction`、`VoiceInputAction`、`VoiceSearchAction`、`WearOsComplicationAction`、`WebHook2wayResponseAction`
 
 ## 约束
 
