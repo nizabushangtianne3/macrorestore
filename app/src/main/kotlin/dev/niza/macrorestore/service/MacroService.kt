@@ -1,0 +1,117 @@
+package dev.niza.macrorestore.service
+
+import android.Manifest
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.telephony.TelephonyManager
+import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationManagerCompat
+import dev.niza.macrorestore.AppGraph
+import dev.niza.macrorestore.R
+import dev.niza.macrorestore.triggers.TriggerContextInfo
+import dev.niza.macrorestore.notification.NotificationChannels
+import dev.niza.macrorestore.triggers.CallMonitor
+import dev.niza.macrorestore.triggers.SystemEventReceiver
+import dev.niza.macrorestore.ui.MainActivity
+
+/**
+ * 引擎常驻的前台服务：挂一条低优先级通知把进程留住，并在存活期间注册动态监听
+ * （屏幕/电源/耳机/蓝牙/飞行模式/电量、通话状态、WiFi 连接变化）。清单里登记的接收器不依赖它。
+ */
+class MacroService : android.app.Service() {
+    private var receiver: SystemEventReceiver? = null
+    private var callMonitor: CallMonitor? = null
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    override fun onCreate() {
+        super.onCreate()
+        startForegroundNotification()
+        val graph = AppGraph.graph(this)
+        receiver = SystemEventReceiver(graph::dispatch).also { it.register(this) }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
+            callMonitor = CallMonitor(getSystemService(TelephonyManager::class.java), graph::dispatch).also { it.start() }
+        }
+        registerWifiCallback(graph)
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        return START_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        receiver?.let { runCatching { unregisterReceiver(it) } }
+        callMonitor?.stop()
+        networkCallback?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
+        super.onDestroy()
+    }
+
+    private fun startForegroundNotification() {
+        val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val stop = PendingIntent.getService(
+            this, 1, Intent(this, MacroService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val notification = NotificationCompat.Builder(this, NotificationChannels.SERVICE)
+            .setSmallIcon(R.drawable.ic_stat_macro)
+            .setContentTitle(getString(R.string.service_notification_title))
+            .setContentText(getString(R.string.service_notification_text))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(open)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .addAction(0, "停止引擎", stop)
+            .build()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+    }
+
+    private fun registerWifiCallback(graph: AppGraph) {
+        val manager = getSystemService(ConnectivityManager::class.java)
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                val variables = mapOf("wifi_connected" to "true", "wifi_ssid" to (graph.state.wifiSsid() ?: ""))
+                mainHandler.postDelayed({ graph.dispatch(TriggerContextInfo("wifi_state", variables = variables)) }, 500L)
+            }
+
+            override fun onLost(network: Network) {
+                // 刚断开时系统状态还没刷新，稍等再派发，匹配器读到的才是断开后的状态。
+                mainHandler.postDelayed({ graph.dispatch(TriggerContextInfo("wifi_state")) }, 1_500L)
+            }
+        }
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        manager.registerNetworkCallback(request, callback)
+        networkCallback = callback
+    }
+
+    companion object {
+        const val ACTION_STOP = "dev.niza.macrorestore.STOP_ENGINE"
+        private const val NOTIFICATION_ID = 1
+
+        fun start(context: Context) {
+            ContextCompat.startForegroundService(context, Intent(context, MacroService::class.java))
+        }
+    }
+}

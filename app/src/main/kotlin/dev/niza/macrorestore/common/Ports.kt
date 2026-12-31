@@ -1,0 +1,66 @@
+package dev.niza.macrorestore.common
+
+import dev.niza.macrorestore.action.Action
+import dev.niza.macrorestore.macro.ExecutionContext
+import java.time.ZoneId
+
+/**
+ * 引擎读取设备状态的端口。匹配与约束只经这里看设备；安卓实现在 [AndroidSystemState]，测试用假实现。
+ */
+interface SystemState {
+    fun now(): Long
+    fun zone(): ZoneId = ZoneId.systemDefault()
+    fun batteryPercent(): Int
+    fun isCharging(): Boolean
+    fun isScreenOn(): Boolean
+    fun isWifiConnected(): Boolean
+    fun wifiSsid(): String?
+    fun isBluetoothEnabled(): Boolean
+    fun isAirplaneMode(): Boolean
+    fun isHeadphonesConnected(): Boolean
+    fun foregroundPackage(): String?
+}
+
+/** 全局变量存储：跨宏共享、重启后仍在。 */
+interface VariableStore {
+    fun get(name: String): String?
+    fun set(name: String, value: String)
+    fun remove(name: String)
+    fun names(): Set<String>
+}
+
+class InMemoryVariableStore : VariableStore {
+    private val values = LinkedHashMap<String, String>()
+
+    @Synchronized
+    override fun get(name: String): String? = values[name]
+
+    @Synchronized
+    override fun set(name: String, value: String) {
+        values[name] = value
+    }
+
+    @Synchronized
+    override fun remove(name: String) {
+        values.remove(name)
+    }
+
+    @Synchronized
+    override fun names(): Set<String> = values.keys.toSet()
+}
+
+data class ActionOutcome(val success: Boolean, val message: String? = null) {
+    companion object {
+        val OK = ActionOutcome(true)
+
+        fun failure(message: String) = ActionOutcome(false, message)
+    }
+}
+
+/**
+ * 动作执行端口：控制流（If/Else/Repeat/Stop/SetVariable）由引擎自己处理，其余动作按 typeId 交给这里。
+ * 安卓实现是 [dev.niza.macrorestore.action.AndroidActionExecutor]，测试里是记录调用的假实现。
+ */
+interface ActionExecutor {
+    suspend fun execute(action: Action, context: ExecutionContext): ActionOutcome
+}

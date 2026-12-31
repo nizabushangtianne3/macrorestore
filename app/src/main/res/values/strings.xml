@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">MacroRestore</string>
+    <string name="notification_listener_label">MacroRestore 通知监听</string>
+    <string name="accessibility_label">MacroRestore 自动化</string>
+    <string name="service_channel_name">自动化引擎</string>
+    <string name="service_channel_description">引擎常驻运行时显示的状态通知</string>
+    <string name="event_channel_name">宏通知</string>
+    <string name="event_channel_description">「发送通知」动作发出的通知</string>
+    <string name="service_notification_title">MacroRestore 正在运行</string>
+    <string name="service_notification_text">自动化引擎常驻中，宏会按触发器自动执行</string>
+</resources>

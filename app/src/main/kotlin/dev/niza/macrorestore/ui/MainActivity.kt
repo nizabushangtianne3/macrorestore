@@ -1,0 +1,45 @@
+package dev.niza.macrorestore.ui
+
+import android.Manifest
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import dev.niza.macrorestore.service.MacroService
+import dev.niza.macrorestore.ui.theme.MacroRestoreTheme
+
+class MainActivity : ComponentActivity() {
+    private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            MacroRestoreTheme { MacroRestoreApp() }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        MacroService.start(this)
+        requestMissingRuntimePermissions()
+    }
+
+    /** 只弹还没给的危险权限；拒绝过的不再反复骚扰，权限页里有入口。 */
+    private fun requestMissingRuntimePermissions() {
+        val wanted = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
+            add(Manifest.permission.RECEIVE_SMS)
+            add(Manifest.permission.SEND_SMS)
+            add(Manifest.permission.READ_PHONE_STATE)
+            add(Manifest.permission.READ_CALL_LOG)
+            add(Manifest.permission.PROCESS_OUTGOING_CALLS)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) add(Manifest.permission.BLUETOOTH_CONNECT)
+            add(Manifest.permission.CAMERA)
+        }.filter { ContextCompat.checkSelfPermission(this, it) != android.content.pm.PackageManager.PERMISSION_GRANTED }
+        if (wanted.isNotEmpty()) permissionLauncher.launch(wanted.toTypedArray())
+    }
+}

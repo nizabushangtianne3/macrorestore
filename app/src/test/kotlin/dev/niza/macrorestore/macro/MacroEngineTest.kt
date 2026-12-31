@@ -1,0 +1,429 @@
+package dev.niza.macrorestore.macro
+import dev.niza.macrorestore.common.ActionExecutor
+import dev.niza.macrorestore.common.ActionOutcome
+import dev.niza.macrorestore.common.InMemoryVariableStore
+import dev.niza.macrorestore.common.SystemState
+import dev.niza.macrorestore.common.VariableStore
+
+import dev.niza.macrorestore.action.Action
+import dev.niza.macrorestore.constraint.Constraint
+import dev.niza.macrorestore.triggers.Trigger
+import dev.niza.macrorestore.triggers.TriggerContextInfo
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MacroEngineTest {
+    private class FakeState : SystemState {
+        var nowMs = 1_700_000_000_000L
+        var battery = 50
+        var charging = false
+        var screen = true
+        var wifi = true
+        var ssid: String? = "Home"
+        var bluetooth = false
+        var airplane = false
+        var headphones = false
+        var foreground: String? = "com.example"
+
+        override fun now() = nowMs
+        override fun zone(): ZoneId = ZoneId.of("Asia/Shanghai")
+        override fun batteryPercent() = battery
+        override fun isCharging() = charging
+        override fun isScreenOn() = screen
+        override fun isWifiConnected() = wifi
+        override fun wifiSsid() = ssid
+        override fun isBluetoothEnabled() = bluetooth
+        override fun isAirplaneMode() = airplane
+        override fun isHeadphonesConnected() = headphones
+        override fun foregroundPackage() = foreground
+    }
+
+    private class RecordingExecutor : ActionExecutor {
+        val executed = ArrayList<Pair<String, Map<String, String>>>()
+        /** 执行当时解析好 {变量} 的 toast 文案——循环结束后 loopIndex 会恢复，不能事后才算。 */
+        val resolvedMessages = ArrayList<String>()
+        var failFor: String? = null
+        var delayMs = 0L
+        var concurrent = 0
+        var maxConcurrent = 0
+        val seenContexts = ArrayList<ExecutionContext>()
+
+        override suspend fun execute(action: Action, context: ExecutionContext): ActionOutcome {
+            concurrent++
+            maxConcurrent = maxOf(maxConcurrent, concurrent)
+            try {
+                if (delayMs > 0) delay(delayMs)
+                executed += action.typeId to action.config
+                seenContexts += context
+                if (action.typeId == "toast" || action.typeId == "notification") {
+                    resolvedMessages += context.magic(action.string("message", action.string("text")))
+                }
+                return if (action.typeId == failFor) ActionOutcome.failure("模拟失败") else ActionOutcome.OK
+            } finally {
+                concurrent--
+            }
+        }
+
+        fun types() = executed.map { it.first }
+    }
+
+    private fun TestScope.engine(state: FakeState, executor: RecordingExecutor, store: VariableStore = InMemoryVariableStore()): MacroEngine {
+        val engine = MacroEngine(state, executor, store, CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+        engine.minLogLevel = LogLevel.Debug
+        return engine
+    }
+
+    private fun smsEvent(sender: String = "10086", body: String = "余额不足") =
+        TriggerContextInfo("sms_received", variables = mapOf("sms_sender" to sender, "sms_body" to body))
+
+    @Test
+    fun eventMatchesTriggerByTypeAndFilterAndPassesVariablesToActions() = runTest {
+        val state = FakeState()
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        engine.submit(
+            listOf(
+                Macro(
+                    id = "m1",
+                    name = "短信提醒",
+                    triggers = listOf(Trigger(typeId = "sms_received", config = mapOf("sender" to "10086"))),
+                    actions = listOf(Action(typeId = "toast", config = mapOf("message" to "{sms_sender}: {sms_body}"))),
+                ),
+            ),
+        )
+
+        engine.onEvent(smsEvent(sender = "10010"))
+        assertTrue(executor.executed.isEmpty(), "发件人不匹配不应触发")
+
+        engine.onEvent(smsEvent())
+        assertEquals(listOf("toast"), executor.types())
+        assertEquals("10086: 余额不足", executor.seenContexts.single().magic("{sms_sender}: {sms_body}"))
+        assertFalse(engine.log.value.isEmpty())
+    }
+
+    @Test
+    fun disabledTriggerOrMacroNeverRuns() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        engine.submit(
+            listOf(
+                Macro(id = "a", triggers = listOf(Trigger(typeId = "screen_on", enabled = false)), actions = listOf(Action(typeId = "toast"))),
+                Macro(id = "b", enabled = false, triggers = listOf(Trigger(typeId = "screen_on")), actions = listOf(Action(typeId = "toast"))),
+                Macro(id = "c", triggers = listOf(Trigger(typeId = "screen_on")), actions = listOf(Action(typeId = "toast", enabled = false))),
+            ),
+        )
+        engine.onEvent(TriggerContextInfo("screen_on"))
+        assertTrue(executor.executed.isEmpty())
+    }
+
+    @Test
+    fun macroConstraintBlocksWholeRun() = runTest {
+        val state = FakeState().apply { nowMs = 1_700_000_000_000L } // 东八区 14:13
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(Action(typeId = "toast")),
+            constraints = listOf(Constraint(typeId = "time_range", config = mapOf("start" to "22:00", "end" to "06:00"))),
+        )
+        engine.submit(listOf(macro))
+
+        val blocked = engine.runNow(macro)
+        assertTrue(blocked.skipped)
+        assertEquals("宏级约束不满足", blocked.reason)
+        assertTrue(executor.executed.isEmpty())
+
+        val forced = engine.runNow(macro, checkConstraints = false)
+        assertFalse(forced.skipped)
+        assertEquals(1, forced.actionsRun)
+    }
+
+    @Test
+    fun actionConstraintSkipsOnlyThatAction() = runTest {
+        val state = FakeState().apply { wifi = false }
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(
+                Action(typeId = "toast"),
+                Action(typeId = "notification", constraints = listOf(Constraint(typeId = "wifi_connected"))),
+                Action(typeId = "vibrate"),
+            ),
+        )
+        val result = engine.runNow(macro)
+        assertEquals(listOf("toast", "vibrate"), executor.types())
+        assertEquals(2, result.actionsRun)
+        assertTrue(result.failures.isEmpty())
+    }
+
+    @Test
+    fun ifElseTakesTrueBranchAndSkipsElse() = runTest {
+        val state = FakeState().apply { battery = 15 }
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(
+                Action(typeId = "if", config = mapOf("condition" to "{battery_level} <= 20")),
+                Action(typeId = "toast", config = mapOf("message" to "低")),
+                Action(typeId = "else"),
+                Action(typeId = "toast", config = mapOf("message" to "高")),
+                Action(typeId = "end_if"),
+                Action(typeId = "vibrate"),
+            ),
+        )
+        engine.submit(listOf(macro))
+        engine.fireManual("m")
+        assertEquals(listOf("toast", "vibrate"), executor.types())
+        assertEquals("低", executor.executed.first().second["message"])
+    }
+
+    @Test
+    fun ifFalseJumpsIntoElseBranch() = runTest {
+        val state = FakeState().apply { battery = 80 }
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(
+                Action(typeId = "if", config = mapOf("condition" to "{battery_level} <= 20")),
+                Action(typeId = "toast", config = mapOf("message" to "低")),
+                Action(typeId = "else"),
+                Action(typeId = "toast", config = mapOf("message" to "高")),
+                Action(typeId = "end_if"),
+                Action(typeId = "vibrate"),
+            ),
+        )
+        val result = engine.runNow(macro)
+        assertEquals(listOf("toast", "vibrate"), executor.types())
+        assertEquals("高", executor.executed.first().second["message"])
+        assertEquals(2, result.actionsRun)
+    }
+
+    @Test
+    fun nestedIfInsideElseBlock() = runTest {
+        val state = FakeState().apply { battery = 80; wifi = false }
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(
+                Action(typeId = "if", config = mapOf("condition" to "{battery_level} <= 20")),
+                Action(typeId = "toast", config = mapOf("message" to "外-真")),
+                Action(typeId = "else"),
+                Action(typeId = "if", config = mapOf("condition" to "{wifi_connected} == true")),
+                Action(typeId = "toast", config = mapOf("message" to "内-真")),
+                Action(typeId = "else"),
+                Action(typeId = "toast", config = mapOf("message" to "内-假")),
+                Action(typeId = "end_if"),
+                Action(typeId = "toast", config = mapOf("message" to "外-假尾")),
+                Action(typeId = "end_if"),
+            ),
+        )
+        engine.runNow(macro)
+        // Else 分支里先执行内层 If，再执行内层 End If 之后的那条
+        assertEquals(listOf("内-假", "外-假尾"), executor.executed.map { it.second["message"] })
+    }
+
+    @Test
+    fun ifWithoutElseSkipsToBlockEnd() = runTest {
+        val state = FakeState().apply { battery = 80 }
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(
+                Action(typeId = "if", config = mapOf("condition" to "{battery_level} <= 20")),
+                Action(typeId = "toast"),
+                Action(typeId = "end_if"),
+                Action(typeId = "vibrate"),
+            ),
+        )
+        engine.runNow(macro)
+        assertEquals(listOf("vibrate"), executor.types())
+    }
+
+    @Test
+    fun repeatRunsBlockWithLoopIndexAndSetVariable() = runTest {
+        val executor = RecordingExecutor()
+        val store = InMemoryVariableStore()
+        val engine = engine(FakeState(), executor, store)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(
+                Action(typeId = "repeat_start", config = mapOf("count" to "3")),
+                Action(typeId = "toast", config = mapOf("message" to "第 {loop_index} 次")),
+                Action(typeId = "set_variable", config = mapOf("name" to "last", "value" to "{loop_index}", "scope" to "local")),
+                Action(typeId = "repeat_end"),
+                Action(typeId = "notification", config = mapOf("text" to "最后 {last}")),
+            ),
+        )
+        val result = engine.runNow(macro)
+        assertEquals(7, result.actionsRun) // 3 轮 ×（toast + 设置变量）+ 通知
+        assertEquals(listOf("第 1 次", "第 2 次", "第 3 次"), executor.resolvedMessages.take(3))
+        assertEquals("最后 3", executor.resolvedMessages.last())
+        assertEquals("3", executor.seenContexts.last().local["last"])
+    }
+
+    @Test
+    fun stopMacroHaltsRemainingActions() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(Action(typeId = "toast"), Action(typeId = "stop_macro"), Action(typeId = "vibrate")),
+        )
+        engine.runNow(macro)
+        assertEquals(listOf("toast"), executor.types())
+    }
+
+    @Test
+    fun edgeTriggeredFiresOnlyWhenConditionBecomesTrue() = runTest {
+        val state = FakeState().apply { battery = 25 }
+        val executor = RecordingExecutor()
+        val engine = engine(state, executor)
+        engine.submit(
+            listOf(
+                Macro(
+                    id = "m",
+                    triggers = listOf(Trigger(typeId = "battery_level", config = mapOf("mode" to "below", "level" to "30"))),
+                    actions = listOf(Action(typeId = "toast")),
+                ),
+            ),
+        )
+        engine.onEvent(TriggerContextInfo("battery_changed", variables = mapOf("battery_level" to "25")))
+        engine.onEvent(TriggerContextInfo("battery_changed", variables = mapOf("battery_level" to "24")))
+        state.battery = 24
+        engine.onEvent(TriggerContextInfo("battery_changed"))
+        assertEquals(1, executor.executed.size, "持续满足只触发一次")
+
+        state.battery = 40
+        engine.onEvent(TriggerContextInfo("battery_changed"))
+        assertEquals(1, executor.executed.size, "条件恢复不触发")
+
+        state.battery = 25
+        engine.onEvent(TriggerContextInfo("battery_changed"))
+        assertEquals(2, executor.executed.size, "再次跌破应再触发一次")
+    }
+
+    @Test
+    fun actionFailureIsRecordedAndMacroContinues() = runTest {
+        val executor = RecordingExecutor().apply { failFor = "open_app" }
+        val engine = engine(FakeState(), executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(Action(typeId = "open_app"), Action(typeId = "toast")),
+        )
+        val result = engine.runNow(macro)
+        assertEquals(listOf("open_app", "toast"), executor.types())
+        assertEquals(listOf("打开应用：模拟失败"), result.failures)
+        assertTrue(engine.log.value.any { it.level == LogLevel.Error && it.message.contains("打开应用") })
+    }
+
+    @Test
+    fun unknownActionTypeIsSkippedWithWarning() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val macro = Macro(
+            id = "m",
+            triggers = listOf(Trigger(typeId = "manual")),
+            actions = listOf(Action(typeId = "teleport"), Action(typeId = "toast")),
+        )
+        val result = engine.runNow(macro)
+        assertEquals(listOf("toast"), executor.types())
+        assertEquals(1, result.failures.size)
+        assertTrue(engine.log.value.any { it.level == LogLevel.Warn })
+    }
+
+    @Test
+    fun timerEventOnlyMatchesItsOwnTrigger() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val timerA = Trigger(typeId = "timer", config = mapOf("every" to "5"))
+        val timerB = Trigger(typeId = "timer", config = mapOf("every" to "10"))
+        engine.submit(listOf(Macro(id = "a", triggers = listOf(timerA), actions = listOf(Action(typeId = "toast"))), Macro(id = "b", triggers = listOf(timerB), actions = listOf(Action(typeId = "vibrate")))))
+        engine.onEvent(TriggerContextInfo("timer", triggerGuid = timerB.guid))
+        assertEquals(listOf("vibrate"), executor.types())
+    }
+
+    @Test
+    fun runNowIgnoresTriggersAndManualFireNeedsManualTrigger() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val withoutManual = Macro(id = "a", triggers = listOf(Trigger(typeId = "screen_on")), actions = listOf(Action(typeId = "toast")))
+        engine.submit(listOf(withoutManual))
+        engine.fireManual("a")
+        assertTrue(executor.executed.isEmpty())
+
+        val result = engine.runNow(withoutManual)
+        assertEquals(listOf("toast"), executor.types())
+        assertEquals(1, result.actionsRun)
+    }
+
+    @Test
+    fun sameMacroRunsAreSerializedWhileDifferentMacrosRunInParallel() = runTest {
+        val executor = RecordingExecutor().apply { delayMs = 1_000 }
+        val engine = engine(FakeState(), executor)
+        val slow = Macro(id = "slow", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "wait")))
+        val other = Macro(id = "other", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "wait")))
+        engine.submit(listOf(slow, other))
+        engine.fireManual("slow")
+        engine.fireManual("slow")
+        advanceUntilIdle()
+        assertEquals(2, executor.executed.size)
+        assertEquals(1, executor.maxConcurrent, "同一宏的两次触发不能并行")
+
+        executor.executed.clear()
+        engine.fireManual("slow")
+        engine.fireManual("other")
+        advanceUntilIdle()
+        assertEquals(2, executor.maxConcurrent, "不同宏可以并行")
+    }
+
+    @Test
+    fun globalVariableWrittenByOneMacroIsVisibleToTheNext() = runTest {
+        val executor = RecordingExecutor()
+        val store = InMemoryVariableStore()
+        val engine = engine(FakeState(), executor, store)
+        val writer = Macro(id = "w", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "set_variable", config = mapOf("name" to "greet", "value" to "hi", "scope" to "global"))))
+        val reader = Macro(id = "r", triggers = listOf(Trigger(typeId = "screen_on")), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "{greet}!"))))
+        engine.submit(listOf(writer, reader))
+        engine.fireManual("w")
+        engine.onEvent(TriggerContextInfo("screen_on"))
+        assertEquals("hi", store.get("greet"))
+        assertEquals("hi!", executor.seenContexts.last().magic(executor.executed.last().second["message"]!!))
+    }
+
+    @Test
+    fun logIsCappedAndCanBeCleared() = runTest {
+        val executor = RecordingExecutor()
+        val engine = MacroEngine(FakeState(), executor, InMemoryVariableStore(), CoroutineScope(UnconfinedTestDispatcher(testScheduler)), logCapacity = 5)
+        val macro = Macro(id = "m", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "toast")))
+        engine.submit(listOf(macro))
+        repeat(5) { engine.runNow(macro) }
+        assertEquals(5, engine.log.value.size)
+        engine.clearLog()
+        assertTrue(engine.log.value.isEmpty())
+    }
+}

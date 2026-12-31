@@ -1,0 +1,118 @@
+# MacroRestore 架构
+
+按代码现状描述结构，方便找代码。路径缩写：`…/dev/niza/macrorestore/` = `app/src/main/kotlin/dev/niza/macrorestore/`。
+
+## 1. 包布局与依赖方向
+
+单模块 `:app`，包按反编译出来的 `com.arlosoft.macrodroid.*` 归位。依赖只能向下：
+
+````
+ui/ ─────────────┐   service/ ──┐   triggers/（监听器）──┐
+                  ▼              ▼                        ▼
+      macro/（Macro、MacroEngine、ExecutionContext）◄── action/（ActionExecutor 实现）
+                  │
+                  ▼
+   triggers/ + action/ + constraint/（模型与目录） ──► common/（SelectableItem、字段声明、Catalogs、端口、MagicText、表达式、时间）
+                                                            │
+                                                            ▼
+                                                       data/（JSON、文件存储）
+````
+
+| 包 | 放什么 |
+| --- | --- |
+| `common/` | `SelectableItem`（`ItemConfig` → `IdentifiedItem` → `SelectableItem`）、`FieldSpec`/`FieldType`/`ItemSummaries`、`Catalogs`、三个端口（`SystemState`/`VariableStore`/`ActionExecutor`）、`MagicText`、`Expression`、`ScheduleCalc`、`AndroidSystemState` |
+| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AlarmScheduler`、`NotificationMonitor`、`AccessibilityMonitor` |
+| `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor` |
+| `constraint/` | `Constraint`、`ConstraintInfo`、`ConstraintCatalog` |
+| `macro/` | `Macro`、`MacroEngine`、`ExecutionContext`、`LogEntry`、`MacroRunResult`、`LogLevel` |
+| `data/` | `MacroFile`/`MacroJson`、`MacroFileStore`、`SharedPreferencesVariableStore` |
+| `service/` | `MacroService` 前台服务 |
+| `notification/` | 通知渠道 |
+| `ui/` | Compose 界面 |
+
+## 2. 事件流
+
+````
+系统事件                                  界面（Compose）
+  开机/亮屏/电源/耳机/蓝牙/飞行模式/电量 ─┐      宏列表 ─ 编辑器（触发器/动作/约束/变量）─ 运行日志
+  短信 RECEIVE_SMS / 去电 NEW_OUTGOING_CALL │            │ 读写
+  电话状态 PhoneStateListener               │            ▼
+  WiFi NetworkCallback                      │      AppGraph.save → MacroFileStore（macros.json）
+  通知监听 NotificationListenerService       │      AppGraph.save → MacroEngine.submit
+  无障碍 TYPE_WINDOW_STATE_CHANGED          │            │
+  闹钟 AlarmManager（timer / day_time）      │            ▼
+            │                               │      MacroEngine
+            ▼                               │        onEvent：按目录匹配触发器（边沿触发只响一次）
+  AppGraph.dispatch(TriggerContextInfo) ◀───┘        → 宏级约束 → 动作序列（If/Else/Repeat/Stop 由引擎处理）
+                                                     → 普通动作交给 ActionExecutor
+                                                          │
+                                                 AndroidActionExecutor（Toast/通知/WiFi/短信/TTS…）
+````
+
+事件名是监听器与目录的契约：监听器只负责把系统事件翻译成 `TriggerContextInfo(eventType, variables)` 派发，匹配规则留在 `TriggerCatalog`，便于单测。
+
+## 3. 数据模型
+
+| 类 | 作用 | 对应 MacroDroid 反编译结构 |
+| --- | --- | --- |
+| `Macro` | 名称、图标、分类、启用态、`triggers`、`actions`、`constraints`、局部变量 `variables` | `macro/Macro` 的同名列表 |
+| `IdentifiedItem` / `SelectableItem` | 有 GUID、可启用的条目；后者再加 `constraints`（触发器/动作可挂条目约束） | `common/SelectableItem` |
+| `Trigger` / `Action` / `Constraint` | 三个 `@Serializable` 数据类：`typeId` + `config: Map<String, String>`（+ 动作的 `label` 备注） | `triggers/Trigger`、`action/Action`、`constraint/Constraint` |
+| `TriggerContextInfo` | 事件类型、命中的触发器 GUID、宏 id、事件自带数据、时间戳、嵌套上下文 | `triggers/TriggerContextInfo` |
+
+配置统一用字符串表而不是每种类型一个数据类：字段由 `FieldSpec` 声明（键、标签、控件类型、默认值、是否必填、帮助），界面按声明生成表单，引擎按键读取。加一种条目不用改界面代码。
+
+## 4. 目录与注册（`Catalogs` + 三张 `*Catalog`）
+
+`Catalogs` 是唯一入口：三组分类、三张表，按 typeId 查找。
+
+| 注册项 | 声明什么 |
+| --- | --- |
+| `TriggerInfo` | 名字、分类、图标、字段、监听哪些 `eventTypes`、是否 `edgeTriggered`、搜索词、`matcher(Trigger, TriggerContextInfo, SystemState)` |
+| `ActionInfo` | 名字、分类、图标、字段、`controlFlow` 角色（`If/Else/EndIf/RepeatStart/RepeatEnd/Stop/SetVariable` 由引擎执行，`None` 交给执行器） |
+| `ConstraintInfo` | 名字、分类、图标、字段、`evaluate(Constraint, ExecutionContext)` |
+
+`CatalogTest` 守着目录的一致性：id 唯一、分类存在、每个注册项的字段键不重复、默认配置能过校验、控制流角色齐全。
+
+## 5. 引擎语义（`macro/MacroEngine`）
+
+- `submit(macros)` 替换宏列表；`onEvent(event)` 是所有系统事件的入口；`fireManual(id)` 只对带「手动触发」的宏生效；`runNow(macro)` 强制运行（忽略触发器，可关掉宏级约束检查），界面上的「立即运行」用它。
+- **匹配**：对每个启用宏的每个触发器，事件类型在其 `eventTypes` 里且 `matcher` 为真才算命中；一次事件每个宏最多启动一次。
+- **边沿触发**：`edgeTriggered` 的触发器记住上一次匹配结果，只在 false→true 时命中。电量「低于 20%」不会每掉 1% 都触发一次。
+- **约束**：宏级约束不满足整次跳过（结果 `skipped`）；动作自带的约束不满足只跳过该动作。未知约束类型按不满足处理并记日志。
+- **控制流**：`If` 为假跳到同层 `Else` 之后或 `End If` 之后；从真分支遇到 `Else` 跳到配对的 `End If`；`Repeat 开始/结束` 之间按次数执行，`{loop_index}` 从 1 起；`停止当前宏` 置取消位，引擎在下一个动作前退出。配对按嵌套深度计算，找不到配对时跳到序列末尾。
+- **并发**：每个宏一把 `Mutex`，同一宏的多次触发排队串行；不同宏并行。
+- **失败**：动作抛异常或返回失败都记入 `failures` 与日志，宏继续执行。
+- **日志**：`LogEntry` 环形保留最近 300 条，`minLogLevel` 可过滤。
+
+## 6. 端口（`common/Ports.kt`）
+
+| 端口 | 引擎用它做什么 | 安卓实现 |
+| --- | --- | --- |
+| `SystemState` | 时间、电量、充电、亮屏、WiFi/SSID、蓝牙、飞行模式、耳机、前台包名 | `common/AndroidSystemState` |
+| `VariableStore` | 全局变量 | `data/SharedPreferencesVariableStore` |
+| `ActionExecutor` | 执行普通动作，返回 `ActionOutcome(success, message)` | `action/AndroidActionExecutor`（主线程执行，按 typeId 分派，权限不足/系统限制如实返回失败原因） |
+
+## 7. 安卓宿主
+
+| 位置 | 职责 |
+| --- | --- |
+| `AppGraph` | 手工装配：引擎、文件存储、全局变量、调度器、执行器都是进程级单例；`save()` 写文件并 `engine.submit`；监听 `engine.macros` 变化后 `AlarmScheduler.reconcile` |
+| `service/MacroService` | 前台服务（`specialUse`）：常驻通知 + 动态注册 `SystemEventReceiver`、`CallMonitor`、WiFi `NetworkCallback`。只在界面启动和开机时拉起 |
+| `triggers/ManifestReceivers` | `BootReceiver`（开机/升级后拉服务）、`SmsReceiver`、`OutgoingCallReceiver`、`AlarmReceiver`：清单登记，进程被杀后也能把宏跑起来 |
+| `triggers/AlarmScheduler` | 把 `timer` / `day_time` 触发器的下一次时刻交给 `AlarmManager`；周期触发器以「上次排定时刻」为基准累加，睡过几个周期只补一次 |
+| `triggers/NotificationMonitor` | `NotificationListenerService`，跳过自己、分组摘要、常驻通知 |
+| `triggers/AccessibilityMonitor` | 只看 `TYPE_WINDOW_STATE_CHANGED` 报前台包名（派发 opened/closed 两个事件）与锁屏；不读屏 |
+| `ui/` | `MacroListScreen`、`MacroEditorScreen`（四个 Tab）、`ItemDialogs`（选择器、按字段声明生成的表单、条目级约束、应用选择器）、`LogScreen`、`PermissionsCard` |
+
+## 8. 怎么加一种触发器 / 动作 / 约束
+
+1. **触发器**：在 `TriggerCatalog` 加一项（`typeId`、分类、字段、`eventTypes`、`matcher`，状态型打开 `edgeTriggered`）→ 在 `triggers/` 加一个监听器，把系统事件派发成同名 `eventType`。`CatalogTest` 会检查 id 唯一、分类存在、默认值能过校验。
+2. **动作**：在 `ActionCatalog` 加一项 → 在 `AndroidActionExecutor.execute` 的 `when` 里加分支，权限/系统能力不足时返回 `ActionOutcome.failure("原因")`。
+3. **约束**：在 `ConstraintCatalog` 加一项，`evaluate` 只读 `ExecutionContext`（`state` 设备状态、`now()`、`resolve()` 变量、`triggerContext` 事件数据）。
+4. 新字段类型：`FieldType` 加一个子类，`ItemDialogs.FieldEditor` 加对应控件。
+
+## 9. 构建
+
+`settings.gradle.kts` 在非 CI 环境把阿里云镜像（gradle-plugin / google / public）放在官方源之前；Gradle 只在 404 时换下一个仓库。
+Robolectric 运行时下载 android-all 镜像同理（`robolectric.dependency.repo.url`）。
