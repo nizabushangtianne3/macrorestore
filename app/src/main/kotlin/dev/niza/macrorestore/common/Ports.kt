@@ -78,6 +78,9 @@ interface SystemState {
 
     /** 直接读一个系统设置项（namespace: system/secure/global）。 */
     fun rawSetting(namespace: String, key: String): String? = null
+
+    /** 本应用 TTS 是否正在播报。 */
+    fun speakingText(): Boolean = false
 }
 
 /** 全局变量存储：跨宏共享、重启后仍在。 */

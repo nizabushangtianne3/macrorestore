@@ -3,6 +3,8 @@ package dev.niza.macrorestore.triggers
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
+import dev.niza.macrorestore.AppGraph
 import android.content.pm.PackageManager
 import android.database.ContentObserver
 import android.hardware.Sensor
@@ -65,6 +67,36 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
     private var lastClipboard: String? = null
 
     var macrosProvider: (() -> List<Macro>?) = { null }
+
+    private var beaconsSeen = HashSet<String>()
+    private var scanner: android.bluetooth.le.BluetoothLeScanner? = null
+    private var logcatProcess: Process? = null
+    private var activityClient: com.google.android.gms.location.ActivityRecognitionClient? = null
+    private var activityPending: android.app.PendingIntent? = null
+
+    private val stopwatchRunnable = object : Runnable {
+        override fun run() {
+            val targets = macrosProvider().orEmpty().flatMap { it.triggers }.filter { it.enabled && it.typeId == "stopwatch" }
+            if (targets.isNotEmpty()) dispatch(TriggerContextInfo("stopwatch_check"))
+            handler.postDelayed(this, 1_000)
+        }
+    }
+    private val beaconCallback = object : android.bluetooth.le.ScanCallback() {
+        override fun onScanResult(callbackType: Int, result: android.bluetooth.le.ScanResult) {
+            val device = result.device ?: return
+            val address = device.address
+            val name = result.scanRecord?.deviceName ?: (runCatching { device.name }.getOrNull()) ?: ""
+            val key = "$address|$name"
+            if (beaconsSeen.add(key)) {
+                handler.post {
+                    dispatch(TriggerContextInfo("beacon_seen", variables = mapOf("beacon_address" to address, "beacon_name" to name, "beacon_rssi" to result.rssi.toString())))
+                }
+                handler.postDelayed({ beaconsSeen.remove(key) }, 30_000)
+            }
+        }
+
+        override fun onScanFailed(errorCode: Int) = Unit
+    }
 
     private val sensorListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
@@ -172,6 +204,52 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
         handler.postDelayed(mediaRunnable, TimeUnit.SECONDS.toMillis(3))
         handler.postDelayed(weatherRunnable, TimeUnit.SECONDS.toMillis(10))
         handler.postDelayed(filesRunnable, TimeUnit.SECONDS.toMillis(5))
+        handler.postDelayed(stopwatchRunnable, 1_000)
+        startBeaconScan()
+        startActivityRecognition()
+        startLogcat()
+    }
+
+    /** BLE 信标：有 BLUETOOTH_SCAN/位置权限时低功耗扫描，按 地址|名字 30 秒去重后派发 beacon_seen。 */
+    private fun startBeaconScan() {
+        val adapter = android.bluetooth.BluetoothAdapter.getDefaultAdapter() ?: return
+        if (!adapter.isEnabled) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !has(Manifest.permission.BLUETOOTH_SCAN)) return
+        if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) return
+        scanner = runCatching { adapter.bluetoothLeScanner }.getOrNull() ?: return
+        runCatching {
+            val settings = android.bluetooth.le.ScanSettings.Builder().setScanMode(android.bluetooth.le.ScanSettings.SCAN_MODE_LOW_POWER).build()
+            scanner?.startScan(null, settings, beaconCallback)
+        }
+    }
+
+    /** 用户活动识别（步行/跑步/骑车/静止）：需要 ACTIVITY_RECOGNITION 与 Google Play 服务，失败就静默跳过。 */
+    private fun startActivityRecognition() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && !has(Manifest.permission.ACTIVITY_RECOGNITION)) return
+        runCatching {
+            val client = com.google.android.gms.location.ActivityRecognition.getClient(context)
+            activityClient = client
+            val intent = Intent(context, UserActivityReceiver::class.java)
+            val pending = android.app.PendingIntent.getBroadcast(context, 7101, intent, android.app.PendingIntent.FLAG_MUTABLE or android.app.PendingIntent.FLAG_UPDATE_CURRENT)
+            activityPending = pending
+            client.requestActivityUpdates(60_000L, pending)
+        }.onFailure { activityClient = null }
+    }
+
+    /** logcat 跟随：需要 READ_LOGS（只能 ADB 授予）；每行派发 logcat_line。 */
+    private fun startLogcat() {
+        if (!has(Manifest.permission.READ_LOGS)) return
+        logcatProcess = runCatching {
+            ProcessBuilder("logcat", "-v", "brief").redirectErrorStream(true).start().also { process ->
+                Thread {
+                    runCatching {
+                        process.inputStream.bufferedReader().useLines { lines ->
+                            lines.forEach { line -> if (running) dispatch(TriggerContextInfo("logcat_line", variables = mapOf("log_line" to line))) }
+                        }
+                    }
+                }.start()
+            }
+        }.getOrNull()
     }
 
     fun stop() {
@@ -183,6 +261,10 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
         runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(clipboardListener) }
         runCatching { (context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(locationListener) }
         handler.removeCallbacksAndMessages(null)
+        runCatching { scanner?.stopScan(beaconCallback) }
+        activityPending?.let { pending -> runCatching { activityClient?.removeActivityUpdates(pending) } }
+        logcatProcess?.let { runCatching { it.destroy() } }
+        logcatProcess = null
         synchronized(watchers) {
             watchers.forEach { it.stopWatching() }
             watchers.clear()
@@ -312,5 +394,23 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
             )
             handler.post { dispatch(TriggerContextInfo("weather_check", variables = WeatherCache.values)) }
         }
+    }
+}
+
+/** ActivityRecognition 回调接收器：把活动类型翻成 user_activity 事件。 */
+class UserActivityReceiver : android.content.BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val result = com.google.android.gms.location.ActivityRecognitionResult.extractResult(intent) ?: return
+        val activity = result.mostProbableActivity ?: return
+        val name = when (activity.type) {
+            com.google.android.gms.location.DetectedActivity.STILL -> "still"
+            com.google.android.gms.location.DetectedActivity.ON_FOOT, com.google.android.gms.location.DetectedActivity.WALKING -> "on_foot"
+            com.google.android.gms.location.DetectedActivity.RUNNING -> "running"
+            com.google.android.gms.location.DetectedActivity.ON_BICYCLE -> "on_bicycle"
+            com.google.android.gms.location.DetectedActivity.IN_VEHICLE -> "in_vehicle"
+            com.google.android.gms.location.DetectedActivity.TILTING -> "tilting"
+            else -> "unknown"
+        }
+        AppGraph.graph(context).dispatch(TriggerContextInfo("user_activity", variables = mapOf("activity" to name, "confidence" to activity.confidence.toString())))
     }
 }

@@ -4,15 +4,16 @@
 
 | 类别 | MacroDroid 类型类 | 已还原 | 待还原 |
 | --- | --- | --- | --- |
-| 触发器 | 147 | 121 | 26 |
-| 动作 | 236 | 220 | 16 |
-| 约束 | 89 | 81 | 8 |
+| 触发器 | 147 | 131 | 16 |
+| 动作 | 236 | 228 | 8 |
+| 约束 | 89 | 83 | 6 |
 
 ## 触发器
 
 **已还原**：
 
 - `AccessibilityServiceStateTrigger` → `accessibility_enabled|accessibility_disabled`
+- `ActivityRecognitionTrigger` → `user_activity`
 - `AirplaneModeTrigger` → `airplane_mode_on|airplane_mode_off`
 - `AppActivityLaunchedTrigger` → `app_activity_launched`
 - `AppEnabledTrigger` → `app_enabled_changed`
@@ -23,6 +24,7 @@
 - `BatteryLevelTrigger` → `battery_level`
 - `BatterySaverTrigger` → `state_battery_saver`
 - `BatteryTemperatureTrigger` → `state_battery_temperature`
+- `BluetoothBeaconTrigger` → `bluetooth_beacon`
 - `BluetoothTrigger` → `bluetooth_on|bluetooth_off`
 - `BootTrigger` → `boot_completed`
 - `CalendarTrigger` → `calendar_event`
@@ -44,11 +46,14 @@
 - `DeviceUnlockedTrigger` → `device_unlocked`
 - `DialNumberTrigger` → `dial_number`
 - `DockTrigger` → `state_dock`
+- `DrawerOpenCloseTrigger` → `drawer_open|drawer_close`
+- `EmailReceivedTrigger` → `email_received`
 - `EmptyTrigger` → `manual`
 - `ExternalPowerTrigger` → `power_connected|power_disconnected`
 - `FileChangedTrigger` → `file_changed`
 - `FlipDeviceTrigger` → `state_face`
 - `FloatingButtonTrigger` → `manual`
+- `FloatingTextClickedTrigger` → `invoked_by`
 - `FloatingTextShownHiddenTrigger` → `overlay_shown`
 - `FoldAngleTrigger` → `state_fold_angle`
 - `GeofenceTrigger` → `location`
@@ -60,6 +65,7 @@
 - `IncomingSMSTrigger` → `sms_received`
 - `IntentReceivedTrigger` → `intent_received`
 - `InvokedByAnimationOverlayTrigger` → `invoked_by`
+- `InvokedByDrawerTrigger` → `invoked_by`
 - `InvokedByFloatingTextLongClickTrigger` → `invoked_by`
 - `InvokedByFloatingTextTrigger` → `invoked_by`
 - `InvokedByNotificationTrigger` → `invoked_by`
@@ -75,6 +81,7 @@
 - `LightSensorTrigger` → `state_light_level`
 - `LocalePluginTrigger` → `locale_plugin`
 - `LocationTrigger` → `location`
+- `LogcatTrigger` → `logcat_line`
 - `MacroDroidEnabledTrigger` → `engine_enabled`
 - `MacroDroidIconLongPressShortcutTrigger` → `shortcut_pressed`
 - `MacroDroidInitialisedTrigger` → `app_started`
@@ -100,6 +107,7 @@
 - `PriorityModeTrigger` → `state_priority_mode`
 - `ProximityTrigger` → `state_proximity`
 - `QuickSettingsTileTrigger` → `quick_tile`
+- `RecentAppsTrigger` → `recent_apps`
 - `RegularIntervalTrigger` → `timer`
 - `ScreenContentTrigger` → `screen_content`
 - `ScreenOnOffTrigger` → `screen_on|screen_off`
@@ -115,7 +123,9 @@
 - `SleepTrigger` → `device_idle`
 - `SMSSentTrigger` → `sms_sent`
 - `SpotifyTrigger` → `media_track_changed`
+- `StopwatchTrigger` → `stopwatch`
 - `SunriseSunsetTrigger` → `sunrise_sunset`
+- `SystemLogTrigger` → `logcat_line`
 - `SystemSettingTrigger` → `system_setting_changed`
 - `SystemTimeTrigger` → `system_time_changed`
 - `TimerTrigger` → `timer`
@@ -136,7 +146,7 @@
 
 **待还原**：
 
-`ActivityRecognitionTrigger`、`AndroidWearTrigger`、`AssistantActivatedTrigger`、`BluetoothBeaconTrigger`、`DrawerOpenCloseTrigger`、`EmailReceivedTrigger`、`FailedLoginTrigger`、`FileOpenedTrigger`、`FingerprintGestureTrigger`、`FloatingTextClickedTrigger`、`GoogleAssistantTrigger`、`HomeButtonLongPressTrigger`、`InvokedByDrawerTrigger`、`InvokedByPowerMenuTrigger`、`LinkOpenedTrigger`、`LogcatTrigger`、`PebbleTrigger`、`PowerButtonLongPressTrigger`、`RecentAppsTrigger`、`ScreenshotContentTrigger`、`ShizukuStoppedTrigger`、`StopwatchTrigger`、`SwipeTrigger`、`SystemLogTrigger`、`WearOSComplicationClickTrigger`、`WorkProfileTrigger`
+`AndroidWearTrigger`、`AssistantActivatedTrigger`、`FailedLoginTrigger`、`FileOpenedTrigger`、`FingerprintGestureTrigger`、`GoogleAssistantTrigger`、`HomeButtonLongPressTrigger`、`InvokedByPowerMenuTrigger`、`LinkOpenedTrigger`、`PebbleTrigger`、`PowerButtonLongPressTrigger`、`ScreenshotContentTrigger`、`ShizukuStoppedTrigger`、`SwipeTrigger`、`WearOSComplicationClickTrigger`、`WorkProfileTrigger`
 
 ## 动作
 
@@ -165,6 +175,7 @@
 - `CaptureNextClickXYAction` → `capture_next_click_xy`
 - `CarModeAction` → `car_mode`
 - `ChangeKeyboardAction` → `set_keyboard`
+- `CheckImageOnScreenAction` → `check_image_on_screen`
 - `CheckPixelColorAction` → `check_pixel_color`
 - `CheckTextInScreenshotAction` → `ocr`
 - `CheckTextOnScreenAction` → `screen_contains_text`
@@ -179,11 +190,13 @@
 - `CloseApplicationAction` → `kill_background_app`
 - `ConditionAction` → `if`
 - `ConfigureAppNotificationsAction` → `open_app_notifications`
+- `ConfigureWidgetButtonAction` → `refresh_widget`
 - `ConfirmNextAction` → `dialog_confirm`
 - `ConnectivityCheckAction` → `connectivity_wait`
 - `ContactViaAppAction` → `contact_via_app`
 - `ContinueLoopAction` → `continue_loop`
 - `ControlMediaAction` → `control_media`
+- `CreateChartAction` → `chart_add`
 - `CustomSceneAction` → `overlay_scene`
 - `DarkThemeAction` → `set_dark_theme`
 - `DayDreamAction` → `set_daydream`
@@ -232,6 +245,8 @@
 - `GetLightLevelAction` → `sensor_read`
 - `GetNotificationsAction` → `get_notifications`
 - `GetTextByViewIdAction` → `get_text_by_id`
+- `GotoAction` → `goto_label|label`
+- `HeadsUpNotificationsAction` → `heads_up`
 - `HideSceneAction` → `overlay_scene`
 - `HttpRequestAction` → `http_request`
 - `HttpServerResponseAction` → `http_server_response`
@@ -256,6 +271,7 @@
 - `LocalePluginAction` → `locale_plugin`
 - `LogAction` → `log_message`
 - `LoopAction` → `repeat_start`
+- `MacroDroidDrawerAction` → `open_drawer`
 - `MacroDroidNotificationTextAction` → `set_app_setting`
 - `MacroDroidSettingAction` → `set_app_setting`
 - `MakeCallAction` → `make_call`
@@ -277,6 +293,7 @@
 - `OverlayDialogAction` → `overlay_dialog`
 - `ParentAction` → `if`
 - `PauseAction` → `wait`
+- `PinUnlockAction` → `pin_unlock`
 - `PlaySoundAction` → `play_tone`
 - `PressBackAction` → `press_back`
 - `ProofreadingAction` → `ai_text`
@@ -288,6 +305,7 @@
 - `RebootAction` → `reboot`
 - `RecordMicrophoneAction` → `record_audio`
 - `RecordVideoAction` → `record_video`
+- `RefreshWidgetAction` → `refresh_widget`
 - `RejectCallAction` → `reject_call`
 - `RewriteTextAction` → `ai_text`
 - `SayTimeAction` → `say_time`
@@ -365,7 +383,7 @@
 
 **待还原**：
 
-`AndroidWearAction`、`CameraNotificationCircleAction`、`CheckImageOnScreenAction`、`ConfigureWidgetButtonAction`、`CreateChartAction`、`GotoAction`、`HeadsUpNotificationsAction`、`JavaAction`、`MacroDroidDrawerAction`、`PebbleAction`、`PinUnlockAction`、`RefreshWidgetAction`、`RestoreNotificationsAction`、`SamsungRoutinesAction`、`TranscribeAudioAction`、`WearOsComplicationAction`
+`AndroidWearAction`、`CameraNotificationCircleAction`、`JavaAction`、`PebbleAction`、`RestoreNotificationsAction`、`SamsungRoutinesAction`、`TranscribeAudioAction`、`WearOsComplicationAction`
 
 ## 约束
 
@@ -399,6 +417,7 @@
 - `DayOfWeekConstraint` → `day_of_week`
 - `DeviceLockedConstraint` → `state_device_locked`
 - `DeviceOrientationConstraint` → `state_orientation`
+- `DrawerStateConstraint` → `drawer_open`
 - `EdgeLightShowingConstraint` → `overlay_visible`
 - `ExternalPowerConstraint` → `power_connected`
 - `FaceUpDownConstraint` → `state_face`
@@ -437,6 +456,7 @@
 - `SensorValueConstraint` → `sensor_value`
 - `SignalOnOffConstraint` → `state_signal`
 - `SpeakerPhoneConstraint` → `state_speakerphone`
+- `SpeakingTextConstraint` → `speaking_text`
 - `StopWatchConstraint` → `stopwatch`
 - `SunsetSunriseConstraint` → `sun_position`
 - `SystemSettingConstraint` → `system_setting`
@@ -455,4 +475,4 @@
 
 **待还原**：
 
-`CameraCircleShowingConstraint`、`DrawerStateConstraint`、`LogicConstraint`、`PebbleConstraint`、`QuickTileStateConstraint`、`ShizukuStateConstraint`、`SpeakingTextConstraint`、`WorkProfileConstraint`
+`CameraCircleShowingConstraint`、`LogicConstraint`、`PebbleConstraint`、`QuickTileStateConstraint`、`ShizukuStateConstraint`、`WorkProfileConstraint`

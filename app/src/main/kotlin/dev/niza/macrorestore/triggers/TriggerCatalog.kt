@@ -263,6 +263,24 @@ object TriggerCatalog {
             simple("overlay_shown", "场景/悬浮文字显示或隐藏", "app", "🗨", "overlay_shown", listOf(FieldSpec("kind", "类型", FieldType.Choice(listOf(ChoiceOption("scene", "场景"), ChoiceOption("floating_text", "悬浮文字"))), default = "scene"), FieldSpec("state", "状态", FieldType.Choice(onOff.map { ChoiceOption(it.id, if (it.id == "on") "显示" else "隐藏") }), default = "on")), matcher = { t, ctx, _ -> t.string("kind") == ctx["kind"] && (t.string("state") == "on") == (ctx["shown"] == "true") }, terms = listOf("场景", "悬浮", "显示")),
             simple("app_activity_launched", "打开指定 Activity", "app", "📱", "foreground_app", listOf(FieldSpec("activity", "Activity 类名（包含）", FieldType.Text, required = true)), matcher = { t, ctx, _ -> contains(ctx["activity_class"], t.string("activity")) && ctx["app_event"] == "opened" }, terms = listOf("activity", "界面", "打开")),
             simple("data_sms_received", "收到数据短信（端口）", "call_sms", "💬", "data_sms_received", listOf(FieldSpec("port", "端口", FieldType.Number, default = "1600", required = true), FieldSpec("number", "号码（包含，留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> ctx["port"] == t.string("port") && contains(ctx["sms_sender"], t.string("number")) }, terms = listOf("数据短信", "data sms", "端口")),
+            // 第七批
+            simple("stopwatch", "秒表到达时间", "time", "⏱", "stopwatch_check", listOf(FieldSpec("name", "秒表名", FieldType.Text, default = "default"), FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "超过"), ChoiceOption("below", "低于"))), default = "above"), FieldSpec("seconds", "秒数", FieldType.Number, default = "60", required = true)), edge = true, matcher = { t, _, state ->
+                val elapsed = dev.niza.macrorestore.common.Stopwatches.elapsedMs(t.string("name").ifBlank { "default" }, state.now()) / 1000.0
+                val target = t.string("seconds").toDoubleOrNull() ?: 60.0
+                if (t.string("mode") == "above") elapsed > target else elapsed < target
+            }, terms = listOf("秒表", "stopwatch", "计时")),
+            simple("bluetooth_beacon", "发现蓝牙信标", "connectivity", "📡", "beacon_seen", listOf(FieldSpec("address", "MAC 地址（留空任意）", FieldType.Text), FieldSpec("name", "设备名包含（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["beacon_address"], t.string("address")) && contains(ctx["beacon_name"], t.string("name")) }, terms = listOf("蓝牙", "信标", "BLE", "beacon", "ibeacon")),
+            simple("email_received", "收到邮件", "app", "✉️", "notification_posted", listOf(FieldSpec("app", "邮件应用（留空=常见邮件应用）", FieldType.App)), matcher = { t, ctx, _ ->
+                val pkg = ctx["notif_package"].orEmpty()
+                val wanted = t.string("app")
+                val known = listOf("com.google.android.gm", "com.microsoft.office.outlook", "com.fsck.k9", "com.tencent.androidqqmail", "com.yahoo.mobile.client.android.mail", "com.sony.email", "org.kman.AquaMail")
+                (if (wanted.isBlank()) pkg in known else pkg == wanted)
+            }, terms = listOf("邮件", "邮箱", "email", "mail")),
+            simple("recent_apps", "打开最近任务", "user_input", "▦", "recent_apps", terms = listOf("最近", "任务", "多任务", "recent")),
+            simple("drawer_open", "抽屉被打开", "app", "📋", "drawer_state", matcher = { _, ctx, _ -> ctx["drawer"] == "open" }, terms = listOf("抽屉", "drawer")),
+            simple("drawer_close", "抽屉被关闭", "app", "📋", "drawer_state", matcher = { _, ctx, _ -> ctx["drawer"] == "closed" }, terms = listOf("抽屉", "drawer")),
+            simple("logcat_line", "日志出现某行", "device", "📜", "logcat_line", listOf(FieldSpec("contains", "包含文字", FieldType.Text, required = true)), matcher = { t, ctx, _ -> contains(ctx["log_line"], t.string("contains")) }, terms = listOf("日志", "logcat", "系统日志")),
+            simple("user_activity", "用户活动变化", "sensor", "🚶", "user_activity", listOf(FieldSpec("activity", "活动", FieldType.Choice(listOf(ChoiceOption("any", "任意"), ChoiceOption("still", "静止"), ChoiceOption("on_foot", "步行"), ChoiceOption("running", "跑步"), ChoiceOption("on_bicycle", "骑车"), ChoiceOption("in_vehicle", "乘车"), ChoiceOption("tilting", "倾斜"))), default = "any")), edge = true, matcher = { t, ctx, _ -> t.string("activity") == "any" || t.string("activity") == ctx["activity"] }, terms = listOf("活动", "步行", "跑步", "骑车", "驾驶", "activity", "motion")),
         )
     }
 

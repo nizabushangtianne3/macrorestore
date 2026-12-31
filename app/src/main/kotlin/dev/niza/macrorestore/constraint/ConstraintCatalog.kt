@@ -208,6 +208,8 @@ object ConstraintCatalog {
             one("trigger_enabled", "某触发器已启用", "variables", "🎯", listOf(FieldSpec("macro_id", "宏", FieldType.Macro, required = true), FieldSpec("trigger_guid", "触发器 GUID", FieldType.Text, required = true)), { c, exec -> exec.state.triggerEnabled(c.string("macro_id"), c.string("trigger_guid")) == true }, listOf("触发器", "启用")),
             one("usb_tethering", "USB 网络共享已开启", "connectivity", "🔌", evaluate = { _, exec -> exec.state.usbTethering() == true }, terms = listOf("USB", "共享", "tethering")),
             one("media_track", "当前曲目包含", "media", "🎵", listOf(FieldSpec("text", "文字", FieldType.Text, required = true)), { c, exec -> exec.state.mediaTrack()?.contains(c.string("text"), ignoreCase = true) == true }, listOf("曲目", "音乐", "track")),
+            one("drawer_open", "抽屉已打开", "app", "📋", evaluate = { _, _ -> dev.niza.macrorestore.common.SpeechState.drawerOpen }, terms = listOf("抽屉", "drawer")),
+            one("speaking_text", "正在语音播报", "media", "🗣", evaluate = { _, exec -> exec.state.speakingText() }, terms = listOf("播报", "TTS", "语音")),
         )
     }
 

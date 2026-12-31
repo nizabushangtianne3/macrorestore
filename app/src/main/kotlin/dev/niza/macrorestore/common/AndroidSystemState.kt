@@ -182,6 +182,8 @@ class AndroidSystemState(private val context: Context) : SystemState {
         }
     }.getOrNull()
 
+    override fun speakingText(): Boolean = dev.niza.macrorestore.common.SpeechState.speaking
+
     private fun has(permission: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun recentPackageFromUsageStats(): String? {

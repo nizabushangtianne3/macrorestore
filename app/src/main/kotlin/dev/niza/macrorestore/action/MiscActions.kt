@@ -45,8 +45,76 @@ class MiscActions(private val ctx: ActionContext) : ActionHandler {
             "javascript" -> javascript(action, exec)
             "shell_script" -> shellScript(action, exec)
             "locale_plugin" -> localePlugin(action, exec)
+            "open_drawer" -> openDrawer()
+            "chart_add" -> chartAdd(action, exec)
+            "refresh_widget" -> refreshWidget()
+            "check_image_on_screen" -> checkImage(action, exec)
+            "heads_up" -> headsUp(action)
+            "pin_unlock" -> pinUnlock(action, exec)
             else -> null
         }
+
+    private fun openDrawer(): ActionOutcome {
+        return try {
+            ctx.context.startActivity(Intent(ctx.context, dev.niza.macrorestore.ui.DrawerActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION))
+            ActionOutcome(true, "已打开抽屉")
+        } catch (e: Exception) {
+            ActionOutcome.failure("打开失败：${e.message}")
+        }
+    }
+
+    /** 图表数据点：按名字追加（时间,值），最多保留 500 点；「导出图表」不在本动作里。 */
+    private fun chartAdd(action: Action, exec: ExecutionContext): ActionOutcome {
+        val name = exec.magic(action.string("name")).trim().ifBlank { "default" }
+        val value = exec.magic(action.string("value")).toDoubleOrNull() ?: return ActionOutcome.failure("值不是数字：${action.string("value")}")
+        val key = "chart_$name"
+        val points = prefs.getString(key, null)?.split(';')?.filter { it.isNotBlank() }.orEmpty().toMutableList()
+        points += "${exec.state.now()}:$value"
+        while (points.size > 500) points.removeAt(0)
+        prefs.edit().putString(key, points.joinToString(";")).apply()
+        return ActionOutcome(true, "图表「$name」现有 ${points.size} 个点")
+    }
+
+    private fun refreshWidget(): ActionOutcome {
+        dev.niza.macrorestore.widget.MacroWidgetProvider.refreshAll(ctx.context)
+        return ActionOutcome(true, "小部件已刷新")
+    }
+
+    /** 屏幕上找模板图（缩到 240px 宽做朴素匹配）：找到写 true 并给出中心坐标变量；可选点按中心。 */
+    private suspend fun checkImage(action: Action, exec: ExecutionContext): ActionOutcome {
+        AccessibilityMonitor.instance ?: return ActionOutcome.failure("需要启用无障碍服务（截图）")
+        val file = FileActions.resolve(ctx, exec.magic(action.string("path"))) ?: return ActionOutcome.failure("路径不合法")
+        if (!file.isFile) return ActionOutcome.failure("模板图片不存在：${file.name}")
+        val screen = AccessibilityMonitor.instance?.captureScreen() ?: return ActionOutcome.failure("截图失败（需 Android 11+）")
+        val template = android.graphics.BitmapFactory.decodeFile(file.absolutePath) ?: return ActionOutcome.failure("模板不是图片")
+        val threshold = action.int("threshold", 25).coerceIn(5, 80)
+        val found = withContext(Dispatchers.Default) { ImageMatch.find(screen, template, threshold) }
+        screen.recycle()
+        template.recycle()
+        exec.setVariable(action.string("scope", "local"), action.string("variable"), (found != null).toString())
+        if (found == null) return ActionOutcome(true, "屏幕上没有找到模板")
+        exec.setVariable(action.string("scope", "local"), action.string("variable") + "_x", found.first.toString())
+        exec.setVariable(action.string("scope", "local"), action.string("variable") + "_y", found.second.toString())
+        if (action.string("tap", "false") == "true") AccessibilityMonitor.instance?.clickAt(found.first.toFloat(), found.second.toFloat())
+        return ActionOutcome(true, "找到于 (${found.first}, ${found.second})")
+    }
+
+    private fun headsUp(action: Action): ActionOutcome {
+        if (!Settings.System.canWrite(ctx.context)) return ActionOutcome.failure("缺少「修改系统设置」权限")
+        val on = action.string("state", "on") != "off"
+        return if (Settings.System.putInt(ctx.context.contentResolver, "heads_up_notifications_enabled", if (on) 1 else 0)) {
+            ActionOutcome(true, if (on) "悬浮通知已开" else "悬浮通知已关")
+        } else {
+            ActionOutcome.failure("这个 ROM 不开放悬浮通知开关（需系统应用）")
+        }
+    }
+
+    private suspend fun pinUnlock(action: Action, exec: ExecutionContext): ActionOutcome {
+        val unlocked = dev.niza.macrorestore.ui.KeyguardBus.requestDismiss(ctx.context, action.int("timeout", 30).coerceIn(5, 120) * 1000L)
+            ?: return ActionOutcome.failure("无法弹出自助界面（后台启动被拦截）")
+        exec.setVariable(action.string("scope", "local"), action.string("variable", "unlocked"), unlocked.toString())
+        return ActionOutcome(true, if (unlocked) "锁屏已解除" else "需要用户输入凭据，未能自动解锁")
+    }
 
     private val prefs get() = ctx.context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
 

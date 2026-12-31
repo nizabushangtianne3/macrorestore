@@ -152,6 +152,20 @@ private class TtsSpeaker(private val context: Context) {
             if (status == TextToSpeech.SUCCESS) gate.complete(Unit) else gate.completeExceptionally(IllegalStateException("语音引擎初始化失败"))
         }.also { engine = it }
         withTimeoutOrNull(4_000) { gate.await() } ?: return ActionOutcome.failure("语音引擎初始化超时")
+        tts.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                dev.niza.macrorestore.common.SpeechState.speaking = true
+            }
+
+            override fun onDone(utteranceId: String?) {
+                dev.niza.macrorestore.common.SpeechState.speaking = false
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                dev.niza.macrorestore.common.SpeechState.speaking = false
+            }
+        })
         val result = tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, UUID.randomUUID().toString())
         return if (result == TextToSpeech.SUCCESS) ActionOutcome.OK else ActionOutcome.failure("语音播放失败（错误码 $result）")
     }

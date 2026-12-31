@@ -50,6 +50,7 @@ class AppGraph(private val context: Context) {
         state.macrosProvider = { engine.macros.value }
         state.runningProvider = { id -> engine.isRunning(id) }
         state.pausedProvider = { engine.paused }
+        state.lastRunProvider = { id -> engine.lastRunTime(id) }
         engine.onMacrosChanged = { macros -> store.save(macros) }
         engine.submit(store.load())
         // 宏列表就绪后再派发「应用启动完成」，带 app_started 触发器的宏才能用上刚加载的宏与变量。

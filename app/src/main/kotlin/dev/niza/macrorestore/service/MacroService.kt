@@ -23,6 +23,10 @@ import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.app.NotificationManagerCompat
 import dev.niza.macrorestore.AppGraph
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import dev.niza.macrorestore.R
 import dev.niza.macrorestore.triggers.TriggerContextInfo
 import dev.niza.macrorestore.notification.NotificationChannels
@@ -42,6 +46,7 @@ class MacroService : android.app.Service() {
     private var extraMonitors: dev.niza.macrorestore.triggers.ExtraMonitors? = null
     private var recordingCallback: AudioManager.AudioRecordingCallback? = null
     private val dataSmsReceivers = ArrayList<BroadcastReceiver>()
+    private var widgetScope: kotlinx.coroutines.CoroutineScope? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
@@ -58,6 +63,16 @@ class MacroService : android.app.Service() {
         startRecordingCallback(graph)
         startWebhookServer()
         registerDataSmsReceivers(graph)
+        // 宏跑完就刷新小部件上的「上次运行」
+        val scope = CoroutineScope(Dispatchers.Main.immediate)
+        widgetScope = scope
+        scope.launch {
+            var previous: Set<String> = emptySet()
+            graph.engine.running.collect { now ->
+                (previous - now).forEach { _ -> dev.niza.macrorestore.widget.MacroWidgetProvider.refreshAll(this@MacroService) }
+                previous = now
+            }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -78,10 +93,12 @@ class MacroService : android.app.Service() {
         networkCallback?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
         stateMonitor?.stop()
         extraMonitors?.stop()
+        widgetScope?.cancel()
         recordingCallback?.let { runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(it) } }
         dataSmsReceivers.forEach { runCatching { unregisterReceiver(it) } }
         super.onDestroy()
     }
+
 
     /** 摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气/指纹手势监听。 */
     private fun startExtraMonitors(graph: AppGraph) {

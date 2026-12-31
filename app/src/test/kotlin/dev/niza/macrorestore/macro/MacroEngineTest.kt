@@ -759,4 +759,24 @@ class MacroEngineTest {
         assertTrue(distance in 1_060_000.0..1_080_000.0, "北京到上海约 1068 km，实际 $distance")
         assertEquals(0.0, dev.niza.macrorestore.common.ScheduleCalc.distanceMeters(1.0, 1.0, 1.0, 1.0), 0.001)
     }
+
+    @Test
+    fun gotoJumpsForwardToSameLevelLabelOnly() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val macro = Macro(
+            id = "goto",
+            actions = listOf(
+                Action(typeId = "toast", config = mapOf("message" to "start")),
+                Action(typeId = "goto_label", config = mapOf("name" to "skip")),
+                Action(typeId = "toast", config = mapOf("message" to "skipped")),
+                Action(typeId = "label", config = mapOf("name" to "skip")),
+                Action(typeId = "toast", config = mapOf("message" to "landed")),
+                Action(typeId = "goto_label", config = mapOf("name" to "nowhere")),
+            ),
+        )
+        val result = engine.runNow(macro)
+        assertEquals(listOf("start", "landed"), executor.resolvedMessages)
+        assertEquals(1, result.failures.size, "不存在的标签记一条失败")
+    }
 }

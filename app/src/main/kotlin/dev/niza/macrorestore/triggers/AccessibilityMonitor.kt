@@ -33,6 +33,10 @@ class AccessibilityMonitor : AccessibilityService() {
         val packageName = event.packageName?.toString() ?: return
         if (packageName == this.packageName) return
         val className = event.className?.toString().orEmpty()
+        if (className.contains("Recents", ignoreCase = true) || className.contains("Overview", ignoreCase = true)) {
+            AppGraph.graph(this).dispatch(TriggerContextInfo("recent_apps"))
+            return
+        }
         if (isInputMethod(packageName)) {
             val open = className.contains("InputMethod", ignoreCase = true) || event.isEnabled
             if (open != keyboardVisible) {

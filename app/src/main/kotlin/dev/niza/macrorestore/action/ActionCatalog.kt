@@ -172,6 +172,13 @@ object ActionCatalog {
         ActionInfo(typeId = "javascript", name = "运行 JavaScript", category = "variables", icon = "🟨", fields = listOf(FieldSpec("script", "脚本（可用 vars.变量名、input；最后一行表达式作为结果）", FieldType.Text, required = true), FieldSpec("input", "输入文本（脚本里用 input）", FieldType.Text), FieldSpec("variable", "结果变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("脚本", "javascript", "js")),
         ActionInfo(typeId = "shell_script", name = "执行 Shell 命令（需 root）", category = "app", icon = "💻", fields = listOf(FieldSpec("command", "命令", FieldType.Text, required = true), FieldSpec("variable", "输出变量", FieldType.Text), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("shell", "命令", "脚本", "root", "su")),
         ActionInfo(typeId = "locale_plugin", name = "触发 Locale/Tasker 插件", category = "app", icon = "🧩", fields = listOf(FieldSpec("component", "插件组件（包名/类名）", FieldType.Text, required = true), FieldSpec("bundle", "参数（每行 键=值）", FieldType.Text)), searchTerms = listOf("插件", "tasker", "locale", "plugin")),
+        // 第七批
+        ActionInfo(typeId = "open_drawer", name = "打开抽屉（快速宏面板）", category = "app", icon = "📋", searchTerms = listOf("抽屉", "面板", "drawer")),
+        ActionInfo(typeId = "chart_add", name = "记录图表数据点", category = "variables", icon = "📈", fields = listOf(FieldSpec("name", "图表名", FieldType.Text, default = "default"), FieldSpec("value", "数值（支持 {变量}）", FieldType.Text, required = true)), searchTerms = listOf("图表", "数据", "chart")),
+        ActionInfo(typeId = "refresh_widget", name = "刷新桌面小部件", category = "app", icon = "🧩", searchTerms = listOf("小部件", "刷新", "widget")),
+        ActionInfo(typeId = "check_image_on_screen", name = "屏幕上找图（模板匹配）", category = "app", icon = "🖼", fields = listOf(FieldSpec("path", "模板图片路径", FieldType.Text, required = true), FieldSpec("threshold", "差异阈值（越小越严格，默认 25）", FieldType.Number, default = "25"), FieldSpec("tap", "找到后点击中心", FieldType.Choice(listOf(ChoiceOption("false", "否"), ChoiceOption("true", "是"))), default = "false"), FieldSpec("variable", "结果变量（true/false，另有 _x/_y）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("找图", "图像", "模板", "image", "find")),
+        ActionInfo(typeId = "heads_up", name = "开关悬浮通知（横幅）", category = "notification", icon = "📣", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("悬浮通知", "横幅", "heads up")),
+        ActionInfo(typeId = "pin_unlock", name = "请求解除锁屏", category = "device", icon = "🔓", fields = listOf(FieldSpec("variable", "结果变量（true/false）", FieldType.Text, default = "unlocked"), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"), FieldSpec("timeout", "超时（秒）", FieldType.Number, default = "30")), searchTerms = listOf("解锁", "PIN", "锁屏", "unlock", "keyguard")),
     )
 
     /** 第五批：悬浮层（需要「显示在其他应用上层」）。 */
@@ -484,6 +491,8 @@ object ActionCatalog {
         ActionInfo(typeId = "clear_log", name = "清空运行日志", category = "control_flow", icon = "🧹", searchTerms = listOf("日志", "清空", "log")),
         ActionInfo(typeId = "break_loop", name = "跳出循环（Break）", category = "control_flow", icon = "🔁", controlFlow = ControlFlow.Break, searchTerms = listOf("循环", "跳出", "break")),
         ActionInfo(typeId = "continue_loop", name = "下一轮循环（Continue）", category = "control_flow", icon = "🔁", controlFlow = ControlFlow.Continue, searchTerms = listOf("循环", "继续", "continue")),
+        ActionInfo(typeId = "label", name = "标签（Label）", category = "control_flow", icon = "🏷", fields = listOf(FieldSpec("name", "标签名", FieldType.Text, required = true)), controlFlow = ControlFlow.Label, searchTerms = listOf("标签", "跳转", "goto", "label")),
+        ActionInfo(typeId = "goto_label", name = "跳转到标签（GoTo）", category = "control_flow", icon = "➡", fields = listOf(FieldSpec("name", "标签名（只能向后跳到同层标签）", FieldType.Text, required = true)), controlFlow = ControlFlow.Goto, searchTerms = listOf("跳转", "标签", "goto", "label")),
     )
 
     private fun dialogActions() = listOf(

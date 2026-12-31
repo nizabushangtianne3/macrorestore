@@ -31,6 +31,9 @@ $done = @{
     DataSMSReceivedTrigger='data_sms_received'; NotificationButtonTrigger='invoked_by'; MacroDroidIconLongPressShortcutTrigger='shortcut_pressed'; InvokedBySceneTrigger='invoked_by'; InvokedByOverlayBarTrigger='invoked_by'
     InvokedByFloatingTextTrigger='invoked_by'; InvokedByFloatingTextLongClickTrigger='invoked_by'; InvokedByOptionDialogTrigger='invoked_by'; InvokedByNotificationTrigger='invoked_by'; InvokedByAnimationOverlayTrigger='invoked_by'
     InvokedByTestMacroTrigger='invoked_by'; InvokedByTestActionsTrigger='invoked_by'; FloatingTextClickedTrigger='invoked_by'
+    # 第七批：秒表、蓝牙信标、邮件（按常见邮件应用通知）、最近任务、抽屉、logcat（需 ADB 授 READ_LOGS）、活动识别（Play 服务）
+    StopwatchTrigger='stopwatch'; BluetoothBeaconTrigger='bluetooth_beacon'; EmailReceivedTrigger='email_received'; RecentAppsTrigger='recent_apps'; DrawerOpenCloseTrigger='drawer_open|drawer_close'
+    InvokedByDrawerTrigger='invoked_by'; LogcatTrigger='logcat_line'; SystemLogTrigger='logcat_line'; ActivityRecognitionTrigger='user_activity'
   }
   action = @{
     ToastAction='toast'; NotificationAction='notification'; VibrateAction='vibrate'; SetVariableAction='set_variable'; IfConditionAction='if'; ElseAction='else'; EndIfAction='end_if'
@@ -78,6 +81,9 @@ $done = @{
     MacroDroidSettingAction='set_app_setting'; MacroDroidNotificationTextAction='set_app_setting'; ShareLocationAction='share_location'; SetLocationUpdateRateAction='set_location_update_rate'; AllowLEDNotificationLightAction='allow_led_light'
     FileSelectionAction='file_selection'; LaunchShortcutAction='launch_shortcut'; AndroidShortcutsAction='launch_shortcut'; JavaScriptAction='javascript'; ShellScriptAction='shell_script'; LocalePluginAction='locale_plugin'; SetModeAction='set_mode'
     HttpServerResponseAction='http_server_response'; WebHook2wayResponseAction='http_server_response'; McpResponseAction='http_server_response'
+    # 第七批
+    GotoAction='goto_label|label'; CheckImageOnScreenAction='check_image_on_screen'; ConfigureWidgetButtonAction='refresh_widget'; RefreshWidgetAction='refresh_widget'; CreateChartAction='chart_add'
+    HeadsUpNotificationsAction='heads_up'; MacroDroidDrawerAction='open_drawer'; PinUnlockAction='pin_unlock'
   }
   constraint = @{
     AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'
@@ -99,6 +105,7 @@ $done = @{
     NotificationPresentConstraint='notification_present'; NotificationVolumeConstraint='state_volume_notification'; PhoneRingingConstraint='phone_ringing'; RoamingOnOffConstraint='state_roaming'; SensorValueConstraint='sensor_value'
     SpeakerPhoneConstraint='state_speakerphone'; StopWatchConstraint='stopwatch'; SystemSettingConstraint='system_setting'; TriggerEnabledConstraint='trigger_enabled'; TriggerThatInvokedConstraint='trigger_that_invoked'
     USBTetheringConstraint='usb_tethering'
+    DrawerStateConstraint='drawer_open'; SpeakingTextConstraint='speaking_text'
   }
 }
 $skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }

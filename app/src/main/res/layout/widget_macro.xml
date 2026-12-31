@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_macro_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/widget_macro_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="点此选择宏"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/widget_macro_last"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="还没运行过"
+        android:textColor="#DDDDDD"
+        android:textSize="12sp" />
+</LinearLayout>

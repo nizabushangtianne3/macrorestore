@@ -72,6 +72,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.zxing.core)
     implementation(libs.mlkit.text.chinese)
+    implementation(libs.play.services.location)
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation(libs.junit)

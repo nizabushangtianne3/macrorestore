@@ -89,6 +89,7 @@ class MacroEngine(
     private val macroLocks = ConcurrentHashMap<String, Mutex>()
     private val waiters = CopyOnWriteArrayList<Pair<(TriggerContextInfo) -> Boolean, CompletableDeferred<TriggerContextInfo>>>()
     private val namedMutexes = ConcurrentHashMap<String, Mutex>()
+    private val lastRun = ConcurrentHashMap<String, Long>()
 
     private class RunCounter {
         var run = 0
@@ -184,6 +185,9 @@ class MacroEngine(
 
     fun isRunning(macroId: String): Boolean = macroId in _running.value
 
+    /** 某宏最近一次开始的时刻（约束「上次运行距今」与小部件显示用）。 */
+    fun lastRunTime(macroId: String): Long? = lastRun[macroId]
+
     /** 「禁用/启用 MacroDroid」。变化时派发 engine_paused_changed 事件。 */
     fun setPaused(value: Boolean) {
         if (paused == value) return
@@ -269,6 +273,7 @@ class MacroEngine(
             }
             try {
                 val started = exec.startedAt
+                lastRun[macro.id] = started
                 val triggerName = trigger?.let { catalogs.trigger(it.typeId)?.name }
                 val header = buildString {
                     append("开始执行")
@@ -438,6 +443,19 @@ class MacroEngine(
                     index = end + 1
                 }
                 ControlFlow.RepeatEnd -> index++
+                ControlFlow.Label -> index++
+                ControlFlow.Goto -> {
+                    val target = findLabel(actions, index, action.string("name").trim())
+                    if (target == null) {
+                        counter.fail("跳转标签不存在：${action.string("name")}")
+                        log(LogLevel.Warn, exec.macro, "⚠ 跳转标签不存在：${action.string("name")}")
+                        index++
+                    } else {
+                        counter.run++
+                        log(LogLevel.Debug, exec.macro, "跳转到标签「${action.string("name")}」")
+                        index = target + 1
+                    }
+                }
                 ControlFlow.Break, ControlFlow.Continue -> {
                     counter.run++
                     if (depth == 0) {
@@ -534,6 +552,20 @@ class MacroEngine(
             }
         }
         return actions.size
+    }
+
+    /** 同层里名为 [name] 的 Label（只能向后跳，不能跳进/跳出循环或分支体）。找不到返回 null。 */
+    private fun findLabel(actions: List<Action>, from: Int, name: String): Int? {
+        var depth = 0
+        for (index in from + 1 until actions.size) {
+            when (catalogs.action(actions[index].typeId)?.controlFlow) {
+                ControlFlow.RepeatStart, ControlFlow.If -> depth++
+                ControlFlow.RepeatEnd, ControlFlow.EndIf -> if (depth == 0) return null else depth--
+                ControlFlow.Label -> if (depth == 0 && actions[index].string("name").trim() == name) return index
+                else -> Unit
+            }
+        }
+        return null
     }
 
     private fun findRepeatEnd(actions: List<Action>, startIndex: Int): Int {

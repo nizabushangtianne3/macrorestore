@@ -365,8 +365,22 @@ class AndroidActionExecutor(private val context: Context, state: AndroidSystemSt
             if (status == TextToSpeech.SUCCESS) ready.complete(Unit) else ready.completeExceptionally(IllegalStateException("语音引擎初始化失败"))
         }.also { tts = it }
         withTimeoutOrNull(4_000) { ready.await() } ?: return ActionOutcome.failure("语音引擎初始化超时")
-        engine.speak(text, TextToSpeech.QUEUE_ADD, null, UUID.randomUUID().toString())
-        return ActionOutcome.OK
+        engine.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                dev.niza.macrorestore.common.SpeechState.speaking = true
+            }
+
+            override fun onDone(utteranceId: String?) {
+                dev.niza.macrorestore.common.SpeechState.speaking = false
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                dev.niza.macrorestore.common.SpeechState.speaking = false
+            }
+        })
+        val result = engine.speak(text, TextToSpeech.QUEUE_ADD, null, UUID.randomUUID().toString())
+        return if (result == TextToSpeech.SUCCESS) ActionOutcome.OK else ActionOutcome.failure("语音播放失败（错误码 $result）")
     }
 
     private fun mediaVolume(percent: Int): ActionOutcome {

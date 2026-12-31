@@ -65,6 +65,7 @@ class CatalogTest {
                 "stop_macro" to ControlFlow.Stop, "set_variable" to ControlFlow.SetVariable,
                 "break_loop" to ControlFlow.Break, "continue_loop" to ControlFlow.Continue,
                 "else_if" to ControlFlow.ElseIf,
+                "label" to ControlFlow.Label, "goto_label" to ControlFlow.Goto,
             ),
             roles,
         )

@@ -4,18 +4,18 @@
   "summary": {
     "trigger": {
       "total": 147,
-      "done": 122,
-      "pending": 25
+      "done": 131,
+      "pending": 16
     },
     "action": {
       "total": 236,
-      "done": 220,
-      "pending": 16
+      "done": 228,
+      "pending": 8
     },
     "constraint": {
       "total": 89,
-      "done": 81,
-      "pending": 8
+      "done": 83,
+      "pending": 6
     }
   },
   "entries": [
@@ -28,8 +28,8 @@
     {
       "kind": "trigger",
       "class": "ActivityRecognitionTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "user_activity"
     },
     {
       "kind": "trigger",
@@ -106,8 +106,8 @@
     {
       "kind": "trigger",
       "class": "BluetoothBeaconTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "bluetooth_beacon"
     },
     {
       "kind": "trigger",
@@ -238,14 +238,14 @@
     {
       "kind": "trigger",
       "class": "DrawerOpenCloseTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "drawer_open|drawer_close"
     },
     {
       "kind": "trigger",
       "class": "EmailReceivedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "email_received"
     },
     {
       "kind": "trigger",
@@ -382,8 +382,8 @@
     {
       "kind": "trigger",
       "class": "InvokedByDrawerTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
@@ -490,8 +490,8 @@
     {
       "kind": "trigger",
       "class": "LogcatTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "logcat_line"
     },
     {
       "kind": "trigger",
@@ -658,8 +658,8 @@
     {
       "kind": "trigger",
       "class": "RecentAppsTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "recent_apps"
     },
     {
       "kind": "trigger",
@@ -766,8 +766,8 @@
     {
       "kind": "trigger",
       "class": "StopwatchTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "stopwatch"
     },
     {
       "kind": "trigger",
@@ -784,8 +784,8 @@
     {
       "kind": "trigger",
       "class": "SystemLogTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "logcat_line"
     },
     {
       "kind": "trigger",
@@ -1054,8 +1054,8 @@
     {
       "kind": "action",
       "class": "CheckImageOnScreenAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "check_image_on_screen"
     },
     {
       "kind": "action",
@@ -1144,8 +1144,8 @@
     {
       "kind": "action",
       "class": "ConfigureWidgetButtonAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "refresh_widget"
     },
     {
       "kind": "action",
@@ -1180,8 +1180,8 @@
     {
       "kind": "action",
       "class": "CreateChartAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "chart_add"
     },
     {
       "kind": "action",
@@ -1474,14 +1474,14 @@
     {
       "kind": "action",
       "class": "GotoAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "goto_label|label"
     },
     {
       "kind": "action",
       "class": "HeadsUpNotificationsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "heads_up"
     },
     {
       "kind": "action",
@@ -1636,8 +1636,8 @@
     {
       "kind": "action",
       "class": "MacroDroidDrawerAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "open_drawer"
     },
     {
       "kind": "action",
@@ -1774,8 +1774,8 @@
     {
       "kind": "action",
       "class": "PinUnlockAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "pin_unlock"
     },
     {
       "kind": "action",
@@ -1846,8 +1846,8 @@
     {
       "kind": "action",
       "class": "RefreshWidgetAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "refresh_widget"
     },
     {
       "kind": "action",
@@ -2494,8 +2494,8 @@
     {
       "kind": "constraint",
       "class": "DrawerStateConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "drawer_open"
     },
     {
       "kind": "constraint",
@@ -2752,8 +2752,8 @@
     {
       "kind": "constraint",
       "class": "SpeakingTextConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "speaking_text"
     },
     {
       "kind": "constraint",
