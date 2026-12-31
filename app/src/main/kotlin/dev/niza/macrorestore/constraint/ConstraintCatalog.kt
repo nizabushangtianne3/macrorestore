@@ -211,12 +211,12 @@ object ConstraintCatalog {
             one("drawer_open", "抽屉已打开", "app", "📋", evaluate = { _, _ -> dev.niza.macrorestore.common.SpeechState.drawerOpen }, terms = listOf("抽屉", "drawer")),
             one("speaking_text", "正在语音播报", "media", "🗣", evaluate = { _, exec -> exec.state.speakingText() }, terms = listOf("播报", "TTS", "语音")),
             one(
-                "logic", "逻辑组合（AND/OR/NOT）", "variables", "🧠",
+                "logic", "逻辑组合（AND/OR/XOR/NOT）", "variables", "🧠",
                 listOf(
                     FieldSpec("a", "条件 A（表达式，可空=视为真）", FieldType.Text, help = "例：{battery_level} < 20"),
                     FieldSpec("b", "条件 B（表达式）", FieldType.Text),
                     FieldSpec("c", "条件 C（表达式）", FieldType.Text),
-                    FieldSpec("logic", "组合式（用 a、b、c 与 && || ! 和括号）", FieldType.Text, default = "a && b", required = true, help = "例：a && (b || !c)"),
+                    FieldSpec("logic", "组合式（用 a、b、c 与 && || ^^ ! 和括号）", FieldType.Text, default = "a && b", required = true, help = "例：a && (b || !c)；异或写成 a ^^ b"),
                 ),
                 { c, exec ->
                     var expression = c.string("logic")
@@ -227,7 +227,7 @@ object ConstraintCatalog {
                     }
                     exec.evaluate(expression)
                 },
-                listOf("逻辑", "组合", "AND", "OR", "NOT", "logic"),
+                listOf("逻辑", "组合", "AND", "OR", "XOR", "异或", "NOT", "logic"),
             ),
             // 第八批
             one("quick_tile_added", "本应用磁贴已添加到快捷设置", "app", "🔲", evaluate = { _, _ -> dev.niza.macrorestore.triggers.QuickTileService.added }, terms = listOf("磁贴", "快捷设置", "tile")),

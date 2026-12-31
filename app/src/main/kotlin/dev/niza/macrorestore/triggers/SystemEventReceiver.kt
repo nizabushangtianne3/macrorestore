@@ -16,16 +16,25 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
     private var registeredAt = 0L
     private var lastBatteryPercent = -1
     private var lastCharging: Boolean? = null
+    private val powerPresses = PowerPressCounter(POWER_PRESS_WINDOW_MS)
 
     fun register(context: Context) {
         registeredAt = SystemClock.uptimeMillis()
+        // 两个过滤器分开注册：声明了 data scheme 的过滤器不匹配没有 data 的 Intent，混在一起会让亮屏/电量/解锁全部收不到（模拟器实测）。
         context.registerReceiver(this, filter())
+        context.registerReceiver(this, packageFilter())
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_SCREEN_ON -> dispatch(TriggerContextInfo("screen_on"))
-            Intent.ACTION_SCREEN_OFF -> dispatch(TriggerContextInfo("screen_off"))
+            Intent.ACTION_SCREEN_ON -> {
+                dispatch(TriggerContextInfo("screen_on"))
+                countPowerPress()
+            }
+            Intent.ACTION_SCREEN_OFF -> {
+                dispatch(TriggerContextInfo("screen_off"))
+                countPowerPress()
+            }
             Intent.ACTION_POWER_CONNECTED -> dispatch(TriggerContextInfo("power_connected"))
             Intent.ACTION_POWER_DISCONNECTED -> dispatch(TriggerContextInfo("power_disconnected"))
             Intent.ACTION_HEADSET_PLUG -> {
@@ -73,6 +82,12 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
         }
     }
 
+    /** 连按电源键（MacroDroid 的 PowerButtonToggle）：每按一次屏幕切换一次，亮屏和灭屏都算一次按压，3.5 秒内（MacroDroid 的默认窗口）的切换次数就是按压次数。 */
+    private fun countPowerPress() {
+        val presses = powerPresses.onPress(SystemClock.uptimeMillis())
+        if (presses >= 2) dispatch(TriggerContextInfo("power_button_presses", variables = mapOf("presses" to presses.toString())))
+    }
+
     private fun packageEvent(type: String, intent: Intent, enabled: Boolean = true) {
         val packageName = intent.data?.schemeSpecificPart ?: return
         if (packageName == "android") return
@@ -81,6 +96,7 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
 
     companion object {
         private const val STICKY_GRACE_MS = 800L
+        private const val POWER_PRESS_WINDOW_MS = 3500L
 
         fun filter() = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
@@ -92,13 +108,17 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_USER_PRESENT)
+            addAction("android.nfc.action.ADAPTER_STATE_CHANGE")
+            addAction("android.net.conn.TETHER_STATE_CHANGED")
+            addAction("android.telephony.action.CARRIER_CONFIG_CHANGED")
+        }
+
+        /** 包安装/卸载/启停的广播自带 package: 数据，必须单独一个带 scheme 的过滤器。 */
+        fun packageFilter() = IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)
             addAction(Intent.ACTION_PACKAGE_CHANGED)
             addDataScheme("package")
-            addAction("android.nfc.action.ADAPTER_STATE_CHANGE")
-            addAction("android.net.conn.TETHER_STATE_CHANGED")
-            addAction("android.telephony.action.CARRIER_CONFIG_CHANGED")
         }
     }
 }

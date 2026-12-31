@@ -3,8 +3,12 @@ package dev.niza.macrorestore.service
 import android.content.Context
 import dev.niza.macrorestore.AppGraph
 import dev.niza.macrorestore.triggers.TriggerContextInfo
-import java.io.BufferedReader
-import java.io.InputStreamReader
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import java.io.BufferedInputStream
+import java.io.ByteArrayOutputStream
 import java.io.OutputStreamWriter
 import java.net.ServerSocket
 import java.net.Socket
@@ -77,37 +81,48 @@ class WebhookServer(private val context: Context) {
     private fun handle(client: Socket) {
         try {
             client.soTimeout = 15_000
-            val reader = BufferedReader(InputStreamReader(client.getInputStream(), Charsets.UTF_8))
-            val requestLine = reader.readLine() ?: return
+            // 按字节读请求：Content-Length 是字节数，用字符流按长度读会在中文等多字节正文上读不够、卡到超时（模拟器实测）。
+            val input = BufferedInputStream(client.getInputStream())
+            val header = ByteArrayOutputStream()
+            var tail = 0L
+            while (true) {
+                val byte = input.read()
+                if (byte < 0) return
+                header.write(byte)
+                tail = ((tail shl 8) or byte.toLong()) and 0xFFFFFFFFL
+                if (tail == 0x0D0A0D0AL) break
+            }
+            val lines = header.toString("UTF-8").split("\r\n")
+            val requestLine = lines.firstOrNull() ?: return
             val parts = requestLine.split(' ')
             if (parts.size < 2) return
             val method = parts[0]
             val target = parts[1]
             val headers = HashMap<String, String>()
-            while (true) {
-                val line = reader.readLine() ?: break
-                if (line.isBlank()) break
+            for (index in 1 until lines.size) {
+                val line = lines[index]
+                if (line.isBlank()) continue
                 val separator = line.indexOf(':')
                 if (separator > 0) headers[line.substring(0, separator).trim().lowercase()] = line.substring(separator + 1).trim()
             }
             val length = headers["content-length"]?.toIntOrNull() ?: 0
-            val body = if (length > 0) {
-                val buffer = CharArray(length)
-                var read = 0
-                while (read < length) {
-                    val count = reader.read(buffer, read, length - read)
-                    if (count <= 0) break
-                    read += count
-                }
-                String(buffer, 0, read)
-            } else {
-                ""
+            val bodyBytes = ByteArray(length.coerceAtLeast(0))
+            var read = 0
+            while (read < bodyBytes.size) {
+                val count = input.read(bodyBytes, read, bodyBytes.size - read)
+                if (count <= 0) break
+                read += count
             }
+            val body = String(bodyBytes, 0, read, Charsets.UTF_8)
             val id = nextId.incrementAndGet()
             val slot = Pending()
             pending[id] = slot
             val path = target.substringBefore('?')
             val query = target.substringAfter('?', "")
+            if (path == "/mcp") {
+                handleMcp(method, body, client)
+                return
+            }
             AppGraph.graph(context).dispatch(
                 TriggerContextInfo(
                     "webhook_received",
@@ -131,19 +146,77 @@ class WebhookServer(private val context: Context) {
             client.getOutputStream().write(payload)
             client.getOutputStream().flush()
         } catch (e: Exception) {
-            // 客户端断开或畸形请求：忽略
+            // 客户端断开或畸形请求：忽略，但记一条日志（排查 MCP/Webhook 应答问题用）
+            android.util.Log.w("MacroRestore", "HTTP server: ${e::class.java.simpleName}: ${e.message}")
         } finally {
             runCatching { client.close() }
         }
     }
 
+    /** MCP 端点：POST 一条（或一批）JSON-RPC；DELETE 结束会话；其他方法 405。 */
+    private fun handleMcp(method: String, body: String, client: Socket) {
+        val graph = AppGraph.graph(context)
+        val tools = McpEndpoint.toolsOf(graph.engine.macros.value)
+        val reply: Pair<Int, String> = when (method) {
+            "POST" -> {
+                val element = runCatching { Json.parseToJsonElement(body) }.getOrNull()
+                runBlocking {
+                    when (element) {
+                        is JsonObject -> McpEndpoint.handle(element, tools) { name, arguments -> callTool(graph, name, arguments) }
+                            ?.let { 200 to McpEndpoint.encode(it) } ?: (202 to "")
+                        is JsonArray -> {
+                            val responses = element.mapNotNull { item -> (item as? JsonObject)?.let { request -> McpEndpoint.handle(request, tools) { name, arguments -> callTool(graph, name, arguments) } } }
+                            200 to JsonArray(responses).toString()
+                        }
+                        else -> 400 to McpEndpoint.encode(McpEndpoint.error(null, -32700, "Parse error"))
+                    }
+                }
+            }
+            "DELETE" -> 200 to "{}"
+            else -> 405 to ""
+        }
+        val payload = reply.second.toByteArray(Charsets.UTF_8)
+        val writer = OutputStreamWriter(client.getOutputStream(), Charsets.UTF_8)
+        writer.write("HTTP/1.1 ${reply.first} ${reason(reply.first)}\r\nContent-Type: application/json\r\nContent-Length: ${payload.size}\r\nConnection: close\r\n\r\n")
+        writer.flush()
+        client.getOutputStream().write(payload)
+        client.getOutputStream().flush()
+    }
+
+    /** 运行工具对应的宏并等「HTTP 应答」动作（最多 30 秒）；触发器配置了不等待时直接回 response_text。 */
+    private fun callTool(graph: AppGraph, name: String, arguments: JsonObject): String? {
+        val trigger = graph.engine.macros.value.filter { it.enabled }.flatMap { it.triggers }
+            .firstOrNull { it.enabled && it.typeId == "mcp_tool" && it.config["tool_name"]?.trim() == name }
+        val id = nextId.incrementAndGet()
+        val slot = Pending()
+        pending[id] = slot
+        graph.dispatch(
+            TriggerContextInfo(
+                "mcp_request",
+                variables = mapOf("mcp_tool" to name, "mcp_arguments" to arguments.toString(), "mcp_request_id" to id.toString(), "webhook_id" to id.toString()),
+            ),
+        )
+        if (trigger?.config?.get("wait_response") == "false") {
+            pending.remove(id)
+            return trigger.config["response_text"].orEmpty()
+        }
+        synchronized(slot.lock) {
+            val deadline = System.currentTimeMillis() + 30_000
+            while (!slot.done && System.currentTimeMillis() < deadline) slot.lock.wait(500)
+        }
+        pending.remove(id)
+        return if (slot.done) slot.body else null
+    }
+
     private fun reason(status: Int) = when (status) {
         200 -> "OK"
         201 -> "Created"
+        202 -> "Accepted"
         204 -> "No Content"
         400 -> "Bad Request"
         401 -> "Unauthorized"
         404 -> "Not Found"
+        405 -> "Method Not Allowed"
         500 -> "Internal Server Error"
         else -> "OK"
     }

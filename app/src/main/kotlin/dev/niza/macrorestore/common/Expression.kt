@@ -28,13 +28,13 @@ sealed class Value {
 }
 
 /**
- * 小型布尔表达式：`&&`、`||`、`!`、括号、六个比较运算；操作数是数字、true/false、"带引号的字符串"、{变量} 或不带空格的词。
+ * 小型布尔表达式：`&&`、`||`、`^^`（异或）、`!`、括号、六个比较运算；操作数是数字、true/false、"带引号的字符串"、{变量} 或不带空格的词。
  * 例：`{battery_level} <= 20 && {wifi_connected} == true`
  * 解析失败按 false 处理（编辑器用 [check] 提前提示），不让一条坏表达式把宏搞崩。
  */
 object Expression {
     private val comparisonOperators = setOf("==", "!=", "<=", ">=", "<", ">")
-    private val operators = listOf("&&", "||", "==", "!=", ">=", "<=", ">", "<", "!", "(", ")")
+    private val operators = listOf("&&", "||", "^^", "==", "!=", ">=", "<=", ">", "<", "!", "(", ")")
     private val wordChars = "_-.:/@+"
 
     fun evaluate(text: String, resolver: (String) -> String?): Boolean =
@@ -94,10 +94,19 @@ object Expression {
         }
 
         private fun or(): Node {
-            var left = and()
+            var left = xor()
             while (peek() == "||") {
                 take()
-                left = Binary("||", left, and())
+                left = Binary("||", left, xor())
+            }
+            return left
+        }
+
+        private fun xor(): Node {
+            var left = and()
+            while (peek() == "^^") {
+                take()
+                left = Binary("^^", left, and())
             }
             return left
         }
@@ -166,6 +175,7 @@ object Expression {
             val first = left.eval(resolver).truthy()
             return when (operator) {
                 "&&" -> Value.Bool(first && right.eval(resolver).truthy())
+                "^^" -> Value.Bool(first != right.eval(resolver).truthy())
                 else -> Value.Bool(first || right.eval(resolver).truthy())
             }
         }

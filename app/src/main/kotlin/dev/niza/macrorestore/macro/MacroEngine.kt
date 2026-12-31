@@ -600,5 +600,18 @@ class MacroEngine(
         if (level < minLogLevel) return
         val entry = LogEntry(++logCounter, state.now(), macro.id, macro.name, level, message)
         _log.update { (listOf(entry) + it).take(logCapacity) }
+        // 「系统日志出现条目」触发器（MacroDroid 的 SystemLogTrigger 盯的是它自己的运行日志，不是 logcat）。
+        // 由这个触发器触发的宏再写日志时不再派发，避免自己触发自己转圈。
+        if (!inSystemLogDispatch.getAndSet(true)) {
+            scope.launch {
+                try {
+                    onEvent(TriggerContextInfo("system_log", variables = mapOf("log_text" to message, "log_macro" to macro.name)))
+                } finally {
+                    inSystemLogDispatch.set(false)
+                }
+            }
+        }
     }
+
+    private val inSystemLogDispatch = java.util.concurrent.atomic.AtomicBoolean(false)
 }

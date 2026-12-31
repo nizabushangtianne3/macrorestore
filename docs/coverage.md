@@ -4,8 +4,8 @@
 
 | 类别 | MacroDroid 类型类 | 已还原 | 普通 App 做不到 | 待还原 |
 | --- | --- | --- | --- | --- |
-| 触发器 | 147 | 147 | 0 | 0 |
-| 动作 | 236 | 236 | 0 | 0 |
+| 触发器 | 146 | 146 | 0 | 0 |
+| 动作 | 233 | 233 | 0 | 0 |
 | 约束 | 89 | 89 | 0 | 0 |
 
 ## 触发器
@@ -27,7 +27,7 @@
 - `BatterySaverTrigger` → `state_battery_saver`
 - `BatteryTemperatureTrigger` → `state_battery_temperature`
 - `BluetoothBeaconTrigger` → `bluetooth_beacon`
-- `BluetoothTrigger` → `bluetooth_on|bluetooth_off`
+- `BluetoothTrigger` → `bluetooth_on|bluetooth_off|bluetooth_device_connected`
 - `BootTrigger` → `boot_completed`
 - `CalendarTrigger` → `calendar_event`
 - `CallActiveTrigger` → `call_active`
@@ -44,7 +44,7 @@
 - `DataSMSReceivedTrigger` → `data_sms_received`
 - `DataUsedTrigger` → `state_data_used`
 - `DayDreamTrigger` → `state_daydream`
-- `DayTrigger` → `day_of_month`
+- `DayTrigger` → `day_of_month|day_of_week`
 - `DeviceUnlockedTrigger` → `device_unlocked`
 - `DialNumberTrigger` → `dial_number`
 - `DockTrigger` → `state_dock`
@@ -96,7 +96,7 @@
 - `MacroDroidInitialisedTrigger` → `app_started`
 - `MacroEnabledTrigger` → `macro_enabled`
 - `MacroFinishedTrigger` → `macro_finished`
-- `McpTrigger` → `webhook_received`
+- `McpTrigger` → `mcp_tool`
 - `MediaButtonPressedTrigger` → `key_pressed`
 - `MediaButtonV2Trigger` → `key_pressed`
 - `MediaTrackChangedTrigger` → `media_track_changed`
@@ -106,7 +106,7 @@
 - `NetworkRoamingChangedTrigger` → `state_roaming`
 - `NetworkTransportChangeTrigger` → `state_network_transport`
 - `NFCStateTrigger` → `state_nfc`
-- `NFCTrigger` → `nfc_on|nfc_off`
+- `NFCTrigger` → `nfc_tag`
 - `NotificationButtonTrigger` → `invoked_by`
 - `NotificationTrigger` → `notification_posted`
 - `OrientationTrigger` → `state_orientation`
@@ -114,7 +114,7 @@
 - `PebbleTrigger` → `pebble_message`
 - `PhotoTakenTrigger` → `photo_taken`
 - `PowerButtonLongPressTrigger` → `power_menu`
-- `PowerButtonToggleTrigger` → `screen_on|screen_off`
+- `PowerButtonToggleTrigger` → `power_button_presses`
 - `PriorityModeTrigger` → `state_priority_mode`
 - `ProximityTrigger` → `state_proximity`
 - `QuickSettingsTileTrigger` → `quick_tile`
@@ -124,12 +124,11 @@
 - `ScreenOnOffTrigger` → `screen_on|screen_off`
 - `ScreenshotContentTrigger` → `screenshot_taken`
 - `SensorTrigger` → `sensor_threshold`
-- `SeparatorTrigger` → `manual`
 - `ShakeDeviceTrigger` → `sensor_shake`
 - `ShareFileTrigger` → `share_received`
 - `ShareTextTrigger` → `share_received`
 - `ShizukuStoppedTrigger` → `shizuku_started|shizuku_stopped`
-- `ShortcutTrigger` → `manual`
+- `ShortcutTrigger` → `shortcut_pressed`
 - `SignalOnOffTrigger` → `state_signal`
 - `SilentModeTrigger` → `state_ringer_mode`
 - `SimChangeTrigger` → `sim_changed`
@@ -139,10 +138,10 @@
 - `StopwatchTrigger` → `stopwatch`
 - `SunriseSunsetTrigger` → `sunrise_sunset`
 - `SwipeTrigger` → `swipe`
-- `SystemLogTrigger` → `logcat_line`
+- `SystemLogTrigger` → `system_log`
 - `SystemSettingTrigger` → `system_setting_changed`
 - `SystemTimeTrigger` → `system_time_changed`
-- `TimerTrigger` → `timer`
+- `TimerTrigger` → `day_time`
 - `ToastTrigger` → `toast_posted`
 - `UIClickTrigger` → `ui_click`
 - `UsbDeviceConnectionTrigger` → `state_usb_device`
@@ -172,9 +171,7 @@
 **已还原**：
 
 - `AccessibilityServiceAction` → `accessibility_service_toggle`
-- `ActionBlockAction` → `repeat_start`
-- `ActionGroupAction` → `repeat_start`
-- `ActionGroupEndAction` → `repeat_end`
+- `ActionBlockAction` → `run_macro`
 - `AddCalendarEntryAction` → `add_calendar_event`
 - `AiLlmQueryAction` → `ai_text`
 - `AllowLEDNotificationLightAction` → `allow_led_light`
@@ -243,7 +240,7 @@
 - `EndIfAction` → `end_if`
 - `EndLoopAction` → `repeat_end`
 - `EndParentAction` → `end_if`
-- `ExitActionBlockAction` → `break_loop`
+- `ExitActionBlockAction` → `stop_macro`
 - `ExpandCollapseStatusBarAction` → `expand_status_bar|collapse_status_bar`
 - `ExportLogAction` → `export_log`
 - `ExportMacrosAction` → `export_macros`
@@ -342,7 +339,6 @@
 - `SendIntentAction` → `send_intent`
 - `SendSMSAction` → `send_sms`
 - `SensorReadAction` → `sensor_read`
-- `SeparatorAction` → `wait`
 - `SetAirplaneModeAction` → `set_airplane_mode`
 - `SetAlarmClockAction` → `set_alarm_clock`
 - `SetAutoRotateAction` → `set_auto_rotate`

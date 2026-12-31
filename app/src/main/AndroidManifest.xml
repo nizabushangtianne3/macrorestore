@@ -10,6 +10,7 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
     <uses-feature android:name="android.hardware.wifi" android:required="false" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.nfc" android:required="false" />
 
     <!-- 引擎常驻（前台服务）与开机自启 -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
@@ -136,6 +137,54 @@
             android:exported="false"
             android:taskAffinity=""
             android:theme="@style/Theme.MacroRestore.Translucent" />
+
+        <!-- 「写入 NFC 标签」动作的宿主：打开读卡模式等标签贴上来 -->
+        <activity
+            android:name=".ui.NfcWriteActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MacroRestore.Translucent" />
+
+        <!-- 启动器「创建快捷方式」选择器（MacroDroid「快捷方式」触发器的机制）与被点击后的运行入口 -->
+        <activity
+            android:name=".ui.ShortcutPickerActivity"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:theme="@style/Theme.MacroRestore">
+            <intent-filter>
+                <action android:name="android.intent.action.CREATE_SHORTCUT" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.ShortcutRunActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MacroRestore.Translucent" />
+
+        <!-- NFC 标签：标签里的 URI 记录 macrorestore://tag/<名字> 触发「NFC 标签」触发器 -->
+        <activity
+            android:name=".triggers.NfcTagActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MacroRestore.Translucent">
+            <intent-filter>
+                <action android:name="android.nfc.action.NDEF_DISCOVERED" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="macrorestore" android:host="tag" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="macrorestore" android:host="tag" />
+            </intent-filter>
+        </activity>
 
         <activity
             android:name=".ui.BiometricHostActivity"

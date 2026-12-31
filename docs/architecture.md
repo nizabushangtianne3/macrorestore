@@ -21,7 +21,7 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | 包 | 放什么 |
 | --- | --- |
 | `common/` | `SelectableItem`（`ItemConfig` → `IdentifiedItem` → `SelectableItem`）、`FieldSpec`/`FieldType`/`ItemSummaries`、`Catalogs`、三个端口（`SystemState`/`VariableStore`/`ActionExecutor`）、`MagicText`、`Expression`、`ScheduleCalc`、`AndroidSystemState`、`Admin`（设备管理器：是否启用/申请激活/禁用相机）、`ShizukuBridge`（Shizuku 绑定/断开 → `shizuku_state` 事件，可用性给约束） |
-| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AdminReceiver`（设备管理器：解锁失败 → `failed_login`）、`AlarmScheduler`、`NotificationMonitor`（曲目读取、清除通知快照、系统截图通知 → 截屏 OCR → `screenshot_taken`）、`AccessibilityMonitor`（键盘/Toast/点击/内容变化/按键/滚动、电源菜单与助手窗口推断、指纹手势 `FingerprintGestureController`、`captureScreen`）、`ExtraMonitors`（摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气/工作资料）、`IntentReceivers`（Intent/Locale 插件/数据短信/收到分享/`ACTION_VIEW`）、`WearListenerService`（Wear 消息/数据项）与 `PebbleMessageReceiver`、`QuickTileService`、`WeatherCache` |
+| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AdminReceiver`（设备管理器：解锁失败 → `failed_login`）、`AlarmScheduler`、`NotificationMonitor`（曲目读取、清除通知快照、系统截图通知 → 截屏 OCR → `screenshot_taken`）、`AccessibilityMonitor`（键盘/Toast/点击/内容变化/按键/滚动、电源菜单与助手窗口推断、指纹手势 `FingerprintGestureController`、`captureScreen`）、`SystemEventReceiver`（亮灭屏/电源/耳机/蓝牙开关/飞行模式/电量/解锁/NFC/网络共享 + 连按电源键计数；无 data 的广播与带 scheme 的包事件分成两个 IntentFilter）、`ExtraMonitors`（摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气/工作资料）、`IntentReceivers`（Intent/Locale 插件/数据短信/收到分享/`ACTION_VIEW`）、`NfcTagActivity`（清单 NDEF_DISCOVERED：`macrorestore://tag/<名字>` → `nfc_tag`）、`BluetoothDeviceReceiver`（ACL 连接/断开 → `bluetooth_device`）、`SystemLogMatcher`、`PowerPressCounter`、`WearListenerService`（Wear 消息/数据项）与 `PebbleMessageReceiver`、`QuickTileService`、`WeatherCache` |
 | `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor`（老分支 + 处理器链）、`ActionContext`/`ActionHandler`/`EngineConnector`/`EngineBridge`，处理器：`MacroControlActions`（含互斥锁/等待触发器/秒表/分类触发器启停/宏导入导出）、`DialogActions`、`FileActions`、`NetworkActions`、`MediaActions`、`SystemActions`（含三星 Routines 启停，逻辑在 `SamsungRoutines`：内容提供者 `externalprovider`/`routinetestprovider`）、`DeviceActions`（含 `Shell`、恢复通知、禁用相机）、`UiActions`、`DataActions`（含 `JsonPaths`、`Crypto`、`LocationFix`）、`OverlayActions`（含相机圈 `camera_circle`）、`VisionActions`（截图/录像/像素/二维码）与 `Ocr`（ML Kit，供截图内容触发器复用）、`SpeechActions`、`AiActions`（OpenAI 兼容接口：文本与 `/audio/transcriptions` 转录）、`WearableActions`（Wear 消息/数据项、Pebble AppMessage）、`MiscActions`（含 `java_script`）、`BeanShellScript`（bsh 2.0 解释器入口 + 脚本里的 `macro` 对象 `ScriptApi`） |
 | `constraint/` | `Constraint`、`ConstraintInfo`、`ConstraintCatalog` |
 | `macro/` | `Macro`、`MacroEngine`、`ExecutionContext`、`LogEntry`、`MacroRunResult`、`LogLevel` |
@@ -31,7 +31,8 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | `overlay/` | `OverlayManager`（按 tag 挂到 WindowManager）、`CameraCircleView`（挖孔摄像头环形/进度环叠层，tag `camera_circle`） |
 | `notification/` | 通知渠道、`Notifier`（宏通知） |
 | `action/BeanShellScript` | `Interpreter().set("macro", ScriptApi).set("appContext", ctx).eval(script)`：纯 JVM 字节码解释器，d8 后在 ART 上运行（模拟器实测）。`ScriptApi` 暴露 `setVariable/setGlobalVariable/getVariable/magic/evaluate/log`；脚本最后一行表达式写进结果变量；`EvalError`/`TargetError` 的信息进日志 |
-| `ui/` | Compose 界面；`DialogBus`/`DialogHostActivity`（宏对话框宿主）、`MediatorBus`/`MediatorActivity`（替宏启动相机等并等结果） |
+| `ui/` | Compose 界面；`DialogBus`/`DialogHostActivity`（宏对话框宿主）、`MediatorBus`/`MediatorActivity`（替宏启动相机等并等结果）、`NfcWriteBus`/`NfcWriteActivity`（读卡模式下往标签写 URI 记录）、`ShortcutPickerActivity`（`ACTION_CREATE_SHORTCUT` 选宏建桌面快捷方式）/`ShortcutRunActivity`（快捷方式被点击 → `shortcut_pressed` 或直接运行） |
+| `service/McpEndpoint` | 本机 MCP（Streamable HTTP，`POST /mcp`）：JSON-RPC `initialize`/`ping`/`tools/list`/`tools/call`，工具 = 带 `mcp_tool` 触发器的宏；`tools/call` 派发 `mcp_request` 并等「HTTP 应答」动作（触发器可不等待直接回 `response_text`）。MacroDroid 的 MCP 走自家 Firebase 云桥接，第三方用不了，这里是本机直连 |
 
 ## 2. 事件流
 
@@ -101,7 +102,7 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | 位置 | 职责 |
 | --- | --- |
 | `AppGraph` | 手工装配：引擎、文件存储、全局变量、调度器、执行器都是进程级单例；`save()` 写文件并 `engine.submit`；监听 `engine.macros` 变化后 `AlarmScheduler.reconcile` |
-| `service/MacroService` | 前台服务（`specialUse`）：常驻通知 + 动态注册 `SystemEventReceiver`、`CallMonitor`、WiFi `NetworkCallback`、Pebble `RECEIVE_<uuid>` 接收器，并启动 `ShizukuBridge`。只在界面启动和开机时拉起 |
+| `service/MacroService` | 前台服务（`specialUse`）：常驻通知 + 动态注册 `SystemEventReceiver`、`CallMonitor`、WiFi `NetworkCallback`、Pebble `RECEIVE_<uuid>` 接收器、蓝牙 ACL 接收器，并启动 `ShizukuBridge`。Pebble 这类非系统广播在 Android 14+ 必须用 `RECEIVER_EXPORTED` 注册，否则抛 SecurityException只在界面启动和开机时拉起 |
 | `triggers/ManifestReceivers` | `BootReceiver`（开机/升级后拉服务）、`SmsReceiver`、`OutgoingCallReceiver`、`AlarmReceiver`：清单登记，进程被杀后也能把宏跑起来 |
 | `triggers/AdminReceiver` | `DeviceAdminReceiver`，清单里带 `BIND_DEVICE_ADMIN` 与 `@xml/device_admin`：解锁失败派发 `failed_login`；用户需在系统设置里主动启用，`Admin.requestActivate` 会拉起系统页 |
 | `triggers/WearListenerService` | `WearableListenerService`：手表侧配套应用发来的消息 → `wear_message`，数据项变化 → `wear_data`（键值展开进上下文变量） |
@@ -114,7 +115,7 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 
 ## 8. 怎么加一种触发器 / 动作 / 约束
 
-1. **触发器**：在 `TriggerCatalog` 加一项（`typeId`、分类、字段、`eventTypes`、`matcher`，状态型打开 `edgeTriggered`）→ 在 `triggers/` 加一个监听器，把系统事件派发成同名 `eventType`。`CatalogTest` 会检查 id 唯一、分类存在、默认值能过校验。
+1. **触发器**：在 `TriggerCatalog` 加一项（`typeId`、分类、字段、`eventTypes`、`matcher`，状态型打开 `edgeTriggered`）→ 在 `triggers/` 加一个监听器，把系统事件派发成同名 `eventType`。动态注册广播时注意：声明了 data scheme 的 IntentFilter 不匹配没有 data 的 Intent，`ACTION_PACKAGE_*`（带 `package:` 数据）必须和其他无 data 的广播分开注册；非系统广播（第三方应用发的自定义 action）在 Android 14+ 要用 `ContextCompat.registerReceiver(..., RECEIVER_EXPORTED)`。`CatalogTest` 会检查 id 唯一、分类存在、默认值能过校验。
 2. **动作**：在 `ActionCatalog` 加一项 → 在对应的 `ActionHandler`（如 `SystemActions`、`OverlayActions`）的 `handle` 里加分支（新家族就新建一个处理器并挂进 `AndroidActionExecutor` 的处理器链），权限/系统能力不足时返回 `ActionOutcome.failure("原因")`。
 3. **约束**：在 `ConstraintCatalog` 加一项，`evaluate` 只读 `ExecutionContext`（`state` 设备状态、`now()`、`resolve()` 变量、`triggerContext` 事件数据）。
 4. 新字段类型：`FieldType` 加一个子类，`ItemDialogs.FieldEditor` 加对应控件。
@@ -126,4 +127,4 @@ Robolectric 运行时下载 android-all 镜像同理（`robolectric.dependency.r
 
 ### 模拟器实测（没有真机时）
 
-SDK 里的 `system-images;android-31;google_apis;x86_64` + `emulator`（WHPX）45 秒开机；AVD 放 `D:\Codex\tools\android-sdk\avd`（`ANDROID_AVD_HOME`）。流程：`adb install -r -g app-debug.apk` → `adb shell am start -W -n dev.niza.macrorestore/.ui.MainActivity` → `adb logcat -d --pid=$(adb shell pidof …)` 看有没有异常 → 想跑宏就把一份 `macros.json` 用 `run-as` 写进 `files/`、重启应用，再 `am broadcast -a dev.niza.macrorestore.INVOKE_MACRO -n ….triggers.IntentReceiver --es macro_id <id> --es source intent`；叠层用 `dumpsys window windows` 看窗口、`screencap` 截图核对；悬浮窗权限用 `appops set … SYSTEM_ALERT_WINDOW allow`，无障碍用 `settings put secure enabled_accessibility_services`。纯 .class 的 jar（如 bsh）要在设备上单独试，必须先 `d8` 成 dex 并把 jar 资源一起带上，ART 才认。
+SDK 里的 `system-images;android-31;google_apis;x86_64` + `emulator`（WHPX）45 秒开机；AVD 放 `D:\Codex\tools\android-sdk\avd`（`ANDROID_AVD_HOME`）。流程：`adb install -r -g app-debug.apk` → `adb shell am start -W -n dev.niza.macrorestore/.ui.MainActivity` → `adb logcat -d --pid=$(adb shell pidof …)` 看有没有异常 → 想跑宏就把一份 `macros.json` 用 `run-as` 写进 `files/`、重启应用，再 `am broadcast -a dev.niza.macrorestore.INVOKE_MACRO -n ….triggers.IntentReceiver --es macro_id <id> --es source intent`；叠层用 `dumpsys window windows` 看窗口、`screencap` 截图核对；悬浮窗权限用 `appops set … SYSTEM_ALERT_WINDOW allow`，无障碍用 `settings put secure enabled_accessibility_services`。纯 .class 的 jar（如 bsh）要在设备上单独试，必须先 `d8` 成 dex 并把 jar 资源一起带上，ART 才认。 MCP 端点用 `adb forward tcp:18089 tcp:8089` 后向 `http://127.0.0.1:18089/mcp` POST JSON-RPC；NFC 标签可用 `am start -a android.nfc.action.NDEF_DISCOVERED -d macrorestore://tag/<名字>` 模拟扫描；快捷方式选择器 `am start -a android.intent.action.CREATE_SHORTCUT -n <pkg>/.ui.ShortcutPickerActivity`。

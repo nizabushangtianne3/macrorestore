@@ -46,6 +46,7 @@ class MacroService : android.app.Service() {
     private var extraMonitors: dev.niza.macrorestore.triggers.ExtraMonitors? = null
     private var recordingCallback: AudioManager.AudioRecordingCallback? = null
     private val dataSmsReceivers = ArrayList<BroadcastReceiver>()
+    private var bluetoothDeviceReceiver: BroadcastReceiver? = null
     private var widgetScope: kotlinx.coroutines.CoroutineScope? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -64,6 +65,7 @@ class MacroService : android.app.Service() {
         startWebhookServer()
         registerDataSmsReceivers(graph)
         registerPebbleReceivers(graph)
+        registerBluetoothDeviceReceiver(graph)
         dev.niza.macrorestore.common.ShizukuBridge.start(this, graph::dispatch)
         // 宏跑完就刷新小部件上的「上次运行」
         val scope = CoroutineScope(Dispatchers.Main.immediate)
@@ -98,6 +100,7 @@ class MacroService : android.app.Service() {
         widgetScope?.cancel()
         recordingCallback?.let { runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(it) } }
         dataSmsReceivers.forEach { runCatching { unregisterReceiver(it) } }
+        bluetoothDeviceReceiver?.let { runCatching { unregisterReceiver(it) } }
         super.onDestroy()
     }
 
@@ -155,10 +158,20 @@ class MacroService : android.app.Service() {
             .forEach { uuid ->
                 runCatching {
                     val receiver = dev.niza.macrorestore.triggers.PebbleMessageReceiver()
-                    registerReceiver(receiver, IntentFilter("com.getpebble.action.RECEIVE_$uuid"))
+                    // Pebble 应用发的自定义广播不是系统广播，Android 14+（targetSdk≥34）必须声明导出，否则注册抛 SecurityException
+                    androidx.core.content.ContextCompat.registerReceiver(this, receiver, IntentFilter("com.getpebble.action.RECEIVE_$uuid"), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
                     dataSmsReceivers += receiver
                 }
             }
+    }
+
+    /** 蓝牙设备 ACL 连接/断开（需要 BLUETOOTH_CONNECT 才拿得到设备名；拿不到时只派发地址）。 */
+    private fun registerBluetoothDeviceReceiver(graph: AppGraph) {
+        val receiver = dev.niza.macrorestore.triggers.BluetoothDeviceReceiver(graph::dispatch)
+        runCatching {
+            androidx.core.content.ContextCompat.registerReceiver(this, receiver, IntentFilter(android.bluetooth.BluetoothDevice.ACTION_ACL_CONNECTED).apply { addAction(android.bluetooth.BluetoothDevice.ACTION_ACL_DISCONNECTED) }, androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+            bluetoothDeviceReceiver = receiver
+        }
     }
 
     private fun startForegroundNotification() {

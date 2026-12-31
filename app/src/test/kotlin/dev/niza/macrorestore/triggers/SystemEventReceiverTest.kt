@@ -3,6 +3,8 @@ package dev.niza.macrorestore.triggers
 import android.bluetooth.BluetoothAdapter
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.SystemClock
 import org.junit.Assert.assertEquals
@@ -12,6 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowSystemClock
 import java.time.Duration
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
@@ -19,6 +22,19 @@ class SystemEventReceiverTest {
     private val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>()
     private val events = ArrayList<TriggerContextInfo>()
     private val receiver = SystemEventReceiver { events += it }
+
+    @Test
+    fun dataLessBroadcastsMatchThePlainFilterButNotThePackageFilter() {
+        // 2027-01-01 模拟器实测：把 addDataScheme("package") 和亮屏/电量放进同一个过滤器，无 data 的广播一个都收不到。
+        val plain = SystemEventReceiver.filter()
+        for (action in listOf(Intent.ACTION_SCREEN_ON, Intent.ACTION_SCREEN_OFF, Intent.ACTION_BATTERY_CHANGED, Intent.ACTION_USER_PRESENT, "android.nfc.action.ADAPTER_STATE_CHANGE")) {
+            assertTrue(plain.match(action, null, null, null, null, null) >= 0, "$action 应该被无 scheme 的过滤器匹配")
+        }
+        val packages = SystemEventReceiver.packageFilter()
+        assertTrue(packages.match(Intent.ACTION_PACKAGE_ADDED, null, "package", Uri.parse("package:dev.niza.macrorestore"), null, null) >= 0)
+        assertTrue(packages.match(Intent.ACTION_SCREEN_ON, null, null, null, null, null) < 0)
+        assertEquals(0, plain.countDataSchemes())
+    }
 
     @Test
     fun mapsSystemBroadcastsToEventNames() {
@@ -33,9 +49,10 @@ class SystemEventReceiverTest {
         receiver.onReceive(context, Intent(Intent.ACTION_AIRPLANE_MODE_CHANGED))
 
         assertEquals(
-            listOf("screen_on", "screen_off", "power_connected", "power_disconnected", "headphones_plugged", "headphones_unplugged", "bluetooth_state", "airplane_mode"),
+            listOf("screen_on", "screen_off", "power_button_presses", "power_connected", "power_disconnected", "headphones_plugged", "headphones_unplugged", "bluetooth_state", "airplane_mode"),
             events.map { it.eventType },
         )
+        assertEquals("2", events.single { it.eventType == "power_button_presses" }["presses"])
     }
 
     @Test

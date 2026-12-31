@@ -60,8 +60,22 @@ class DeviceActions(private val ctx: ActionContext) : ActionHandler {
             "send_email" -> sendEmail(action, exec)
             "contact_via_app" -> contactViaApp(action, exec)
             "whatsapp" -> whatsapp(action, exec)
+            "nfc_write_tag" -> nfcWriteTag(action, exec)
             else -> null
         }
+
+    /** 把 `macrorestore://tag/<名字>` 写进用户贴上来的 NFC 标签；之后扫描该标签就会触发「NFC 标签」触发器。 */
+    private suspend fun nfcWriteTag(action: Action, exec: ExecutionContext): ActionOutcome {
+        val name = exec.magic(action.string("tag")).trim()
+        if (name.isEmpty()) return ActionOutcome.failure("没有填写标签名")
+        if (!ctx.context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_NFC)) return ActionOutcome.failure("设备不支持 NFC")
+        if (NfcAdapter.getDefaultAdapter(ctx.context) == null) return ActionOutcome.failure("NFC 没有开启")
+        val uri = "macrorestore://tag/" + Uri.encode(name)
+        val written = dev.niza.macrorestore.ui.NfcWriteBus.write(ctx.context, uri)
+        val variable = action.string("variable")
+        if (variable.isNotBlank()) exec.setVariable(action.string("scope", "local"), variable, written.orEmpty())
+        return if (written != null) ActionOutcome(true, "已写入 $uri") else ActionOutcome.failure("没有写入：30 秒内没有检测到标签，或标签不支持 NDEF")
+    }
 
     private val resolver get() = ctx.context.contentResolver
 

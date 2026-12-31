@@ -49,7 +49,7 @@ class AlarmReceiver : BroadcastReceiver() {
         for (macro in macros) {
             val trigger = macro.findTrigger(guid) ?: continue
             if (!macro.enabled || !trigger.enabled) continue
-            if (trigger.typeId in setOf("timer", "day_time", "day_of_month", "sunrise_sunset")) {
+            if (trigger.typeId in setOf("timer", "day_time", "day_of_month", "day_of_week", "sunrise_sunset")) {
                 graph.dispatch(TriggerContextInfo(trigger.typeId, triggerGuid = guid, macroId = macro.id))
             }
         }

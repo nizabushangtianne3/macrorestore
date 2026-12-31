@@ -71,4 +71,15 @@ class ExpressionTest {
         assertNotNull(Expression.check("1 == 1 @ 2"))
         assertNull(Expression.check("{battery_level} <= 20 && {x} == \"a\""))
     }
+
+    @Test
+    fun xorBindsBetweenAndAndOr() {
+        assertTrue(ok("true ^^ false"))
+        assertFalse(ok("true ^^ true"))
+        // 优先级：! > 比较 > && > ^^ > ||
+        assertTrue(ok("false ^^ true && true"))
+        assertTrue(ok("false ^^ false || true"))
+        assertFalse(ok("(false ^^ false) || false"))
+        assertNotNull(Expression.check("true ^^"))
+    }
 }

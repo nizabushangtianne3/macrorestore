@@ -3,14 +3,14 @@
   "generatedAt": "2027-01-01",
   "summary": {
     "trigger": {
-      "total": 147,
-      "done": 147,
+      "total": 146,
+      "done": 146,
       "infeasible": 0,
       "pending": 0
     },
     "action": {
-      "total": 236,
-      "done": 236,
+      "total": 233,
+      "done": 233,
       "infeasible": 0,
       "pending": 0
     },
@@ -131,7 +131,7 @@
       "kind": "trigger",
       "class": "BluetoothTrigger",
       "status": "done",
-      "typeId": "bluetooth_on|bluetooth_off",
+      "typeId": "bluetooth_on|bluetooth_off|bluetooth_device_connected",
       "reason": null
     },
     {
@@ -250,7 +250,7 @@
       "kind": "trigger",
       "class": "DayTrigger",
       "status": "done",
-      "typeId": "day_of_month",
+      "typeId": "day_of_month|day_of_week",
       "reason": null
     },
     {
@@ -614,7 +614,7 @@
       "kind": "trigger",
       "class": "McpTrigger",
       "status": "done",
-      "typeId": "webhook_received",
+      "typeId": "mcp_tool",
       "reason": null
     },
     {
@@ -684,7 +684,7 @@
       "kind": "trigger",
       "class": "NFCTrigger",
       "status": "done",
-      "typeId": "nfc_on|nfc_off",
+      "typeId": "nfc_tag",
       "reason": null
     },
     {
@@ -740,7 +740,7 @@
       "kind": "trigger",
       "class": "PowerButtonToggleTrigger",
       "status": "done",
-      "typeId": "screen_on|screen_off",
+      "typeId": "power_button_presses",
       "reason": null
     },
     {
@@ -808,13 +808,6 @@
     },
     {
       "kind": "trigger",
-      "class": "SeparatorTrigger",
-      "status": "done",
-      "typeId": "manual",
-      "reason": null
-    },
-    {
-      "kind": "trigger",
       "class": "ShakeDeviceTrigger",
       "status": "done",
       "typeId": "sensor_shake",
@@ -845,7 +838,7 @@
       "kind": "trigger",
       "class": "ShortcutTrigger",
       "status": "done",
-      "typeId": "manual",
+      "typeId": "shortcut_pressed",
       "reason": null
     },
     {
@@ -915,7 +908,7 @@
       "kind": "trigger",
       "class": "SystemLogTrigger",
       "status": "done",
-      "typeId": "logcat_line",
+      "typeId": "system_log",
       "reason": null
     },
     {
@@ -936,7 +929,7 @@
       "kind": "trigger",
       "class": "TimerTrigger",
       "status": "done",
-      "typeId": "timer",
+      "typeId": "day_time",
       "reason": null
     },
     {
@@ -1062,21 +1055,7 @@
       "kind": "action",
       "class": "ActionBlockAction",
       "status": "done",
-      "typeId": "repeat_start",
-      "reason": null
-    },
-    {
-      "kind": "action",
-      "class": "ActionGroupAction",
-      "status": "done",
-      "typeId": "repeat_start",
-      "reason": null
-    },
-    {
-      "kind": "action",
-      "class": "ActionGroupEndAction",
-      "status": "done",
-      "typeId": "repeat_end",
+      "typeId": "run_macro",
       "reason": null
     },
     {
@@ -1559,7 +1538,7 @@
       "kind": "action",
       "class": "ExitActionBlockAction",
       "status": "done",
-      "typeId": "break_loop",
+      "typeId": "stop_macro",
       "reason": null
     },
     {
@@ -2246,13 +2225,6 @@
       "class": "SensorReadAction",
       "status": "done",
       "typeId": "sensor_read",
-      "reason": null
-    },
-    {
-      "kind": "action",
-      "class": "SeparatorAction",
-      "status": "done",
-      "typeId": "wait",
       "reason": null
     },
     {

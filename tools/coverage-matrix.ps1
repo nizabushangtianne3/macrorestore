@@ -4,27 +4,27 @@ $out = 'C:\Users\nizabushangtianne\Desktop\java项目\MacroRestore\docs\coverage
 # 已还原的类 → 本工程 typeId（按批次维护这里）
 $done = @{
   trigger = @{
-    AirplaneModeTrigger='airplane_mode_on|airplane_mode_off'; BatteryLevelTrigger='battery_level'; BluetoothTrigger='bluetooth_on|bluetooth_off'; BootTrigger='boot_completed'
+    AirplaneModeTrigger='airplane_mode_on|airplane_mode_off'; BatteryLevelTrigger='battery_level'; BluetoothTrigger='bluetooth_on|bluetooth_off|bluetooth_device_connected'; BootTrigger='boot_completed'
     ExternalPowerTrigger='power_connected|power_disconnected'; HeadphonesTrigger='headphones_plugged|headphones_unplugged'; IncomingCallTrigger='call_incoming'; IncomingSMSTrigger='sms_received'
     OutgoingCallTrigger='call_outgoing'; CallEndedTrigger='call_ended'; CallMissedTrigger='call_missed'; NotificationTrigger='notification_posted'; RegularIntervalTrigger='timer'; DayTimeTrigger='day_time'
     ScreenOnOffTrigger='screen_on|screen_off'; WifiConnectionTrigger='wifi_connected|wifi_disconnected'; WifiSSIDTrigger='wifi_connected'; ApplicationLaunchedTrigger='app_opened'
-    ManualTrigger='manual'; FloatingButtonTrigger='manual'; WidgetPressedTrigger='manual'; ShortcutTrigger='manual'; InvokedByQuickRunTrigger='manual'
-    MacroDroidInitialisedTrigger='app_started'; TimerTrigger='timer'; EmptyTrigger='manual'; SeparatorTrigger='manual'
+    ManualTrigger='manual'; FloatingButtonTrigger='manual'; WidgetPressedTrigger='manual'; ShortcutTrigger='shortcut_pressed'; InvokedByQuickRunTrigger='manual'
+    MacroDroidInitialisedTrigger='app_started'; TimerTrigger='day_time'; EmptyTrigger='manual'
     AutoRotateChangeTrigger='state_auto_rotate'; AutoSyncChangeTrigger='state_auto_sync'; BatterySaverTrigger='state_battery_saver'; BatteryTemperatureTrigger='state_battery_temperature'
     DarkThemeTrigger='state_dark_theme'; DataOnOffTrigger='state_data'; DayDreamTrigger='state_daydream'; DockTrigger='state_dock'; GPSEnabledTrigger='state_gps'; HotspotTrigger='state_hotspot'
     IpAddressChangeTrigger='ip_address_changed'; NFCStateTrigger='state_nfc'; PriorityModeTrigger='state_priority_mode'; LightSensorTrigger='state_light_level'; SignalOnOffTrigger='state_signal'
     SilentModeTrigger='state_ringer_mode'; SystemTimeTrigger='system_time_changed'; NetworkRoamingChangedTrigger='state_roaming'; NetworkTransportChangeTrigger='state_network_transport'
     CellConnectionTypeChangeTrigger='state_cell_type'; VpnTrigger='state_vpn'; CameraFlashlightTrigger='state_torch'; CameraInUseTrigger='state_camera_in_use'; ProximityTrigger='state_proximity'
     OrientationTrigger='state_orientation'; FlipDeviceTrigger='state_face'; FoldAngleTrigger='state_fold_angle'; SunriseSunsetTrigger='sunrise_sunset'; SleepTrigger='device_idle'
-    MacroFinishedTrigger='macro_finished'; MacroEnabledTrigger='macro_enabled'; DataUsedTrigger='state_data_used'; UsbDeviceConnectionTrigger='state_usb_device'; DayTrigger='day_of_month'
+    MacroFinishedTrigger='macro_finished'; MacroEnabledTrigger='macro_enabled'; DataUsedTrigger='state_data_used'; UsbDeviceConnectionTrigger='state_usb_device'; DayTrigger='day_of_month|day_of_week'
     MacroDroidEnabledTrigger='engine_enabled'; InvokedByRunMacroTrigger='invoked_by_macro'
     # 第六批：监听器补齐后的触发器。MacroDroidIconLongPressShortcutTrigger 对应静态快捷方式；NotificationButtonTrigger/InvokedBy* 统一为 invoked_by（按来源区分）。
     AccessibilityServiceStateTrigger='accessibility_enabled|accessibility_disabled'; AppEnabledTrigger='app_enabled_changed'; ApplicationInstalledRemovedTrigger='app_installed|app_removed'; CallActiveTrigger='call_active'
-    DeviceUnlockedTrigger='device_unlocked'; DialNumberTrigger='dial_number'; KeyboardOpenCloseTrigger='keyboard_open|keyboard_close'; NFCTrigger='nfc_on|nfc_off'; PhotoTakenTrigger='photo_taken'
+    DeviceUnlockedTrigger='device_unlocked'; DialNumberTrigger='dial_number'; KeyboardOpenCloseTrigger='keyboard_open|keyboard_close'; NFCTrigger='nfc_tag'; PhotoTakenTrigger='photo_taken'
     QuickSettingsTileTrigger='quick_tile'; ScreenContentTrigger='screen_content'; ShakeDeviceTrigger='sensor_shake'; SensorTrigger='sensor_threshold'; ShareFileTrigger='share_received'; ShareTextTrigger='share_received'
     SMSSentTrigger='sms_sent'; SystemSettingTrigger='system_setting_changed'; ToastTrigger='toast_posted'; UIClickTrigger='ui_click'; USBTetheringTrigger='usb_tethering_on|usb_tethering_off'
-    VolumeButtonTrigger='key_pressed'; VolumeLongPressTrigger='key_pressed'; MediaButtonPressedTrigger='key_pressed'; MediaButtonV2Trigger='key_pressed'; PowerButtonToggleTrigger='screen_on|screen_off'
-    WebHookTrigger='webhook_received'; WebHook2wayTrigger='webhook_received'; HttpServerTrigger='webhook_received'; McpTrigger='webhook_received'; WeatherTrigger='weather'; GeofenceTrigger='location'; LocationTrigger='location'
+    VolumeButtonTrigger='key_pressed'; VolumeLongPressTrigger='key_pressed'; MediaButtonPressedTrigger='key_pressed'; MediaButtonV2Trigger='key_pressed'; PowerButtonToggleTrigger='power_button_presses'
+    WebHookTrigger='webhook_received'; WebHook2wayTrigger='webhook_received'; HttpServerTrigger='webhook_received'; McpTrigger='mcp_tool'; WeatherTrigger='weather'; GeofenceTrigger='location'; LocationTrigger='location'
     CellTowerTrigger='cell_tower'; ClipboardChangeTrigger='clipboard_changed'; FileChangedTrigger='file_changed'; CalendarTrigger='calendar_event'; IntentReceivedTrigger='intent_received'; LocalePluginTrigger='locale_plugin'
     ModeEnterExitTrigger='mode_change'; MicrophoneRecordingTrigger='microphone_recording|microphone_idle'; MusicPlayingTrigger='music_playing|music_stopped'; MediaTrackChangedTrigger='media_track_changed'; SpotifyTrigger='media_track_changed'
     VariableTrigger='variable_changed'; SimChangeTrigger='sim_changed'; CustomSceneTrigger='overlay_shown'; FloatingTextShownHiddenTrigger='overlay_shown'; AppActivityLaunchedTrigger='app_activity_launched'
@@ -33,7 +33,7 @@ $done = @{
     InvokedByTestMacroTrigger='invoked_by'; InvokedByTestActionsTrigger='invoked_by'; FloatingTextClickedTrigger='invoked_by'
     # 第七批：秒表、蓝牙信标、邮件（按常见邮件应用通知）、最近任务、抽屉、logcat（需 ADB 授 READ_LOGS）、活动识别（Play 服务）
     StopwatchTrigger='stopwatch'; BluetoothBeaconTrigger='bluetooth_beacon'; EmailReceivedTrigger='email_received'; RecentAppsTrigger='recent_apps'; DrawerOpenCloseTrigger='drawer_open|drawer_close'
-    InvokedByDrawerTrigger='invoked_by'; LogcatTrigger='logcat_line'; SystemLogTrigger='logcat_line'; ActivityRecognitionTrigger='user_activity'
+    InvokedByDrawerTrigger='invoked_by'; LogcatTrigger='logcat_line'; SystemLogTrigger='system_log'; ActivityRecognitionTrigger='user_activity'
     # 第八批：设备管理器解锁失败、电源菜单/助手/滑动（无障碍推断）、截图内容（系统 UI 通知 + 截屏 OCR）、Wear/Pebble 手机侧、Shizuku、工作资料、链接/文件打开（VIEW 入口）
     FailedLoginTrigger='failed_login'; PowerButtonLongPressTrigger='power_menu'; AssistantActivatedTrigger='assistant_activated'; GoogleAssistantTrigger='assistant_activated'; HomeButtonLongPressTrigger='assistant_activated'
     SwipeTrigger='swipe'; ScreenshotContentTrigger='screenshot_taken'; AndroidWearTrigger='wear_message'; WearOsComplicationClickTrigger='wear_data'; PebbleTrigger='pebble_message'
@@ -46,7 +46,7 @@ $done = @{
     LoopAction='repeat_start'; EndLoopAction='repeat_end'; PauseAction='wait'; TerminateRunningAction='stop_macro'; CancelActiveMacroAction='stop_macro'; SetWifiAction='set_wifi_enabled'; SetBluetoothAction='set_bluetooth'
     SetAirplaneModeAction='set_airplane_mode'; SetBrightnessAction='set_brightness'; ScreenOnAction='screen_on'; CameraFlashLightAction='flashlight'; SilentModeVibrateOffAction='ringer_mode'
     ClipboardAction='copy_clipboard'; UpdateClipboardAction='copy_clipboard'; LaunchAppActivityAction='open_app'; OpenWebPageAction='open_url'; SendSMSAction='send_sms'; SpeakTextAction='speak'
-    SetVolumeAction='media_volume'; PlaySoundAction='play_tone'; EmptyAction='wait'; SeparatorAction='wait'; ActionBlockAction='repeat_start'; ActionGroupAction='repeat_start'; ActionGroupEndAction='repeat_end'
+    SetVolumeAction='media_volume'; PlaySoundAction='play_tone'; EmptyAction='wait'; ActionBlockAction='run_macro'
     SetAutoRotateAction='set_auto_rotate'; SetAutoSyncAction='set_auto_sync'; SetGPSAction='set_gps'; SetLocationModeAction='set_location_mode'; SetScreenTimeoutAction='set_screen_timeout'
     SetPriorityMode='set_priority_mode'; SetVibrateAction='set_vibrate_when_ringing'; VolumeIncrementDecrementAction='volume_up_down'; SpeakerPhoneAction='set_speakerphone'; DarkThemeAction='set_dark_theme'
     BatterySaverAction='set_battery_saver'; AmbientDisplayAction='set_ambient_display'; DayDreamAction='set_daydream'; KeepAwakeAction='keep_awake'; ForceScreenRotationAction='force_rotation'
@@ -65,7 +65,7 @@ $done = @{
     SecureSettingsAction='system_setting'; SystemSettingAction='system_setting'; SyncAccountAction='sync_account'; WifiSSIDScanAction='wifi_ssid_scan'
     UIInteractionAction='ui_click|ui_input_text|ui_gesture'; TouchScreenAction='ui_click|ui_gesture'; ReadScreenContentsAction='get_screen_text'
     # 第四批：流程控制其余、数据/文本、需要特殊权限的设备动作、通知交互与分享类。ForceLocationUpdateAction 只取定位、不分享；IterateDictionaryAction 用 for_each 循环覆盖。
-    ConditionAction='if'; ElseIfConditionAction='else_if'; ElseParentAction='else'; EndParentAction='end_if'; ParentAction='if'; ElseIfConfirmedThenAction='else_if|dialog_confirm'; ExitActionBlockAction='break_loop'
+    ConditionAction='if'; ElseIfConditionAction='else_if'; ElseParentAction='else'; EndParentAction='end_if'; ParentAction='if'; ElseIfConfirmedThenAction='else_if|dialog_confirm'; ExitActionBlockAction='stop_macro'
     WaitUntilTriggerAction='wait_until_trigger'; MutexAction='mutex'; MutexEndAction='mutex_end'; StopWatchAction='stopwatch'; DisableCategoryAction='set_category_enabled'; DisableTriggerAction='set_trigger_enabled'
     ExportMacrosAction='export_macros'; ImportMacrosAction='import_macros'; OpenMacroDroidLogAction='open_log'; LaunchAndPressAction='launch_and_press'
     TextManipulationAction='text_manipulate'; EncryptDecryptTextAction='encrypt_text'; JsonParseAction='json_parse'; JsonOutputAction='json_build'; ArrayManipulationAction='array_manipulate'
@@ -128,7 +128,7 @@ $infeasible = @{
   action = @{}
   constraint = @{}
 }
-$skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }
+$skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger','SeparatorTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration','SeparatorAction','ActionGroupAction','ActionGroupEndAction'); constraint=@('a','Constraint','SeparatorConstraint') }
 $entries = New-Object System.Collections.Generic.List[object]
 foreach ($kind in 'trigger','action','constraint') {
   $dir = @{ trigger='triggers'; action='action'; constraint='constraint' }[$kind]; $suffix = @{ trigger='Trigger'; action='Action'; constraint='Constraint' }[$kind]
