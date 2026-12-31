@@ -11,6 +11,12 @@ import dev.niza.macrorestore.service.MacroService
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            // 「设备启动完成」触发器：记下这次是开机拉起的，等宏加载完再派发。进程通常已被无障碍服务先拉起（start() 跑在前面），
+            // 所以记完标志要自己派发一次；AppGraph.start() 里也会查一次，兜住进程在接收器和服务之间被杀的情况。
+            if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                context.getSharedPreferences("app_settings", Context.MODE_PRIVATE).edit().putBoolean("pending_boot_event", true).apply()
+                AppGraph.graph(context).dispatchPendingBootEvent()
+            }
             MacroService.start(context)
         }
     }
@@ -34,9 +40,22 @@ class OutgoingCallReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_NEW_OUTGOING_CALL) return
         val number = intent.getStringExtra(Intent.EXTRA_PHONE_NUMBER) ?: resultData ?: ""
         CallState.lastNumber = number
-        AppGraph.graph(context).dispatch(
-            TriggerContextInfo("call_state", variables = mapOf("call_state" to "outgoing", "call_number" to number)),
-        )
+        val graph = AppGraph.graph(context)
+        val event = TriggerContextInfo("call_state", variables = mapOf("call_state" to "outgoing", "call_number" to number))
+        graph.dispatch(event)
+        // 「拨打电话」触发器配置了「拦截不拨出」：MacroDroid 在这里 setResultData(null)+abortBroadcast()。
+        // Android 10+ 普通应用的拦截会被系统忽略（要用 CallRedirectionService），所以只尽力而为，宏照常触发。
+        val info = dev.niza.macrorestore.common.Catalogs.trigger("dial_number")
+        val block = graph.engine.macros.value.any { macro ->
+            macro.enabled && macro.triggers.any { trigger ->
+                trigger.enabled && trigger.typeId == "dial_number" && trigger.config["make_call"] == "false" &&
+                    (info?.matcher?.invoke(trigger, event, graph.state) ?: false)
+            }
+        }
+        if (block) runCatching {
+            setResultData(null)
+            abortBroadcast()
+        }
     }
 }
 

@@ -228,14 +228,29 @@ class AccessibilityMonitor : AccessibilityService() {
             ?: matches.firstOrNull { it.isClickable }
             ?: matches.firstOrNull()
             ?: return false
-        return target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        return clickNode(target)
     }
 
     /** 按控件 ID（完整形式 包名:id/名字）点击。 */
     fun clickById(viewId: String): Boolean {
         val root = rootInActiveWindow ?: return false
-        val target = root.findAccessibilityNodeInfosByViewId(viewId).firstOrNull { it.isClickable } ?: return false
-        return target.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        val target = root.findAccessibilityNodeInfosByViewId(viewId).firstOrNull { it.isClickable }
+            ?: root.findAccessibilityNodeInfosByViewId(viewId).firstOrNull()
+            ?: return false
+        return clickNode(target)
+    }
+
+    /**
+     * 命中的常常是列表项里的标题 TextView，它自己不可点；要往上找最近的可点击祖先（整行/按钮）再点。
+     * 模拟器实测：设置首页「Network & internet」按文字命中的 TextView 不可点，原来直接返回 false。
+     */
+    private fun clickNode(node: AccessibilityNodeInfo): Boolean {
+        var current: AccessibilityNodeInfo? = node
+        while (current != null) {
+            if (current.isClickable) return current.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            current = current.parent
+        }
+        return node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
     }
 
     /** 读控件上的文字（text，没有则 contentDescription）。 */

@@ -45,7 +45,11 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
     private val sensorListener = object : SensorEventListener {
         override fun onSensorChanged(event: SensorEvent) {
             when (event.sensor.type) {
-                Sensor.TYPE_PROXIMITY -> proximityNear = event.values.firstOrNull()?.let { it < event.sensor.maximumRange / 2 }
+                Sensor.TYPE_PROXIMITY -> {
+                    val centimetres = event.values.firstOrNull()
+                    proximityCm = centimetres
+                    proximityNear = centimetres?.let { it < event.sensor.maximumRange / 2 }
+                }
                 Sensor.TYPE_LIGHT -> lightLux = event.values.firstOrNull()?.toInt()
                 Sensor.TYPE_ACCELEROMETER -> {
                     val x = event.values.getOrNull(0) ?: 0f
@@ -56,6 +60,7 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
                 }
                 36 -> foldAngle = event.values.firstOrNull()?.toInt() // Sensor.TYPE_HINGE_ANGLE，API 30 常量值 36
             }
+            if (event.sensor.type == Sensor.TYPE_PROXIMITY || event.sensor.type == Sensor.TYPE_LIGHT || event.sensor.type == Sensor.TYPE_ACCELEROMETER) sensorChanged(dispatch)
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -193,10 +198,48 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
 
         /** 加速度模长（m/s²），ExtraMonitors 持续更新；传感器触发器用。 */
         @Volatile var acceleration: Double? = null
+        /** 距离传感器原始读数（厘米）；「传感器高于/低于」触发器的距离阈值用。 */
+        @Volatile var proximityCm: Float? = null
         @Volatile var proximityNear: Boolean? = null
         @Volatile var landscape: Boolean? = null
         @Volatile var faceUp: Boolean? = null
         @Volatile var foldAngle: Int? = null
+
+        private var lastLightSent: Int? = null
+        private var lastProximitySent: Float? = null
+        private var lastAccelerationSent: Double? = null
+        private var lastSensorDispatchAt = 0L
+
+        /**
+         * 传感器数值变了就派发 `sensor_changed`（带原始读数 light_level / proximity / acceleration），「传感器高于/低于」触发器据此做边沿判断。
+         * 光线/距离来自本类监听，加速度来自 ExtraMonitors 的监听，都调这里。距离是二值型传感器、只在变化时来事件，所以距离变化一定派发；
+         * 其余按 250 ms 节流，加速度要差 0.5 m/s² 以上才算变化（重力抖动不至于刷屏）。
+         */
+        fun sensorChanged(dispatch: (TriggerContextInfo) -> Unit) {
+            val light = lightLux
+            val proximity = proximityCm
+            val accelerationNow = acceleration
+            val proximityChanged = proximity != null && proximity != lastProximitySent
+            val lightChanged = light != null && light != lastLightSent
+            val accelerationChanged = accelerationNow != null && (lastAccelerationSent == null || Math.abs(accelerationNow - lastAccelerationSent!!) > 0.5)
+            if (!proximityChanged && !lightChanged && !accelerationChanged) return
+            val now = android.os.SystemClock.uptimeMillis()
+            if (!proximityChanged && now - lastSensorDispatchAt < 250) return
+            lastSensorDispatchAt = now
+            lastLightSent = light
+            lastProximitySent = proximity
+            if (accelerationChanged) lastAccelerationSent = accelerationNow
+            dispatch(
+                TriggerContextInfo(
+                    "sensor_changed",
+                    variables = mapOf(
+                        "light_level" to (light ?: -1).toString(),
+                        "proximity" to (proximity ?: -1f).toInt().toString(),
+                        "acceleration" to (accelerationNow ?: -1.0).let { "%.1f".format(it) },
+                    ),
+                ),
+            )
+        }
 
         fun setTorch(context: Context, on: Boolean): String? {
             return try {

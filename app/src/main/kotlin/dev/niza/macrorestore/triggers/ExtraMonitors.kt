@@ -23,6 +23,7 @@ import android.hardware.TriggerEvent
 import android.os.SystemClock
 import android.provider.CalendarContract
 import android.provider.Settings
+import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import dev.niza.macrorestore.macro.Macro
 import org.json.JSONObject
@@ -111,6 +112,7 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
                 Sensor.TYPE_ACCELEROMETER -> {
                     val magnitude = Math.sqrt((event.values[0] * event.values[0] + event.values[1] * event.values[1] + event.values[2] * event.values[2]).toDouble())
                     StateMonitor.acceleration = magnitude
+                    StateMonitor.sensorChanged(dispatch)
                     val now = SystemClock.uptimeMillis()
                     if (magnitude > 18 && now - lastShakeAt > 1_500) {
                         lastShakeAt = now
@@ -197,6 +199,76 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
         }
     }
 
+    /** 「拍了新照片」：媒体库图片表变化时看最新一条，比基线新且刚加入才算（MacroDroid 的 PhotoTakenTrigger 盯同一张表）。 */
+    private var lastImageId = -1L
+    private val photoObserver = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean, uri: Uri?) = checkNewPhoto()
+    }
+
+    /** 「短信已发送」：短信表变化时看最新一条，type=2（已发送）且比基线新才算（MacroDroid 的 SMSSentDetectService 同样盯 content://sms）。 */
+    private var lastSentSmsId = -1L
+    private val smsObserver = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean, uri: Uri?) = checkSentSms()
+    }
+
+    private fun imagePermission(): String = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE
+
+    /** 基线取注册那一刻的最新一条，之后只对「更新的」派发；权限没给就不注册（功能页会说明需要什么权限）。 */
+    private fun registerMediaAndSmsObservers() {
+        if (has(imagePermission())) {
+            lastImageId = newestRow(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID))?.firstOrNull()?.toLongOrNull() ?: 0L
+            runCatching { context.contentResolver.registerContentObserver(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true, photoObserver) }
+        }
+        if (has(Manifest.permission.READ_SMS)) {
+            lastSentSmsId = newestRow(Uri.parse("content://sms"), arrayOf("_id", "type"), "type=2")?.firstOrNull()?.toLongOrNull() ?: 0L
+            runCatching { context.contentResolver.registerContentObserver(Uri.parse("content://sms"), true, smsObserver) }
+        }
+    }
+
+    /** 按 _id 倒序取第一行（projection 原样返回）；没权限/空表返回 null。 */
+    private fun newestRow(uri: Uri, projection: Array<String>, selection: String? = null): List<String>? = runCatching {
+        context.contentResolver.query(uri, projection, selection, null, "_id DESC")?.use { cursor ->
+            if (cursor.moveToFirst()) projection.indices.map { cursor.getString(it) ?: "" } else null
+        }
+    }.getOrNull()
+
+    private fun checkNewPhoto() {
+        if (!has(imagePermission())) return
+        val columns = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME, MediaStore.Images.Media.DATE_ADDED, MediaStore.Images.Media.DATA)
+        val row = newestRow(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, columns) ?: return
+        val id = row[0].toLongOrNull() ?: return
+        val dateAdded = row[2].toLongOrNull() ?: 0L
+        if (!ChangeDetectors.freshImage(lastImageId, id, dateAdded, System.currentTimeMillis())) return
+        lastImageId = id
+        val path = row.getOrNull(3).orEmpty()
+        val uri = android.content.ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id).toString()
+        dispatch(
+            TriggerContextInfo(
+                "photo_taken",
+                // 变量名同时给本工程习惯（photo_path/photo_name）和 MacroDroid 的魔法文字（photo_file_path/photo_uri）
+                variables = mapOf("photo_path" to path, "photo_name" to row[1], "photo_file_path" to path, "photo_uri" to uri),
+            ),
+        )
+    }
+
+    private fun checkSentSms() {
+        if (!has(Manifest.permission.READ_SMS)) return
+        val columns = arrayOf("_id", "type", "address", "body", "date")
+        val row = newestRow(Uri.parse("content://sms"), columns) ?: return
+        val id = row[0].toLongOrNull() ?: return
+        if (!ChangeDetectors.newSentSms(lastSentSmsId, id, row[1])) return
+        lastSentSmsId = id
+        dispatch(
+            TriggerContextInfo(
+                "sms_sent",
+                variables = mapOf(
+                    "sms_sender" to row[2], "sms_body" to row[3], "sms_number" to row[2], "sms_message" to row[3],
+                    "sms_sent_time" to (row[4].toLongOrNull()?.let { ms -> java.time.Instant.ofEpochMilli(ms).atZone(java.time.ZoneId.systemDefault()).toLocalDateTime().toString().substring(0, 19) } ?: ""),
+                ),
+            ),
+        )
+    }
+
     fun start() {
         if (running) return
         running = true
@@ -205,6 +277,7 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
         runCatching { context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, settingsObserver) }
         runCatching { context.contentResolver.registerContentObserver(Settings.Secure.CONTENT_URI, true, settingsObserver) }
         runCatching { context.contentResolver.registerContentObserver(Settings.Global.CONTENT_URI, true, settingsObserver) }
+        registerMediaAndSmsObservers()
         runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).addPrimaryClipChangedListener(clipboardListener) }
         startLocation()
         handler.postDelayed(calendarRunnable, TimeUnit.SECONDS.toMillis(30))
@@ -278,6 +351,8 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
         sensorManager.unregisterListener(sensorListener)
         sensorManager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)?.let { sensorManager.cancelTriggerSensor(motionTrigger, it) }
         runCatching { context.contentResolver.unregisterContentObserver(settingsObserver) }
+        runCatching { context.contentResolver.unregisterContentObserver(photoObserver) }
+        runCatching { context.contentResolver.unregisterContentObserver(smsObserver) }
         runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(clipboardListener) }
         runCatching { (context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(locationListener) }
         handler.removeCallbacksAndMessages(null)

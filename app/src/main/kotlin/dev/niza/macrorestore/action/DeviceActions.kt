@@ -217,8 +217,14 @@ class DeviceActions(private val ctx: ActionContext) : ActionHandler {
 
     private fun carMode(action: Action): ActionOutcome {
         val enter = action.string("mode", "enter") != "exit"
-        ctx.context.sendBroadcast(Intent(if (enter) UiModeManager.ACTION_ENTER_CAR_MODE else UiModeManager.ACTION_EXIT_CAR_MODE))
-        return ActionOutcome(true, if (enter) "已请求进入车载模式" else "已请求退出车载模式")
+        // 广播 ENTER_CAR_MODE/EXIT_CAR_MODE Android 10+ 只许系统发（模拟器实测 Permission Denial）；MacroDroid 用的是公开的 UiModeManager
+        val manager = ctx.context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager ?: return ActionOutcome.failure("设备没有 UiModeManager")
+        return try {
+            if (enter) manager.enableCarMode(UiModeManager.ENABLE_CAR_MODE_GO_CAR_HOME) else manager.disableCarMode(UiModeManager.DISABLE_CAR_MODE_GO_HOME)
+            ActionOutcome(true, if (enter) "已进入车载模式" else "已退出车载模式")
+        } catch (e: Exception) {
+            ActionOutcome.failure("车载模式切换失败：${e.message}")
+        }
     }
 
     private suspend fun clearAppData(action: Action, exec: ExecutionContext): ActionOutcome {

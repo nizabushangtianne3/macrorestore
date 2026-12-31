@@ -101,12 +101,15 @@ class MiscActions(private val ctx: ActionContext) : ActionHandler {
     }
 
     private fun headsUp(action: Action): ActionOutcome {
-        if (!Settings.System.canWrite(ctx.context)) return ActionOutcome.failure("缺少「修改系统设置」权限")
+        // MacroDroid 写的是 Global 表（heads_up_notifications_enabled），要 WRITE_SECURE_SETTINGS（ADB: pm grant … WRITE_SECURE_SETTINGS）；写成 System 会被系统拒绝
+        if (!ctx.has(android.Manifest.permission.WRITE_SECURE_SETTINGS)) {
+            return ActionOutcome.failure("需要 WRITE_SECURE_SETTINGS（可用 ADB：adb shell pm grant ${ctx.context.packageName} android.permission.WRITE_SECURE_SETTINGS，或 adb shell settings put global heads_up_notifications_enabled ${if (action.string("state", "on") != "off") 1 else 0}）")
+        }
         val on = action.string("state", "on") != "off"
-        return if (Settings.System.putInt(ctx.context.contentResolver, "heads_up_notifications_enabled", if (on) 1 else 0)) {
+        return if (Settings.Global.putInt(ctx.context.contentResolver, "heads_up_notifications_enabled", if (on) 1 else 0)) {
             ActionOutcome(true, if (on) "悬浮通知已开" else "悬浮通知已关")
         } else {
-            ActionOutcome.failure("这个 ROM 不开放悬浮通知开关（需系统应用）")
+            ActionOutcome.failure("这个 ROM 不开放悬浮通知开关")
         }
     }
 
@@ -226,14 +229,21 @@ class MiscActions(private val ctx: ActionContext) : ActionHandler {
     }
 
     private fun ledLight(action: Action): ActionOutcome {
-        if (!Settings.System.canWrite(ctx.context)) return ActionOutcome.failure("缺少「修改系统设置」权限")
         val on = action.string("state", "on") != "off"
-        return if (Settings.System.putInt(ctx.context.contentResolver, "notification_light_pulse", if (on) 1 else 0)) {
-            ActionOutcome(true, if (on) "通知呼吸灯已开" else "通知呼吸灯已关")
-        } else {
-            ActionOutcome.failure("写入失败")
+        if (!ctx.has(android.Manifest.permission.WRITE_SECURE_SETTINGS)) {
+            return ledHelp(on, "需要 WRITE_SECURE_SETTINGS")
+        }
+        return try {
+            // notification_light_pulse 在多数 ROM 上是系统私有设置，普通应用即使有 WRITE_SECURE_SETTINGS 也可能被拒（MacroDroid 同样要靠它的 helper 应用）
+            if (Settings.System.putInt(ctx.context.contentResolver, "notification_light_pulse", if (on) 1 else 0)) ActionOutcome(true, if (on) "通知呼吸灯已开" else "通知呼吸灯已关")
+            else ledHelp(on, "这个 ROM 不开放呼吸灯开关")
+        } catch (e: Exception) {
+            ledHelp(on, e.message ?: "系统拒绝写入")
         }
     }
+
+    private fun ledHelp(on: Boolean, reason: String) =
+        ActionOutcome.failure("$reason；可用 ADB：adb shell settings put system notification_light_pulse ${if (on) 1 else 0}")
 
     private suspend fun fileSelection(action: Action, exec: ExecutionContext): ActionOutcome {
         val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)

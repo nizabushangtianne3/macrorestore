@@ -214,7 +214,14 @@ object TriggerCatalog {
             simple("app_removed", "应用已卸载", "app", "📤", "app_removed", listOf(app), matcher = { t, ctx, _ -> contains(ctx["app_package"], t.string("app")) }, terms = listOf("卸载", "应用", "remove", "uninstall")),
             simple("app_enabled_changed", "应用被启用/禁用", "app", "🚫", "app_changed", listOf(app, FieldSpec("mode", "状态", FieldType.Choice(listOf(ChoiceOption("enabled", "已启用"), ChoiceOption("disabled", "已禁用"))), default = "enabled")), matcher = { t, ctx, _ -> contains(ctx["app_package"], t.string("app")) && (ctx["app_enabled"] == "true") == (t.string("mode") == "enabled") }, terms = listOf("启用", "禁用", "应用", "enable")),
             simple("call_active", "通话接通（摘机）", "call_sms", "📞", "call_state", matcher = { _, ctx, _ -> ctx["call_state"] == "active" }, terms = listOf("通话", "接通", "active", "offhook")),
-            simple("dial_number", "拨打电话（号码匹配）", "call_sms", "📞", "call_outgoing", listOf(FieldSpec("number", "号码（包含，留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["call_number"], t.string("number")) }, terms = listOf("拨号", "去电", "dial")),
+            // MacroDroid 的 DialNumberTrigger 盯的同样是 NEW_OUTGOING_CALL：号码精确相等，make_call 为假时拦下这通电话只跑宏
+            simple("dial_number", "拨打电话（号码匹配）", "call_sms", "📞", "call_state",
+                listOf(
+                    FieldSpec("number", "号码（精确匹配，留空任意）", FieldType.Text),
+                    FieldSpec("make_call", "匹配之后", FieldType.Choice(listOf(ChoiceOption("true", "正常拨出"), ChoiceOption("false", "拦截不拨出（Android 10+ 普通应用的拦截可能被系统忽略）"))), default = "true"),
+                ),
+                matcher = { t, ctx, _ -> ctx["call_state"] == "outgoing" && (t.string("number").isBlank() || ctx["call_number"] == t.string("number")) },
+                terms = listOf("拨号", "去电", "dial")),
             simple("device_unlocked", "设备解锁", "device", "🔓", "device_unlocked", terms = listOf("解锁", "unlock", "user_present")),
             simple("keyboard_open", "键盘弹出", "device", "⌨️", "keyboard_state", matcher = { _, ctx, _ -> ctx["keyboard"] == "open" }, terms = listOf("键盘", "弹出", "keyboard")),
             simple("keyboard_close", "键盘收起", "device", "⌨️", "keyboard_state", matcher = { _, ctx, _ -> ctx["keyboard"] == "closed" }, terms = listOf("键盘", "收起", "keyboard")),
@@ -225,8 +232,10 @@ object TriggerCatalog {
             simple("screen_content", "屏幕出现文字", "app", "🔍", "window_content", listOf(FieldSpec("text", "文字", FieldType.Text, required = true)), edge = true, matcher = { t, _, state -> state.screenTextContains(t.string("text")) == true }, terms = listOf("屏幕", "文字", "内容", "screen", "content")),
             simple("sensor_shake", "摇晃设备", "sensor", "📳", "shake", terms = listOf("摇晃", "shake")),
             simple("significant_motion", "显著运动", "sensor", "🚶", "significant_motion", terms = listOf("运动", "motion")),
-            simple("sensor_threshold", "传感器高于/低于", "sensor", "🌡️", "sensor_changed", listOf(FieldSpec("sensor", "传感器", FieldType.Choice(listOf(ChoiceOption("light_level", "环境光（lux）"), ChoiceOption("proximity", "距离（cm）"), ChoiceOption("acceleration", "加速度模长（m/s²）"))), default = "light_level"), FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "高于"), ChoiceOption("below", "低于"))), default = "above"), FieldSpec("value", "阈值", FieldType.Number, default = "100", required = true)), edge = true, matcher = { t, _, state ->
-                val raw = state.settingValue(if (t.string("sensor") == "acceleration") "acceleration" else t.string("sensor"))?.toDoubleOrNull() ?: return@simple false
+            simple("sensor_threshold", "传感器高于/低于", "sensor", "🌡️", "sensor_changed", listOf(FieldSpec("sensor", "传感器", FieldType.Choice(listOf(ChoiceOption("light_level", "环境光（lux）"), ChoiceOption("proximity", "距离（cm）"), ChoiceOption("acceleration", "加速度模长（m/s²）"))), default = "light_level"), FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "高于"), ChoiceOption("below", "低于"))), default = "above"), FieldSpec("value", "阈值", FieldType.Number, default = "100", required = true, help = "事件带原始读数 {light_level}（lux）{proximity}（cm）{acceleration}（m/s²）")), edge = true, matcher = { t, ctx, state ->
+                // 事件带的是原始数值（proximity 是厘米）；退回实时状态时距离只有 near/far，比不了阈值
+                val key = t.string("sensor")
+                val raw = ctx[key]?.toDoubleOrNull() ?: state.settingValue(key)?.toDoubleOrNull() ?: return@simple false
                 val target = t.string("value").toDoubleOrNull() ?: 0.0
                 if (t.string("mode") == "above") raw > target else raw < target
             }, terms = listOf("传感器", "光照", "距离", "sensor")),
@@ -430,7 +439,8 @@ object TriggerCatalog {
                 FieldSpec("latitude", "纬度", FieldType.Number, default = "39"),
                 FieldSpec("longitude", "经度", FieldType.Number, default = "116"),
             ),
-            eventTypes = setOf("sun_position"), matcher = { trigger, ctx, _ -> ctx.triggerGuid == trigger.guid },
+            // 到点由 AlarmReceiver 按触发器类型派发（AlarmScheduler 算日出日落时刻排闹钟），事件类型就是自己的 typeId
+            eventTypes = event("sunrise_sunset"), matcher = { trigger, ctx, _ -> ctx.triggerGuid == trigger.guid },
             searchTerms = listOf("日出", "日落", "太阳", "sun"),
         ),
         TriggerInfo(

@@ -55,6 +55,7 @@ class AppGraph(private val context: Context) {
         engine.submit(store.load())
         // 宏列表就绪后再派发「应用启动完成」，带 app_started 触发器的宏才能用上刚加载的宏与变量。
         engine.onEvent(TriggerContextInfo("app_started"))
+        dispatchPendingBootEvent()
     }
 
     fun save(macros: List<Macro>) {
@@ -69,6 +70,18 @@ class AppGraph(private val context: Context) {
     private val prefs get() = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
 
     fun dispatch(event: TriggerContextInfo) = engine.onEvent(event)
+
+    /**
+     * 「设备启动完成」：BootReceiver 把待派发记在偏好里（进程在接收器和服务之间被杀也不丢），这里等宏加载完再派发。
+     * 开机时进程往往先被无障碍服务拉起（Application.onCreate → start() 跑在 BootReceiver 之前），所以 BootReceiver 自己也要调一次，
+     * 否则标志写进去了却没人派发（模拟器实测：重启后 boot_completed 不触发）。
+     */
+    fun dispatchPendingBootEvent() {
+        val settings = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
+        if (!settings.getBoolean("pending_boot_event", false)) return
+        settings.edit().putBoolean("pending_boot_event", false).apply()
+        engine.onEvent(TriggerContextInfo("boot_completed"))
+    }
 
     /** 导入：按 id 合并，返回导入的宏数；文本不是合法文件时返回 0。 */
     fun importMacros(text: String): Int {

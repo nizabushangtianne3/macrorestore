@@ -325,7 +325,9 @@ class SystemActions(private val ctx: ActionContext) : ActionHandler {
 
     private fun openAppActivity(action: Action, exec: ExecutionContext): ActionOutcome {
         val packageName = exec.magic(action.string("app")).trim()
-        val activity = exec.magic(action.string("activity")).trim()
+        // 用户/选择器可能给 ".homepage.MainActivity" 这种简写；Intent.setClassName 不会展开前导点（模拟器实测），这里展开
+        var activity = exec.magic(action.string("activity")).trim()
+        if (activity.startsWith(".")) activity = packageName + activity
         if (packageName.isBlank() || activity.isBlank()) return ActionOutcome.failure("应用或 Activity 类名为空")
         val intent = Intent().setClassName(packageName, activity).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return try {
@@ -513,6 +515,8 @@ class SystemActions(private val ctx: ActionContext) : ActionHandler {
 
     /** Android 10+ 后台应用不能随意启动界面；有悬浮窗权限或应用自己在前台时才真正放行，否则照常发起并说明。 */
     private fun start(intent: Intent, fallback: String = "已尝试打开；后台打开界面需要授予「显示在其他应用上层」权限"): ActionOutcome {
+        // 动作从服务/广播上下文发起，不带 NEW_TASK 一律 AndroidRuntimeException（模拟器逐动作扫测抓到：通话记录、最后一张照片）
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (!ctx.canStartActivityFromBackground()) {
             runCatching { ctx.context.startActivity(intent) }
             return ActionOutcome(true, fallback)

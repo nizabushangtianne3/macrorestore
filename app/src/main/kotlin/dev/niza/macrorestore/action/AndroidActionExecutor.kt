@@ -193,18 +193,37 @@ class AndroidActionExecutor(private val context: Context, state: AndroidSystemSt
     }
 
     private fun expandStatusBar(): ActionOutcome {
+        // 首选隐藏的 StatusBarManager（只要普通的 EXPAND_STATUS_BAR 权限，不需要无障碍）；没有就退回无障碍全局动作
+        statusBar("expandNotificationsPanel")?.let { return it }
         val service = AccessibilityMonitor.instance ?: return ActionOutcome.failure("需要启用无障碍服务「${context.getString(R.string.accessibility_label)}」")
         return if (service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)) ActionOutcome.OK else ActionOutcome.failure("系统拒绝了展开通知栏")
     }
 
-    private fun collapseStatusBar(): ActionOutcome {
+    private suspend fun collapseStatusBar(): ActionOutcome {
+        // 反射 collapsePanels 在 targetSdk 高的设备上被隐藏 API 策略拒绝（模拟器 logcat：reflection, denied），所以先走 shell，再走无障碍
+        statusBar("collapsePanels")?.let { return it }
+        if (Shell.run("cmd statusbar collapse", asRoot = true) == true) return ActionOutcome.OK
+        // 通知栏/快捷设置展开时焦点窗口属于 SystemUI，这时按「返回」就是收起；不是 SystemUI 焦点时不能乱按
+        val service = AccessibilityMonitor.instance
+        if (service != null && service.rootInActiveWindow?.packageName?.toString() == "com.android.systemui" &&
+            service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        ) return ActionOutcome(true, "已收起通知栏（无障碍·返回）")
         return try {
+            // Android 12+ 对 targetSdk≥31 的应用不再投递这个广播，所以只是兜底
             context.sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-            ActionOutcome.OK
+            ActionOutcome(true, "已请求收起通知栏（系统可能忽略；建议 root/Shizuku 或启用无障碍服务）")
         } catch (e: SecurityException) {
-            ActionOutcome.failure("系统限制：后台应用不能收起通知栏（Android 12+）")
+            ActionOutcome.failure("系统限制：收起通知栏需要无障碍服务或 EXPAND_STATUS_BAR 权限")
         }
     }
+
+    /** 反射调 android.app.StatusBarManager 的隐藏方法（expandNotificationsPanel / collapsePanels），需要 EXPAND_STATUS_BAR（普通权限，清单已声明）。调用不了返回 null。 */
+    private fun statusBar(method: String): ActionOutcome? = runCatching {
+        val manager = context.getSystemService("statusbar") ?: return null
+        val result = manager.javaClass.getMethod(method).invoke(manager)
+        if (result is Boolean && !result) return null
+        ActionOutcome.OK
+    }.getOrElse { null }
 
     private fun has(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 

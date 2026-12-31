@@ -304,7 +304,8 @@ class DataActions(private val ctx: ActionContext) : ActionHandler {
         }
         manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_NORMAL)
         try {
-            withTimeoutOrNull(2_000) { deferred.await() }
+            // 传感器存在但一直不来事件（部分模拟器/ROM 要数值变化才上报）要说清楚，别报成「没有这个传感器」
+            withTimeoutOrNull(2_000) { deferred.await() } ?: throw IllegalStateException("传感器存在但 2 秒内没有读到数据")
         } finally {
             manager.unregisterListener(listener)
         }
@@ -362,7 +363,7 @@ class DataActions(private val ctx: ActionContext) : ActionHandler {
     }
 
     private fun dataUsed(action: Action, exec: ExecutionContext): ActionOutcome {
-        val mb = DataUsage.mbThisMonth(ctx.context) ?: return ActionOutcome.failure("读不到流量统计（需要电话权限或设备不支持）")
+        val mb = DataUsage.mbThisMonth(ctx.context) ?: return ActionOutcome.failure("读不到流量统计（需要「使用情况访问」+ 电话权限；部分模拟器/ROM 不对外提供）")
         exec.setVariable(action.string("scope", "local"), action.string("variable"), mb.toString())
         return ActionOutcome(true, "本月已用 $mb MB")
     }
