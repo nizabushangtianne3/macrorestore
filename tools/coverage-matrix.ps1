@@ -34,6 +34,10 @@ $done = @{
     # 第七批：秒表、蓝牙信标、邮件（按常见邮件应用通知）、最近任务、抽屉、logcat（需 ADB 授 READ_LOGS）、活动识别（Play 服务）
     StopwatchTrigger='stopwatch'; BluetoothBeaconTrigger='bluetooth_beacon'; EmailReceivedTrigger='email_received'; RecentAppsTrigger='recent_apps'; DrawerOpenCloseTrigger='drawer_open|drawer_close'
     InvokedByDrawerTrigger='invoked_by'; LogcatTrigger='logcat_line'; SystemLogTrigger='logcat_line'; ActivityRecognitionTrigger='user_activity'
+    # 第八批：设备管理器解锁失败、电源菜单/助手/滑动（无障碍推断）、截图内容（系统 UI 通知 + 截屏 OCR）、Wear/Pebble 手机侧、Shizuku、工作资料、链接/文件打开（VIEW 入口）
+    FailedLoginTrigger='failed_login'; PowerButtonLongPressTrigger='power_menu'; AssistantActivatedTrigger='assistant_activated'; GoogleAssistantTrigger='assistant_activated'; HomeButtonLongPressTrigger='assistant_activated'
+    SwipeTrigger='swipe'; ScreenshotContentTrigger='screenshot_taken'; AndroidWearTrigger='wear_message'; WearOsComplicationClickTrigger='wear_data'; PebbleTrigger='pebble_message'
+    ShizukuStoppedTrigger='shizuku_started|shizuku_stopped'; WorkProfileTrigger='work_profile_on|work_profile_off'; LinkOpenedTrigger='link_opened'; FileOpenedTrigger='file_opened'; InvokedByPowerMenuTrigger='invoked_by'
   }
   action = @{
     ToastAction='toast'; NotificationAction='notification'; VibrateAction='vibrate'; SetVariableAction='set_variable'; IfConditionAction='if'; ElseAction='else'; EndIfAction='end_if'
@@ -84,6 +88,8 @@ $done = @{
     # 第七批
     GotoAction='goto_label|label'; CheckImageOnScreenAction='check_image_on_screen'; ConfigureWidgetButtonAction='refresh_widget'; RefreshWidgetAction='refresh_widget'; CreateChartAction='chart_add'
     HeadsUpNotificationsAction='heads_up'; MacroDroidDrawerAction='open_drawer'; PinUnlockAction='pin_unlock'
+    # 第八批：Wear/Pebble 手机侧消息、恢复通知（本应用清除前的快照）、音频转录（OpenAI 兼容 /audio/transcriptions）
+    AndroidWearAction='wear_message|wear_data'; WearOsComplicationAction='wear_data'; PebbleAction='pebble_message'; RestoreNotificationsAction='restore_notifications'; TranscribeAudioAction='transcribe_audio'
   }
   constraint = @{
     AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'
@@ -107,26 +113,21 @@ $done = @{
     USBTetheringConstraint='usb_tethering'
     DrawerStateConstraint='drawer_open'; SpeakingTextConstraint='speaking_text'
     LogicConstraint='logic'
+    # 第八批
+    QuickTileStateConstraint='quick_tile_added|quick_tile_pressed'; ShizukuStateConstraint='shizuku_available'; WorkProfileConstraint='work_profile_on'
   }
 }
 # 现代 Android 上普通应用做不到、或依赖特定生态的条目：标为 infeasible 并写明原因，不算「待还原」也不冒充已还原。
 $infeasible = @{
   trigger = @{
-    AndroidWearTrigger='需要配套手表应用/厂商 SDK'; PebbleTrigger='Pebble 已停服且需配套应用'; WearOsComplicationClickTrigger='需 Wear OS 表盘 complication 配套应用'
-    AssistantActivatedTrigger='助手激活由系统监听，无公开 API'; GoogleAssistantTrigger='同上，无公开 API'; FailedLoginTrigger='需系统/设备管理器监听解锁失败'
-    FileOpenedTrigger='文件被打开无公开 API（FileObserver 只能看修改）'; FingerprintGestureTrigger='FingerprintGestureController 已从公开 SDK 移除'
-    HomeButtonLongPressTrigger='需系统级按键拦截'; PowerButtonLongPressTrigger='需系统级按键拦截'; InvokedByPowerMenuTrigger='长按电源菜单由系统控制'
-    LinkOpenedTrigger='系统不广播链接打开事件'; ScreenshotContentTrigger='系统不广播截图事件'; ShizukuStoppedTrigger='需集成 Shizuku 库并由用户配置'
-    SwipeTrigger='全局滑动手势无公开 API'; WorkProfileTrigger='工作资料切换事件不对外广播'
+    FingerprintGestureTrigger='FingerprintGestureController 已从公开 SDK 移除'
   }
   action = @{
-    AndroidWearAction='需要配套手表应用'; PebbleAction='Pebble 已停服'; WearOsComplicationAction='需 Wear OS 配套应用'
     CameraNotificationCircleAction='Android 15 相机挖孔通知圈是系统设置，无公开接口'; JavaAction='Android 不能在运行时编译 Java'
-    RestoreNotificationsAction='无法重发其他应用的通知'; SamsungRoutinesAction='三星 Routines 为私有接口'; TranscribeAudioAction='系统语音识别只接受麦克风，文件转录需云端模型'
+    SamsungRoutinesAction='三星 Routines 为私有接口'
   }
   constraint = @{
-    CameraCircleShowingConstraint='相机通知圈是系统设置，无公开接口'; PebbleConstraint='Pebble 已停服'; QuickTileStateConstraint='其他应用磁贴状态不公开'
-    ShizukuStateConstraint='需集成 Shizuku'; WorkProfileConstraint='需托管资料环境'
+    CameraCircleShowingConstraint='相机通知圈是系统设置，无公开接口'; PebbleConstraint='Pebble 已停服'
   }
 }
 $skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }

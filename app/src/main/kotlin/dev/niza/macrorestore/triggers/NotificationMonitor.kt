@@ -4,6 +4,11 @@ import android.app.Notification
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import dev.niza.macrorestore.AppGraph
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** 通知监听：任何应用发出通知都派发 notification_posted（跳过自己、分组摘要和常驻通知）。 */
 class NotificationMonitor : NotificationListenerService() {
@@ -28,6 +33,16 @@ class NotificationMonitor : NotificationListenerService() {
         val extras = notification.extras
         val title = extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() ?: ""
         val text = (extras.getCharSequence(android.app.Notification.EXTRA_BIG_TEXT) ?: extras.getCharSequence(android.app.Notification.EXTRA_TEXT))?.toString() ?: ""
+        // 系统截图通知：稍等再截一张当前屏幕做 OCR，给「截图内容」触发器用
+        if (sbn.packageName == "com.android.systemui" && (title + text).let { it.contains("截图") || it.contains("Screenshot", ignoreCase = true) }) {
+            scope.launch {
+                delay(800)
+                val screenText = AccessibilityMonitor.instance?.captureScreen()?.let { bitmap -> dev.niza.macrorestore.action.Ocr.extract(bitmap).also { bitmap.recycle() } } ?: ""
+                AppGraph.graph(this@NotificationMonitor).dispatch(
+                    TriggerContextInfo("screenshot_taken", variables = mapOf("screenshot_title" to title, "screenshot_text" to screenText.orEmpty())),
+                )
+            }
+        }
         AppGraph.graph(this).dispatch(
             TriggerContextInfo(
                 "notification_posted",
@@ -55,8 +70,25 @@ class NotificationMonitor : NotificationListenerService() {
 
     fun clear(packageFilter: String?): Int {
         val targets = snapshot(packageFilter)
+        clearedSnapshot = targets
         if (packageFilter.isNullOrEmpty()) cancelAllNotifications() else targets.forEach { cancelNotification(it.key) }
         return targets.size
+    }
+
+    /** 「清除通知」时记下的快照，供「恢复通知」按原样重发（图标可能因资源归属显示为默认图标）。 */
+    @Volatile
+    var clearedSnapshot: List<Snapshot> = emptyList()
+        private set
+
+    /** 把快照里的通知按原样重发到本应用名下；返回成功的条数。 */
+    fun restore(): Int {
+        val manager = androidx.core.app.NotificationManagerCompat.from(this)
+        var restored = 0
+        clearedSnapshot.forEachIndexed { index, snapshot ->
+            val notification = snapshot.notification ?: return@forEachIndexed
+            runCatching { manager.notify(50_000 + index, notification) }.onSuccess { restored++ }
+        }
+        return restored
     }
 
     /** 媒体类通知里带 MediaSession 令牌：读出「标题 - 艺术家」作为当前曲目。 */
@@ -96,6 +128,8 @@ class NotificationMonitor : NotificationListenerService() {
     )
 
     companion object {
+        private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
         @Volatile
         var instance: NotificationMonitor? = null
             private set

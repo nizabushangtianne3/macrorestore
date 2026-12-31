@@ -53,6 +53,7 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         MacroService.start(this)
         requestMissingRuntimePermissions()
+        if (dev.niza.macrorestore.common.ShizukuBridge.shouldAsk()) dev.niza.macrorestore.common.ShizukuBridge.requestPermission(1001)
     }
 
     /** 只弹还没给的危险权限；拒绝过的不再反复骚扰，权限页里有入口。 */

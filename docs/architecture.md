@@ -20,14 +20,14 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 
 | 包 | 放什么 |
 | --- | --- |
-| `common/` | `SelectableItem`（`ItemConfig` → `IdentifiedItem` → `SelectableItem`）、`FieldSpec`/`FieldType`/`ItemSummaries`、`Catalogs`、三个端口（`SystemState`/`VariableStore`/`ActionExecutor`）、`MagicText`、`Expression`、`ScheduleCalc`、`AndroidSystemState` |
-| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AlarmScheduler`、`NotificationMonitor`（含曲目读取）、`AccessibilityMonitor`（键盘/Toast/点击/内容变化/按键）、`ExtraMonitors`（摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气）、`IntentReceivers`（Intent/Locale 插件/数据短信/收到分享）、`QuickTileService`、`WeatherCache` |
-| `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor`（老分支 + 处理器链）、`ActionContext`/`ActionHandler`/`EngineConnector`/`EngineBridge`，处理器：`MacroControlActions`（含互斥锁/等待触发器/秒表/分类触发器启停/宏导入导出）、`DialogActions`、`FileActions`、`NetworkActions`、`MediaActions`、`SystemActions`、`DeviceActions`（含 `Shell`）、`UiActions`、`DataActions`（含 `JsonPaths`、`Crypto`、`LocationFix`）、`OverlayActions`、`VisionActions`（截图/录像/像素/二维码/OCR）、`SpeechActions`、`AiActions`（OpenAI 兼容接口）、`MiscActions` |
+| `common/` | `SelectableItem`（`ItemConfig` → `IdentifiedItem` → `SelectableItem`）、`FieldSpec`/`FieldType`/`ItemSummaries`、`Catalogs`、三个端口（`SystemState`/`VariableStore`/`ActionExecutor`）、`MagicText`、`Expression`、`ScheduleCalc`、`AndroidSystemState`、`Admin`（设备管理器：是否启用/申请激活/禁用相机）、`ShizukuBridge`（Shizuku 绑定/断开 → `shizuku_state` 事件，可用性给约束） |
+| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AdminReceiver`（设备管理器：解锁失败 → `failed_login`）、`AlarmScheduler`、`NotificationMonitor`（曲目读取、清除通知快照、系统截图通知 → 截屏 OCR → `screenshot_taken`）、`AccessibilityMonitor`（键盘/Toast/点击/内容变化/按键/滚动、电源菜单与助手窗口推断、`captureScreen`）、`ExtraMonitors`（摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气/工作资料）、`IntentReceivers`（Intent/Locale 插件/数据短信/收到分享/`ACTION_VIEW`）、`WearListenerService`（Wear 消息/数据项）与 `PebbleMessageReceiver`、`QuickTileService`、`WeatherCache` |
+| `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor`（老分支 + 处理器链）、`ActionContext`/`ActionHandler`/`EngineConnector`/`EngineBridge`，处理器：`MacroControlActions`（含互斥锁/等待触发器/秒表/分类触发器启停/宏导入导出）、`DialogActions`、`FileActions`、`NetworkActions`、`MediaActions`、`SystemActions`、`DeviceActions`（含 `Shell`、恢复通知、禁用相机）、`UiActions`、`DataActions`（含 `JsonPaths`、`Crypto`、`LocationFix`）、`OverlayActions`、`VisionActions`（截图/录像/像素/二维码）与 `Ocr`（ML Kit，供截图内容触发器复用）、`SpeechActions`、`AiActions`（OpenAI 兼容接口：文本与 `/audio/transcriptions` 转录）、`WearableActions`（Wear 消息/数据项、Pebble AppMessage）、`MiscActions` |
 | `constraint/` | `Constraint`、`ConstraintInfo`、`ConstraintCatalog` |
 | `macro/` | `Macro`、`MacroEngine`、`ExecutionContext`、`LogEntry`、`MacroRunResult`、`LogLevel` |
 | `common/`（续） | `Stopwatches`：命名秒表，`{stopwatch_名字}` 读取 |
 | `data/` | `MacroFile`/`MacroJson`、`MacroFileStore`、`SharedPreferencesVariableStore` |
-| `service/` | `MacroService` 前台服务 |
+| `service/` | `MacroService` 前台服务；`MacroControlsService`（电源菜单「设备控制」面板：每个启用的宏一个按钮，点了以 `power_menu` 方式调用） |
 | `notification/` | 通知渠道、`Notifier`（宏通知） |
 | `ui/` | Compose 界面；`DialogBus`/`DialogHostActivity`（宏对话框宿主）、`MediatorBus`/`MediatorActivity`（替宏启动相机等并等结果） |
 
@@ -99,11 +99,15 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | 位置 | 职责 |
 | --- | --- |
 | `AppGraph` | 手工装配：引擎、文件存储、全局变量、调度器、执行器都是进程级单例；`save()` 写文件并 `engine.submit`；监听 `engine.macros` 变化后 `AlarmScheduler.reconcile` |
-| `service/MacroService` | 前台服务（`specialUse`）：常驻通知 + 动态注册 `SystemEventReceiver`、`CallMonitor`、WiFi `NetworkCallback`。只在界面启动和开机时拉起 |
+| `service/MacroService` | 前台服务（`specialUse`）：常驻通知 + 动态注册 `SystemEventReceiver`、`CallMonitor`、WiFi `NetworkCallback`、Pebble `RECEIVE_<uuid>` 接收器，并启动 `ShizukuBridge`。只在界面启动和开机时拉起 |
 | `triggers/ManifestReceivers` | `BootReceiver`（开机/升级后拉服务）、`SmsReceiver`、`OutgoingCallReceiver`、`AlarmReceiver`：清单登记，进程被杀后也能把宏跑起来 |
+| `triggers/AdminReceiver` | `DeviceAdminReceiver`，清单里带 `BIND_DEVICE_ADMIN` 与 `@xml/device_admin`：解锁失败派发 `failed_login`；用户需在系统设置里主动启用，`Admin.requestActivate` 会拉起系统页 |
+| `triggers/WearListenerService` | `WearableListenerService`：手表侧配套应用发来的消息 → `wear_message`，数据项变化 → `wear_data`（键值展开进上下文变量） |
+| `service/MacroControlsService` | `ControlsProviderService`（Android 11+）：`createPublisherForAllAvailable` 列出启用的宏，`performControlAction` 调 `launchMacroById(id, "power_menu")` |
+| `common/ShizukuBridge` | `Shizuku.addBinderReceivedListener/DeadListener` → `shizuku_state(available)`；`isAvailable()` 给 `shizuku_available` 约束；`MainActivity.onStart` 在未授权时 `requestPermission` |
 | `triggers/AlarmScheduler` | 把 `timer` / `day_time` 触发器的下一次时刻交给 `AlarmManager`；周期触发器以「上次排定时刻」为基准累加，睡过几个周期只补一次 |
-| `triggers/NotificationMonitor` | `NotificationListenerService`，跳过自己、分组摘要、常驻通知 |
-| `triggers/AccessibilityMonitor` | 只看 `TYPE_WINDOW_STATE_CHANGED` 报前台包名（派发 opened/closed 两个事件）与锁屏；不读屏 |
+| `triggers/NotificationMonitor` | `NotificationListenerService`，跳过自己、分组摘要、常驻通知；「清除通知」动作前记快照供「恢复通知」重发；看到 SystemUI 的截图通知后 800 ms 截屏 OCR 派发 `screenshot_taken(screenshot_text)` |
+| `triggers/AccessibilityMonitor` | `TYPE_WINDOW_STATE_CHANGED` 报前台包名（opened/closed）与锁屏，窗口类名含 `GlobalActions` → `power_menu`，Google/Gemini 等助手包的 Search/Assistant 窗口 → `assistant_activated`，`TYPE_VIEW_SCROLLED` 按 scrollDelta 推方向 → `swipe(direction)`（800 ms 去抖）；界面自动化与 `captureScreen` 读屏需 `canRetrieveWindowContent` |
 | `ui/` | `MacroListScreen`、`MacroEditorScreen`（四个 Tab）、`ItemDialogs`（选择器、按字段声明生成的表单、条目级约束、应用选择器）、`LogScreen`、`PermissionsCard` |
 
 ## 8. 怎么加一种触发器 / 动作 / 约束

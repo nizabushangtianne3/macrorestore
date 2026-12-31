@@ -184,6 +184,15 @@ class AndroidSystemState(private val context: Context) : SystemState {
 
     override fun speakingText(): Boolean = dev.niza.macrorestore.common.SpeechState.speaking
 
+    override fun workProfileOn(): Boolean? {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return null
+        val manager = context.getSystemService(Context.USER_SERVICE) as? android.os.UserManager ?: return null
+        val work = manager.userProfiles.firstOrNull { it != android.os.Process.myUserHandle() } ?: return null
+        return runCatching { !manager.isQuietModeEnabled(work) }.getOrNull()
+    }
+
+    override fun deviceAdminActive(): Boolean = Admin.isActive(context)
+
     private fun has(permission: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
 
     private fun recentPackageFromUsageStats(): String? {

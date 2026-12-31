@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.Path
 import android.os.Bundle
+import android.os.SystemClock
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -35,6 +36,16 @@ class AccessibilityMonitor : AccessibilityService() {
         val className = event.className?.toString().orEmpty()
         if (className.contains("Recents", ignoreCase = true) || className.contains("Overview", ignoreCase = true)) {
             AppGraph.graph(this).dispatch(TriggerContextInfo("recent_apps"))
+            return
+        }
+        // 长按电源键弹出的全局操作菜单（SystemUI 的 GlobalActions 窗口）
+        if (className.contains("GlobalActions", ignoreCase = true)) {
+            AppGraph.graph(this).dispatch(TriggerContextInfo("power_menu"))
+            return
+        }
+        // 助手被唤起（长按主页键/说 Hey Google）：Google 应用或 Gemini 的搜索/助手窗口
+        if (packageName in ASSISTANT_PACKAGES && (className.contains("Search", ignoreCase = true) || className.contains("Assistant", ignoreCase = true))) {
+            AppGraph.graph(this).dispatch(TriggerContextInfo("assistant_activated", variables = mapOf("assistant_package" to packageName)))
             return
         }
         if (isInputMethod(packageName)) {
@@ -86,6 +97,19 @@ class AccessibilityMonitor : AccessibilityService() {
                 lastContentDispatch = now
                 AppGraph.graph(this).dispatch(TriggerContextInfo("window_content", variables = mapOf("content_package" to packageName)))
             }
+            AccessibilityEvent.TYPE_VIEW_SCROLLED -> {
+                val now = SystemClock.uptimeMillis()
+                if (now - lastScrollAt < 800) return
+                lastScrollAt = now
+                val dx = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaX else 0
+                val dy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) event.scrollDeltaY else 0
+                val direction = when {
+                    Math.abs(dy) >= Math.abs(dx) && dy != 0 -> if (dy > 0) "up" else "down"
+                    dx != 0 -> if (dx > 0) "left" else "right"
+                    else -> "unknown"
+                }
+                AppGraph.graph(this).dispatch(TriggerContextInfo("swipe", variables = mapOf("direction" to direction, "swipe_package" to packageName)))
+            }
         }
     }
 
@@ -119,6 +143,7 @@ class AccessibilityMonitor : AccessibilityService() {
 
     private var keyRepeat = 0
     private var lastContentDispatch = 0L
+    private var lastScrollAt = 0L
 
     override fun onInterrupt() = Unit
 
@@ -244,5 +269,7 @@ class AccessibilityMonitor : AccessibilityService() {
             private set
 
         private val IGNORED_PACKAGES = setOf("com.android.systemui", "com.android.inputmethod.latin", "android")
+
+        private val ASSISTANT_PACKAGES = setOf("com.google.android.googlequicksearchbox", "com.google.android.apps.assistant", "com.google.android.apps.bard", "com.microsoft.cortana", "com.amazon.dee.app")
     }
 }

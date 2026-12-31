@@ -81,6 +81,12 @@ interface SystemState {
 
     /** 本应用 TTS 是否正在播报。 */
     fun speakingText(): Boolean = false
+
+    /** 工作资料当前是否开启（没有工作资料或读不到返回 null）。 */
+    fun workProfileOn(): Boolean? = null
+
+    /** 本应用是否已启用为设备管理器。 */
+    fun deviceAdminActive(): Boolean = false
 }
 
 /** 全局变量存储：跨宏共享、重启后仍在。 */

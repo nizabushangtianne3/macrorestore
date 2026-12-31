@@ -63,6 +63,8 @@ class MacroService : android.app.Service() {
         startRecordingCallback(graph)
         startWebhookServer()
         registerDataSmsReceivers(graph)
+        registerPebbleReceivers(graph)
+        dev.niza.macrorestore.common.ShizukuBridge.start(this, graph::dispatch)
         // 宏跑完就刷新小部件上的「上次运行」
         val scope = CoroutineScope(Dispatchers.Main.immediate)
         widgetScope = scope
@@ -143,6 +145,20 @@ class MacroService : android.app.Service() {
                 dataSmsReceivers += receiver
             }
         }
+    }
+
+    /** Pebble AppMessage：每个配置了的 UUID 一个动态接收器（PebbleKit 的 action 是 RECEIVE_<uuid>）。 */
+    private fun registerPebbleReceivers(graph: AppGraph) {
+        graph.engine.macros.value.flatMap { it.triggers }.filter { it.enabled && it.typeId == "pebble_message" }
+            .mapNotNull { it.config["uuid"]?.trim()?.takeIf { uuid -> uuid.isNotEmpty() } }
+            .distinct()
+            .forEach { uuid ->
+                runCatching {
+                    val receiver = dev.niza.macrorestore.triggers.PebbleMessageReceiver()
+                    registerReceiver(receiver, IntentFilter("com.getpebble.action.RECEIVE_$uuid"))
+                    dataSmsReceivers += receiver
+                }
+            }
     }
 
     private fun startForegroundNotification() {

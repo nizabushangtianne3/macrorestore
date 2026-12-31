@@ -66,6 +66,21 @@ class DataSmsReceiver : BroadcastReceiver() {
 class ShareReceiverActivity : android.app.Activity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == Intent.ACTION_VIEW) {
+            val uri = intent.data
+            val isLink = uri?.scheme in setOf("http", "https")
+            AppGraph.graph(this).dispatch(
+                TriggerContextInfo(
+                    if (isLink) "link_opened" else "file_opened",
+                    variables = mapOf(
+                        "open_uri" to uri?.toString().orEmpty(), "open_mime" to intent.type.orEmpty(),
+                        "open_scheme" to uri?.scheme.orEmpty(), "open_title" to intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty(),
+                    ),
+                ),
+            )
+            finish()
+            return
+        }
         val text = intent.getStringExtra(Intent.EXTRA_TEXT) ?: intent.clipData?.getItemAt(0)?.text?.toString().orEmpty()
         val uri = if (Intent.ACTION_SEND == intent.action) (intent.getParcelableExtra<android.net.Uri>(Intent.EXTRA_STREAM) ?: intent.clipData?.getItemAt(0)?.uri) else null
         AppGraph.graph(this).dispatch(

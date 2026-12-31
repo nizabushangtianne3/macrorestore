@@ -4,9 +4,9 @@
 
 | 类别 | MacroDroid 类型类 | 已还原 | 普通 App 做不到 | 待还原 |
 | --- | --- | --- | --- | --- |
-| 触发器 | 147 | 131 | 16 | 0 |
-| 动作 | 236 | 228 | 8 | 0 |
-| 约束 | 89 | 84 | 5 | 0 |
+| 触发器 | 147 | 146 | 1 | 0 |
+| 动作 | 236 | 233 | 3 | 0 |
+| 约束 | 89 | 87 | 2 | 0 |
 
 ## 触发器
 
@@ -15,10 +15,12 @@
 - `AccessibilityServiceStateTrigger` → `accessibility_enabled|accessibility_disabled`
 - `ActivityRecognitionTrigger` → `user_activity`
 - `AirplaneModeTrigger` → `airplane_mode_on|airplane_mode_off`
+- `AndroidWearTrigger` → `wear_message`
 - `AppActivityLaunchedTrigger` → `app_activity_launched`
 - `AppEnabledTrigger` → `app_enabled_changed`
 - `ApplicationInstalledRemovedTrigger` → `app_installed|app_removed`
 - `ApplicationLaunchedTrigger` → `app_opened`
+- `AssistantActivatedTrigger` → `assistant_activated`
 - `AutoRotateChangeTrigger` → `state_auto_rotate`
 - `AutoSyncChangeTrigger` → `state_auto_sync`
 - `BatteryLevelTrigger` → `battery_level`
@@ -50,15 +52,19 @@
 - `EmailReceivedTrigger` → `email_received`
 - `EmptyTrigger` → `manual`
 - `ExternalPowerTrigger` → `power_connected|power_disconnected`
+- `FailedLoginTrigger` → `failed_login`
 - `FileChangedTrigger` → `file_changed`
+- `FileOpenedTrigger` → `file_opened`
 - `FlipDeviceTrigger` → `state_face`
 - `FloatingButtonTrigger` → `manual`
 - `FloatingTextClickedTrigger` → `invoked_by`
 - `FloatingTextShownHiddenTrigger` → `overlay_shown`
 - `FoldAngleTrigger` → `state_fold_angle`
 - `GeofenceTrigger` → `location`
+- `GoogleAssistantTrigger` → `assistant_activated`
 - `GPSEnabledTrigger` → `state_gps`
 - `HeadphonesTrigger` → `headphones_plugged|headphones_unplugged`
+- `HomeButtonLongPressTrigger` → `assistant_activated`
 - `HotspotTrigger` → `state_hotspot`
 - `HttpServerTrigger` → `webhook_received`
 - `IncomingCallTrigger` → `call_incoming`
@@ -71,6 +77,7 @@
 - `InvokedByNotificationTrigger` → `invoked_by`
 - `InvokedByOptionDialogTrigger` → `invoked_by`
 - `InvokedByOverlayBarTrigger` → `invoked_by`
+- `InvokedByPowerMenuTrigger` → `invoked_by`
 - `InvokedByQuickRunTrigger` → `manual`
 - `InvokedByRunMacroTrigger` → `invoked_by_macro`
 - `InvokedBySceneTrigger` → `invoked_by`
@@ -79,6 +86,7 @@
 - `IpAddressChangeTrigger` → `ip_address_changed`
 - `KeyboardOpenCloseTrigger` → `keyboard_open|keyboard_close`
 - `LightSensorTrigger` → `state_light_level`
+- `LinkOpenedTrigger` → `link_opened`
 - `LocalePluginTrigger` → `locale_plugin`
 - `LocationTrigger` → `location`
 - `LogcatTrigger` → `logcat_line`
@@ -102,7 +110,9 @@
 - `NotificationTrigger` → `notification_posted`
 - `OrientationTrigger` → `state_orientation`
 - `OutgoingCallTrigger` → `call_outgoing`
+- `PebbleTrigger` → `pebble_message`
 - `PhotoTakenTrigger` → `photo_taken`
+- `PowerButtonLongPressTrigger` → `power_menu`
 - `PowerButtonToggleTrigger` → `screen_on|screen_off`
 - `PriorityModeTrigger` → `state_priority_mode`
 - `ProximityTrigger` → `state_proximity`
@@ -111,11 +121,13 @@
 - `RegularIntervalTrigger` → `timer`
 - `ScreenContentTrigger` → `screen_content`
 - `ScreenOnOffTrigger` → `screen_on|screen_off`
+- `ScreenshotContentTrigger` → `screenshot_taken`
 - `SensorTrigger` → `sensor_threshold`
 - `SeparatorTrigger` → `manual`
 - `ShakeDeviceTrigger` → `sensor_shake`
 - `ShareFileTrigger` → `share_received`
 - `ShareTextTrigger` → `share_received`
+- `ShizukuStoppedTrigger` → `shizuku_started|shizuku_stopped`
 - `ShortcutTrigger` → `manual`
 - `SignalOnOffTrigger` → `state_signal`
 - `SilentModeTrigger` → `state_ringer_mode`
@@ -125,6 +137,7 @@
 - `SpotifyTrigger` → `media_track_changed`
 - `StopwatchTrigger` → `stopwatch`
 - `SunriseSunsetTrigger` → `sunrise_sunset`
+- `SwipeTrigger` → `swipe`
 - `SystemLogTrigger` → `logcat_line`
 - `SystemSettingTrigger` → `system_setting_changed`
 - `SystemTimeTrigger` → `system_time_changed`
@@ -137,12 +150,14 @@
 - `VolumeButtonTrigger` → `key_pressed`
 - `VolumeLongPressTrigger` → `key_pressed`
 - `VpnTrigger` → `state_vpn`
+- `WearOSComplicationClickTrigger` → `wear_data`
 - `WeatherTrigger` → `weather`
 - `WebHook2wayTrigger` → `webhook_received`
 - `WebHookTrigger` → `webhook_received`
 - `WidgetPressedTrigger` → `manual`
 - `WifiConnectionTrigger` → `wifi_connected|wifi_disconnected`
 - `WifiSSIDTrigger` → `wifi_connected`
+- `WorkProfileTrigger` → `work_profile_on|work_profile_off`
 
 **待还原**：
 
@@ -150,22 +165,7 @@
 
 **普通应用做不到（原因）**：
 
-- `AndroidWearTrigger`：需要配套手表应用/厂商 SDK
-- `AssistantActivatedTrigger`：助手激活由系统监听，无公开 API
-- `FailedLoginTrigger`：需系统/设备管理器监听解锁失败
-- `FileOpenedTrigger`：文件被打开无公开 API（FileObserver 只能看修改）
 - `FingerprintGestureTrigger`：FingerprintGestureController 已从公开 SDK 移除
-- `GoogleAssistantTrigger`：同上，无公开 API
-- `HomeButtonLongPressTrigger`：需系统级按键拦截
-- `InvokedByPowerMenuTrigger`：长按电源菜单由系统控制
-- `LinkOpenedTrigger`：系统不广播链接打开事件
-- `PebbleTrigger`：Pebble 已停服且需配套应用
-- `PowerButtonLongPressTrigger`：需系统级按键拦截
-- `ScreenshotContentTrigger`：系统不广播截图事件
-- `ShizukuStoppedTrigger`：需集成 Shizuku 库并由用户配置
-- `SwipeTrigger`：全局滑动手势无公开 API
-- `WearOSComplicationClickTrigger`：需 Wear OS 表盘 complication 配套应用
-- `WorkProfileTrigger`：工作资料切换事件不对外广播
 
 ## 动作
 
@@ -180,6 +180,7 @@
 - `AllowLEDNotificationLightAction` → `allow_led_light`
 - `AmbientDisplayAction` → `set_ambient_display`
 - `AndroidShortcutsAction` → `launch_shortcut`
+- `AndroidWearAction` → `wear_message|wear_data`
 - `AnimationOverlayAction` → `overlay_animation`
 - `AnswerCallAction` → `answer_call`
 - `ArrayManipulationAction` → `array_manipulate`
@@ -312,6 +313,7 @@
 - `OverlayDialogAction` → `overlay_dialog`
 - `ParentAction` → `if`
 - `PauseAction` → `wait`
+- `PebbleAction` → `pebble_message`
 - `PinUnlockAction` → `pin_unlock`
 - `PlaySoundAction` → `play_tone`
 - `PressBackAction` → `press_back`
@@ -326,6 +328,7 @@
 - `RecordVideoAction` → `record_video`
 - `RefreshWidgetAction` → `refresh_widget`
 - `RejectCallAction` → `reject_call`
+- `RestoreNotificationsAction` → `restore_notifications`
 - `RewriteTextAction` → `ai_text`
 - `SayTimeAction` → `say_time`
 - `ScreenOnAction` → `screen_on`
@@ -384,6 +387,7 @@
 - `TextManipulationAction` → `text_manipulate`
 - `ToastAction` → `toast`
 - `TouchScreenAction` → `ui_click|ui_gesture`
+- `TranscribeAudioAction` → `transcribe_audio`
 - `TranslateTextAction` → `ai_text`
 - `UDPCommandAction` → `udp_command`
 - `UIInteractionAction` → `ui_click|ui_input_text|ui_gesture`
@@ -395,6 +399,7 @@
 - `VoiceSearchAction` → `voice_search`
 - `VolumeIncrementDecrementAction` → `volume_up_down`
 - `WaitUntilTriggerAction` → `wait_until_trigger`
+- `WearOsComplicationAction` → `wear_data`
 - `WebHook2wayResponseAction` → `http_server_response`
 - `WhatsAppAction` → `whatsapp`
 - `WifiSSIDScanAction` → `wifi_ssid_scan`
@@ -406,14 +411,9 @@
 
 **普通应用做不到（原因）**：
 
-- `AndroidWearAction`：需要配套手表应用
 - `CameraNotificationCircleAction`：Android 15 相机挖孔通知圈是系统设置，无公开接口
 - `JavaAction`：Android 不能在运行时编译 Java
-- `PebbleAction`：Pebble 已停服
-- `RestoreNotificationsAction`：无法重发其他应用的通知
 - `SamsungRoutinesAction`：三星 Routines 为私有接口
-- `TranscribeAudioAction`：系统语音识别只接受麦克风，文件转录需云端模型
-- `WearOsComplicationAction`：需 Wear OS 配套应用
 
 ## 约束
 
@@ -482,9 +482,11 @@
 - `PhoneRingingConstraint` → `phone_ringing`
 - `PriorityModeConstraint` → `state_priority_mode`
 - `ProximitySensorConstraint` → `state_proximity`
+- `QuickTileStateConstraint` → `quick_tile_added|quick_tile_pressed`
 - `RoamingOnOffConstraint` → `state_roaming`
 - `ScreenOnOffConstraint` → `screen_on`
 - `SensorValueConstraint` → `sensor_value`
+- `ShizukuStateConstraint` → `shizuku_available`
 - `SignalOnOffConstraint` → `state_signal`
 - `SpeakerPhoneConstraint` → `state_speakerphone`
 - `SpeakingTextConstraint` → `speaking_text`
@@ -503,6 +505,7 @@
 - `VpnConstraint` → `state_vpn`
 - `WifiConstraint` → `wifi_connected`
 - `WifiHotSpotConstraint` → `state_hotspot`
+- `WorkProfileConstraint` → `work_profile_on`
 
 **待还原**：
 
@@ -512,6 +515,3 @@
 
 - `CameraCircleShowingConstraint`：相机通知圈是系统设置，无公开接口
 - `PebbleConstraint`：Pebble 已停服
-- `QuickTileStateConstraint`：其他应用磁贴状态不公开
-- `ShizukuStateConstraint`：需集成 Shizuku
-- `WorkProfileConstraint`：需托管资料环境

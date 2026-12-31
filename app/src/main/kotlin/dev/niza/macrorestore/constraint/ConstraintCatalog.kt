@@ -229,6 +229,12 @@ object ConstraintCatalog {
                 },
                 listOf("逻辑", "组合", "AND", "OR", "NOT", "logic"),
             ),
+            // 第八批
+            one("quick_tile_added", "本应用磁贴已添加到快捷设置", "app", "🔲", evaluate = { _, _ -> dev.niza.macrorestore.triggers.QuickTileService.added }, terms = listOf("磁贴", "快捷设置", "tile")),
+            one("quick_tile_pressed", "本应用磁贴刚被点击（1 秒内）", "app", "🔲", evaluate = { _, _ -> dev.niza.macrorestore.triggers.QuickTileService.pressed }, terms = listOf("磁贴", "点击", "tile")),
+            one("shizuku_available", "Shizuku 服务可用", "device", "🧩", evaluate = { _, _ -> dev.niza.macrorestore.common.ShizukuBridge.isAvailable() }, terms = listOf("Shizuku", "ADB")),
+            one("work_profile_on", "工作资料已开启", "device", "💼", evaluate = { _, exec -> exec.state.workProfileOn() == true }, terms = listOf("工作", "资料", "work profile")),
+            one("device_admin_active", "本应用是启用的设备管理器", "device", "🛡", evaluate = { _, exec -> exec.state.deviceAdminActive() }, terms = listOf("设备管理器", "admin")),
         )
     }
 

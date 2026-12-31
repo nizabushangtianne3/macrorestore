@@ -21,8 +21,51 @@ class AiActions(private val ctx: ActionContext) : ActionHandler {
     override suspend fun handle(action: Action, exec: ExecutionContext): ActionOutcome? =
         when (action.typeId) {
             "ai_text" -> aiText(action, exec)
+            "transcribe_audio" -> transcribe(action, exec)
             else -> null
         }
+
+    /** 音频转录：走 OpenAI 兼容的 /audio/transcriptions（multipart：model + file）。 */
+    private suspend fun transcribe(action: Action, exec: ExecutionContext): ActionOutcome {
+        val key = exec.magic(action.string("key")).trim()
+        if (key.isEmpty()) return ActionOutcome.failure("API Key 为空")
+        val file = FileActions.resolve(ctx, exec.magic(action.string("path"))) ?: return ActionOutcome.failure("路径不合法")
+        if (!file.isFile) return ActionOutcome.failure("音频文件不存在：${file.name}")
+        val endpoint = exec.magic(action.string("endpoint")).trim().ifBlank { DEFAULT_ENDPOINT }
+            .replace(Regex("/chat/completions/?$"), "/audio/transcriptions")
+        val boundary = "MacroRestore" + System.currentTimeMillis()
+        val model = exec.magic(action.string("model", "whisper-1"))
+        val (code, text) = withContext(Dispatchers.IO) {
+            var connection: java.net.HttpURLConnection? = null
+            try {
+                connection = (java.net.URL(endpoint).openConnection() as java.net.HttpURLConnection).apply {
+                    requestMethod = "POST"
+                    doOutput = true
+                    connectTimeout = 30_000
+                    readTimeout = 180_000
+                    setRequestProperty("Authorization", "Bearer $key")
+                    setRequestProperty("Content-Type", "multipart/form-data; boundary=$boundary")
+                }
+                connection.outputStream.use { out ->
+                    out.write(("--$boundary\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n$model\r\n").toByteArray())
+                    out.write(("--$boundary\r\nContent-Disposition: form-data; name=\"file\"; filename=\"${file.name}\"\r\nContent-Type: ${FileActions.mimeOf(file)}\r\n\r\n").toByteArray())
+                    file.inputStream().use { it.copyTo(out) }
+                    out.write("\r\n--$boundary--\r\n".toByteArray())
+                }
+                val status = connection.responseCode
+                val body = (if (status in 200..299) connection.inputStream else connection.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+                status to body
+            } catch (e: Exception) {
+                -1 to (e.message ?: e::class.java.simpleName)
+            } finally {
+                connection?.disconnect()
+            }
+        }
+        if (code !in 200..299) return ActionOutcome.failure("转录失败 HTTP $code：${text.take(200)}")
+        val transcript = runCatching { Json.parseToJsonElement(text).jsonObject["text"]!!.jsonPrimitive.content }.getOrDefault("")
+        exec.setVariable(action.string("scope", "local"), action.string("variable"), transcript)
+        return ActionOutcome(true, transcript.take(80))
+    }
 
     private suspend fun aiText(action: Action, exec: ExecutionContext): ActionOutcome {
         val key = exec.magic(action.string("key")).trim()

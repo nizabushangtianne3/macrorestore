@@ -81,6 +81,13 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
             handler.postDelayed(this, 1_000)
         }
     }
+    private var lastWorkProfileOn: Boolean? = null
+    private val workProfileRunnable = object : Runnable {
+        override fun run() {
+            checkWorkProfile()
+            handler.postDelayed(this, 5_000)
+        }
+    }
     private val beaconCallback = object : android.bluetooth.le.ScanCallback() {
         override fun onScanResult(callbackType: Int, result: android.bluetooth.le.ScanResult) {
             val device = result.device ?: return
@@ -205,9 +212,22 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
         handler.postDelayed(weatherRunnable, TimeUnit.SECONDS.toMillis(10))
         handler.postDelayed(filesRunnable, TimeUnit.SECONDS.toMillis(5))
         handler.postDelayed(stopwatchRunnable, 1_000)
+        handler.postDelayed(workProfileRunnable, 2_000)
         startBeaconScan()
         startActivityRecognition()
         startLogcat()
+    }
+
+    /** 工作资料开着/关着（安静模式）：Android 11+ 通过 UserManager 读工作资料的 QuietMode，每 5 秒看一次。 */
+    private fun checkWorkProfile() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
+        val manager = context.getSystemService(Context.USER_SERVICE) as? android.os.UserManager ?: return
+        val work = manager.userProfiles.firstOrNull { it != android.os.Process.myUserHandle() } ?: return
+        val on = runCatching { !manager.isQuietModeEnabled(work) }.getOrNull() ?: return
+        if (lastWorkProfileOn != null && lastWorkProfileOn != on) {
+            dispatch(TriggerContextInfo("work_profile_state", variables = mapOf("work_profile_on" to on.toString())))
+        }
+        lastWorkProfileOn = on
     }
 
     /** BLE 信标：有 BLUETOOTH_SCAN/位置权限时低功耗扫描，按 地址|名字 30 秒去重后派发 beacon_seen。 */

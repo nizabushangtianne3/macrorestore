@@ -73,6 +73,10 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.mlkit.text.chinese)
     implementation(libs.play.services.location)
+    implementation(libs.play.services.wearable)
+    implementation(libs.coroutines.play.services)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation(libs.junit)

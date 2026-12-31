@@ -164,19 +164,8 @@ class VisionActions(private val ctx: ActionContext) : ActionHandler {
     private suspend fun ocr(action: Action, exec: ExecutionContext): ActionOutcome {
         val (bitmap, error) = loadBitmap(action, exec)
         if (bitmap == null) return error ?: ActionOutcome.failure("没有图片")
-        val deferred = CompletableDeferred<String>()
-        val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
-        recognizer.process(InputImage.fromBitmap(bitmap, 0))
-            .addOnSuccessListener { result -> deferred.complete(result.textBlocks.joinToString("\n") { block -> block.text }) }
-            .addOnFailureListener { e -> deferred.completeExceptionally(e) }
-        val text = try {
-            withTimeoutOrNull(30_000) { deferred.await() } ?: return ActionOutcome.failure("识别超时")
-        } catch (e: Exception) {
-            return ActionOutcome.failure("识别失败：${e.message}")
-        } finally {
-            bitmap.recycle()
-            recognizer.close()
-        }
+        val text = Ocr.extract(bitmap) ?: run { bitmap.recycle(); return ActionOutcome.failure("识别超时") }
+        bitmap.recycle()
         val needle = exec.magic(action.string("contains")).trim()
         if (needle.isNotEmpty()) {
             val found = text.contains(needle, ignoreCase = true)
@@ -186,5 +175,23 @@ class VisionActions(private val ctx: ActionContext) : ActionHandler {
         if (text.isBlank()) return ActionOutcome(true, "图上没有识别到文字")
         exec.setVariable(action.string("scope", "local"), action.string("variable"), text)
         return ActionOutcome(true, "识别到 ${text.length} 个字符")
+    }
+}
+
+/** ML Kit 中文（含拉丁）识别：成功返回按块换行的文字，超时/失败返回 null；调用方负责回收位图。 */
+object Ocr {
+    suspend fun extract(bitmap: Bitmap): String? {
+        val deferred = CompletableDeferred<String>()
+        val recognizer = TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build())
+        recognizer.process(InputImage.fromBitmap(bitmap, 0))
+            .addOnSuccessListener { result -> deferred.complete(result.textBlocks.joinToString("\n") { block -> block.text }) }
+            .addOnFailureListener { deferred.completeExceptionally(it) }
+        return try {
+            withTimeoutOrNull(30_000) { deferred.await() }
+        } catch (e: Exception) {
+            null
+        } finally {
+            recognizer.close()
+        }
     }
 }

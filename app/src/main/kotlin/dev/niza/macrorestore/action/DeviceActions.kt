@@ -56,6 +56,7 @@ class DeviceActions(private val ctx: ActionContext) : ActionHandler {
             "notification_reply" -> notificationReply(action, exec)
             "notification_action" -> notificationAction(action, exec)
             "clear_notifications" -> clearNotifications(action, exec)
+            "restore_notifications" -> restoreNotifications()
             "send_email" -> sendEmail(action, exec)
             "contact_via_app" -> contactViaApp(action, exec)
             "whatsapp" -> whatsapp(action, exec)
@@ -226,12 +227,13 @@ class DeviceActions(private val ctx: ActionContext) : ActionHandler {
     }
 
     private fun disableCamera(action: Action): ActionOutcome {
-        val on = wants(action)
-        return if (on) {
-            ActionOutcome(true, "相机可用（本应用从未禁用相机）")
-        } else {
-            ActionOutcome.failure("禁用相机需要设备管理器（device admin）并由用户授予「禁用相机」策略，普通应用不能做")
+        val disable = !wants(action)
+        if (disable && !dev.niza.macrorestore.common.Admin.isActive(ctx.context)) {
+            dev.niza.macrorestore.common.Admin.requestActivate(ctx.context)
+            return ActionOutcome(true, "已请求启用设备管理器；启用后再次执行即可禁用相机")
         }
+        return dev.niza.macrorestore.common.Admin.setCameraDisabled(ctx.context, disable)?.let { ActionOutcome.failure(it) }
+            ?: ActionOutcome(true, if (disable) "相机已禁用" else "相机已启用")
     }
 
     private suspend fun reboot(): ActionOutcome {
@@ -288,6 +290,14 @@ class DeviceActions(private val ctx: ActionContext) : ActionHandler {
         val service = NotificationMonitor.instance ?: return ActionOutcome.failure("需要授予通知读取权限")
         val count = service.clear(exec.magic(action.string("app")).trim())
         return ActionOutcome(true, "清除了 $count 条通知")
+    }
+
+    /** 把「清除通知」时记下的快照按原样重发到本应用名下（图标会显示为本应用的）。 */
+    private fun restoreNotifications(): ActionOutcome {
+        val service = NotificationMonitor.instance ?: return ActionOutcome.failure("需要授予通知读取权限")
+        if (service.clearedSnapshot.isEmpty()) return ActionOutcome(true, "没有被清除过的通知快照")
+        val restored = service.restore()
+        return ActionOutcome(true, "恢复了 $restored 条通知")
     }
 
     private fun sendEmail(action: Action, exec: ExecutionContext): ActionOutcome {

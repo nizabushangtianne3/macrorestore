@@ -4,20 +4,20 @@
   "summary": {
     "trigger": {
       "total": 147,
-      "done": 131,
-      "infeasible": 16,
+      "done": 146,
+      "infeasible": 1,
       "pending": 0
     },
     "action": {
       "total": 236,
-      "done": 228,
-      "infeasible": 8,
+      "done": 233,
+      "infeasible": 3,
       "pending": 0
     },
     "constraint": {
       "total": 89,
-      "done": 84,
-      "infeasible": 5,
+      "done": 87,
+      "infeasible": 2,
       "pending": 0
     }
   },
@@ -46,9 +46,9 @@
     {
       "kind": "trigger",
       "class": "AndroidWearTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需要配套手表应用/厂商 SDK"
+      "status": "done",
+      "typeId": "wear_message",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -81,9 +81,9 @@
     {
       "kind": "trigger",
       "class": "AssistantActivatedTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "助手激活由系统监听，无公开 API"
+      "status": "done",
+      "typeId": "assistant_activated",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -305,9 +305,9 @@
     {
       "kind": "trigger",
       "class": "FailedLoginTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需系统/设备管理器监听解锁失败"
+      "status": "done",
+      "typeId": "failed_login",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -319,9 +319,9 @@
     {
       "kind": "trigger",
       "class": "FileOpenedTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "文件被打开无公开 API（FileObserver 只能看修改）"
+      "status": "done",
+      "typeId": "file_opened",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -375,9 +375,9 @@
     {
       "kind": "trigger",
       "class": "GoogleAssistantTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "同上，无公开 API"
+      "status": "done",
+      "typeId": "assistant_activated",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -396,9 +396,9 @@
     {
       "kind": "trigger",
       "class": "HomeButtonLongPressTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需系统级按键拦截"
+      "status": "done",
+      "typeId": "assistant_activated",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -487,9 +487,9 @@
     {
       "kind": "trigger",
       "class": "InvokedByPowerMenuTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "长按电源菜单由系统控制"
+      "status": "done",
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -550,9 +550,9 @@
     {
       "kind": "trigger",
       "class": "LinkOpenedTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "系统不广播链接打开事件"
+      "status": "done",
+      "typeId": "link_opened",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -718,9 +718,9 @@
     {
       "kind": "trigger",
       "class": "PebbleTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "Pebble 已停服且需配套应用"
+      "status": "done",
+      "typeId": "pebble_message",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -732,9 +732,9 @@
     {
       "kind": "trigger",
       "class": "PowerButtonLongPressTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需系统级按键拦截"
+      "status": "done",
+      "typeId": "power_menu",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -795,9 +795,9 @@
     {
       "kind": "trigger",
       "class": "ScreenshotContentTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "系统不广播截图事件"
+      "status": "done",
+      "typeId": "screenshot_taken",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -837,9 +837,9 @@
     {
       "kind": "trigger",
       "class": "ShizukuStoppedTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需集成 Shizuku 库并由用户配置"
+      "status": "done",
+      "typeId": "shizuku_started|shizuku_stopped",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -907,9 +907,9 @@
     {
       "kind": "trigger",
       "class": "SwipeTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "全局滑动手势无公开 API"
+      "status": "done",
+      "typeId": "swipe",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -998,9 +998,9 @@
     {
       "kind": "trigger",
       "class": "WearOSComplicationClickTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需 Wear OS 表盘 complication 配套应用"
+      "status": "done",
+      "typeId": "wear_data",
+      "reason": null
     },
     {
       "kind": "trigger",
@@ -1047,9 +1047,9 @@
     {
       "kind": "trigger",
       "class": "WorkProfileTrigger",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "工作资料切换事件不对外广播"
+      "status": "done",
+      "typeId": "work_profile_on|work_profile_off",
+      "reason": null
     },
     {
       "kind": "action",
@@ -1117,9 +1117,9 @@
     {
       "kind": "action",
       "class": "AndroidWearAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需要配套手表应用"
+      "status": "done",
+      "typeId": "wear_message|wear_data",
+      "reason": null
     },
     {
       "kind": "action",
@@ -2062,9 +2062,9 @@
     {
       "kind": "action",
       "class": "PebbleAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "Pebble 已停服"
+      "status": "done",
+      "typeId": "pebble_message",
+      "reason": null
     },
     {
       "kind": "action",
@@ -2167,9 +2167,9 @@
     {
       "kind": "action",
       "class": "RestoreNotificationsAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "无法重发其他应用的通知"
+      "status": "done",
+      "typeId": "restore_notifications",
+      "reason": null
     },
     {
       "kind": "action",
@@ -2587,9 +2587,9 @@
     {
       "kind": "action",
       "class": "TranscribeAudioAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "系统语音识别只接受麦克风，文件转录需云端模型"
+      "status": "done",
+      "typeId": "transcribe_audio",
+      "reason": null
     },
     {
       "kind": "action",
@@ -2671,9 +2671,9 @@
     {
       "kind": "action",
       "class": "WearOsComplicationAction",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需 Wear OS 配套应用"
+      "status": "done",
+      "typeId": "wear_data",
+      "reason": null
     },
     {
       "kind": "action",
@@ -3161,9 +3161,9 @@
     {
       "kind": "constraint",
       "class": "QuickTileStateConstraint",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "其他应用磁贴状态不公开"
+      "status": "done",
+      "typeId": "quick_tile_added|quick_tile_pressed",
+      "reason": null
     },
     {
       "kind": "constraint",
@@ -3189,9 +3189,9 @@
     {
       "kind": "constraint",
       "class": "ShizukuStateConstraint",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需集成 Shizuku"
+      "status": "done",
+      "typeId": "shizuku_available",
+      "reason": null
     },
     {
       "kind": "constraint",
@@ -3322,9 +3322,9 @@
     {
       "kind": "constraint",
       "class": "WorkProfileConstraint",
-      "status": "infeasible",
-      "typeId": null,
-      "reason": "需托管资料环境"
+      "status": "done",
+      "typeId": "work_profile_on",
+      "reason": null
     }
   ]
 }
