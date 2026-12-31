@@ -23,10 +23,12 @@ class CallMonitor(private val telephony: TelephonyManager, private val dispatch:
             when {
                 state == TelephonyManager.CALL_STATE_RINGING && lastState != TelephonyManager.CALL_STATE_RINGING ->
                     dispatch(TriggerContextInfo("call_state", variables = mapOf("call_state" to "incoming", "call_number" to number)))
+                state == TelephonyManager.CALL_STATE_IDLE && lastState == TelephonyManager.CALL_STATE_RINGING ->
+                    dispatch(TriggerContextInfo("call_state", variables = mapOf("call_state" to "missed", "call_number" to number)))
                 state == TelephonyManager.CALL_STATE_IDLE && lastState != TelephonyManager.CALL_STATE_IDLE ->
                     dispatch(TriggerContextInfo("call_state", variables = mapOf("call_state" to "ended", "call_number" to number)))
             }
-            if (state == TelephonyManager.CALL_STATE_RINGING && number.isNotBlank()) CallState.lastNumber = number
+            if (number.isNotBlank()) CallState.lastNumber = number
             lastState = state
         }
     }

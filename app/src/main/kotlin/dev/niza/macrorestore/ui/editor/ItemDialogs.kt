@@ -135,6 +135,7 @@ fun ItemConfigDialog(
     var nestedPicker by remember(request) { mutableStateOf(false) }
     var nestedConfig by remember(request) { mutableStateOf<String?>(null) }
     var appPickerField by remember(request) { mutableStateOf<FieldSpec?>(null) }
+    var macroPickerField by remember(request) { mutableStateOf<FieldSpec?>(null) }
 
     val error = ItemSummaries.validate(RawConfig(request.typeId, config), fields)
 
@@ -161,7 +162,7 @@ fun ItemConfigDialog(
                         field = field,
                         value = config[field.key].orEmpty(),
                         onChange = { config = config + (field.key to it) },
-                        onPickApp = { appPickerField = field },
+                        onPickApp = { if (field.type is FieldType.Macro) macroPickerField = field else appPickerField = field },
                     )
                 }
                 if (kind != ItemKind.Constraint) {
@@ -231,6 +232,12 @@ fun ItemConfigDialog(
             onDismiss = { appPickerField = null },
         )
     }
+    macroPickerField?.let { field ->
+        MacroPickerDialog(
+            onPick = { id -> config = config + (field.key to id); macroPickerField = null },
+            onDismiss = { macroPickerField = null },
+        )
+    }
 }
 
 @Composable
@@ -288,6 +295,15 @@ private fun FieldEditor(field: FieldSpec, value: String, onChange: (String) -> U
             }
             TextButton(onClick = onPickApp) { Text("选择应用") }
         }
+        FieldType.Macro -> Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(field.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val macros = dev.niza.macrorestore.AppGraph.graph(LocalContext.current).engine.macros.value
+                val picked = macros.firstOrNull { it.id == value }
+                Text(picked?.name ?: value.ifBlank { "未选择（=任何宏）" }, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(onClick = onPickApp) { Text("选择宏") }
+        }
         FieldType.Time -> OutlinedTextField(
             value = value,
             onValueChange = onChange,
@@ -317,6 +333,35 @@ private fun FieldEditor(field: FieldSpec, value: String, onChange: (String) -> U
 }
 
 private data class AppEntry(val label: String, val packageName: String)
+
+/** 从宏列表里选一个宏（留空表示任何宏）。 */
+@Composable
+fun MacroPickerDialog(onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val macros = dev.niza.macrorestore.AppGraph.graph(context).engine.macros.value
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("选择宏") },
+        text = {
+            LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                item {
+                    Row(Modifier.fillMaxWidth().clickable { onPick("") }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("任何宏", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(macros.size) { index ->
+                    val macro = macros[index]
+                    Row(Modifier.fillMaxWidth().clickable { onPick(macro.id) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(macro.icon, fontSize = 18.sp)
+                        Text(macro.name.ifBlank { "（未命名）" }, modifier = Modifier.padding(start = 12.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } },
+    )
+}
 
 /** 列出有启动入口的应用，按应用名排序，可搜索。 */
 @Composable

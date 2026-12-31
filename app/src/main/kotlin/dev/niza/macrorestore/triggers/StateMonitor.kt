@@ -1,0 +1,210 @@
+package dev.niza.macrorestore.triggers
+
+import android.Manifest
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.database.ContentObserver
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.hardware.camera2.CameraManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.provider.Settings
+import android.provider.Telephony
+import androidx.core.content.ContextCompat
+import dev.niza.macrorestore.common.SettingIO
+import dev.niza.macrorestore.common.SettingSpecs
+
+/**
+ * 设备状态的统一监听：Settings 三张表的观察者、系统广播、网络回调、相机/手电筒回调、传感器，
+ * 统一翻译成 `state_changed`（变量 setting、value）派发给引擎；数值/传感器类每分钟再派发一次 `state_tick`。
+ * 触发器匹配只在目录里做，这里不做判断。
+ */
+class StateMonitor(private val context: Context, private val dispatch: (TriggerContextInfo) -> Unit) {
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private val lastValues = HashMap<String, String?>()
+    private var lastIp: String? = null
+    private var ipBaselineSet = false
+    private var ticker: Runnable? = null
+    private val refreshRunnable = Runnable { refreshAll() }
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var receiver: BroadcastReceiver? = null
+    private val observers = ArrayList<ContentObserver>()
+    private val unavailableCameras = HashSet<String>()
+
+    private val sensorListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            when (event.sensor.type) {
+                Sensor.TYPE_PROXIMITY -> proximityNear = event.values.firstOrNull()?.let { it < event.sensor.maximumRange / 2 }
+                Sensor.TYPE_LIGHT -> lightLux = event.values.firstOrNull()?.toInt()
+                Sensor.TYPE_ACCELEROMETER -> {
+                    val x = event.values.getOrNull(0) ?: 0f
+                    val y = event.values.getOrNull(1) ?: 0f
+                    val z = event.values.getOrNull(2) ?: 0f
+                    faceUp = z > 0
+                    landscape = kotlin.math.abs(x) > kotlin.math.abs(y)
+                }
+                36 -> foldAngle = event.values.firstOrNull()?.toInt() // Sensor.TYPE_HINGE_ANGLE，API 30 常量值 36
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    fun start() {
+        val resolver = context.contentResolver
+        val observer = object : ContentObserver(mainHandler) {
+            override fun onChange(selfChange: Boolean, uri: android.net.Uri?) {
+                refreshSoon(400L)
+            }
+        }
+        observers += observer
+        listOf(Settings.System.CONTENT_URI, Settings.Secure.CONTENT_URI, Settings.Global.CONTENT_URI).forEach { resolver.registerContentObserver(it, true, observer) }
+
+        receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context, intent: Intent) {
+                when (intent.action) {
+                    Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED -> {
+                        dispatch(TriggerContextInfo("system_time_changed", variables = mapOf("new_time" to System.currentTimeMillis().toString())))
+                        refreshAll()
+                    }
+                    "android.os.action.DEVICE_IDLE_MODE_CHANGED" -> {
+                        val idle = (context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager).isDeviceIdleMode
+                        if (idle) dispatch(TriggerContextInfo("device_idle"))
+                        refreshAll()
+                    }
+                    Intent.ACTION_AIRPLANE_MODE_CHANGED, Intent.ACTION_DOCK_EVENT, Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON,
+                    Intent.ACTION_HEADSET_PLUG, "android.app.action.NIGHT_MODE", "android.os.action.POWER_SAVE_WHITELIST_CHANGED",
+                    "android.net.conn.TETHER_STATE_CHANGED" -> refreshAll()
+                    Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> Unit
+                }
+            }
+        }.also {
+            ContextCompat.registerReceiver(context, it, IntentFilter().apply {
+                addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED); addAction(Intent.ACTION_DOCK_EVENT); addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_HEADSET_PLUG); addAction("android.app.action.NIGHT_MODE"); addAction("android.os.action.DEVICE_IDLE_MODE_CHANGED")
+                addAction("android.net.conn.TETHER_STATE_CHANGED")
+            }, ContextCompat.RECEIVER_EXPORTED)
+        }
+
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        networkCallback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = refreshSoon()
+            override fun onLost(network: Network) = refreshSoon()
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) = refreshSoon()
+        }.also { cm.registerNetworkCallback(NetworkRequest.Builder().build(), it) }
+
+        val camera = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+        camera.registerTorchCallback(object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(cameraId: String, enabled: Boolean) {
+                torchOn = enabled
+                refreshSoon()
+            }
+        }, mainHandler)
+        camera.registerAvailabilityCallback(object : CameraManager.AvailabilityCallback() {
+            override fun onCameraAvailable(cameraId: String) {
+                unavailableCameras.remove(cameraId)
+                updateCamera()
+            }
+
+            override fun onCameraUnavailable(cameraId: String) {
+                unavailableCameras.add(cameraId)
+                updateCamera()
+            }
+        }, mainHandler)
+
+        registerSensor(Sensor.TYPE_PROXIMITY)
+        registerSensor(Sensor.TYPE_LIGHT)
+        registerSensor(Sensor.TYPE_ACCELEROMETER)
+        sensorManager.getDefaultSensor(36)?.let { sensorManager.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
+
+        refreshAll()
+        ticker = object : Runnable {
+            override fun run() {
+                SettingSpecs.polled.forEach { spec -> refresh(spec.id) }
+                mainHandler.postDelayed(this, 60_000L)
+            }
+        }.also { mainHandler.postDelayed(it, 60_000L) }
+    }
+
+    fun stop() {
+        observers.forEach { runCatching { context.contentResolver.unregisterContentObserver(it) } }
+        receiver?.let { runCatching { context.unregisterReceiver(it) } }
+        networkCallback?.let { runCatching { (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) } }
+        runCatching { sensorManager.unregisterListener(sensorListener) }
+        ticker?.let { mainHandler.removeCallbacks(it) }
+        mainHandler.removeCallbacks(refreshRunnable)
+        ticker = null
+    }
+
+    private fun registerSensor(type: Int) {
+        sensorManager.getDefaultSensor(type)?.let { sensorManager.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
+    }
+
+    private fun updateCamera() {
+        // 相机占用没有公开查询 API：AvailabilityCallback 在有应用占用相机时回调 onCameraUnavailable，这里用「有相机不可用」近似
+        cameraInUse = unavailableCameras.isNotEmpty()
+        refreshSoon()
+    }
+
+    private fun refreshSoon(delayMs: Long = 600L) {
+        mainHandler.removeCallbacks(refreshRunnable)
+        mainHandler.postDelayed({ refreshAll() }, 600L)
+    }
+
+    private fun refreshAll() {
+        SettingSpecs.all.forEach { refresh(it.id) }
+        val ip = SettingIO.read(context, "ip_address_full")
+        if (ipBaselineSet && ip != lastIp) {
+            dispatch(TriggerContextInfo("network_changed", variables = mapOf("ip" to ip.orEmpty(), "previous_ip" to lastIp.orEmpty())))
+        }
+        lastIp = ip
+        ipBaselineSet = true
+    }
+
+    private fun refresh(id: String) {
+        val value = SettingIO.read(context, id)
+        val previous = lastValues[id]
+        lastValues[id] = value
+        if (previous != null && previous != value) {
+            dispatch(TriggerContextInfo("state_changed", variables = mapOf("setting" to id, "value" to value.orEmpty(), "previous_value" to previous)))
+        }
+    }
+
+    companion object {
+
+        @Volatile var torchOn = false
+        @Volatile var cameraInUse = false
+        @Volatile var hotspotOn = false
+        @Volatile var signalLevel = -1
+        @Volatile var cellType = "unknown"
+        @Volatile var lightLux: Int? = null
+        @Volatile var proximityNear: Boolean? = null
+        @Volatile var landscape: Boolean? = null
+        @Volatile var faceUp: Boolean? = null
+        @Volatile var foldAngle: Int? = null
+
+        fun setTorch(context: Context, on: Boolean): String? {
+            return try {
+                val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
+                val id = manager.cameraIdList.firstOrNull { camera -> manager.getCameraCharacteristics(camera).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE) == true }
+                    ?: return "设备没有闪光灯"
+                manager.setTorchMode(id, on)
+                null
+            } catch (e: SecurityException) {
+                "缺少相机权限（手电筒需要）"
+            }
+        }
+    }
+}

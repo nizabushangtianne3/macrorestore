@@ -1,7 +1,11 @@
 package dev.niza.macrorestore.constraint
+
 import dev.niza.macrorestore.common.ChoiceOption
 import dev.niza.macrorestore.common.FieldSpec
 import dev.niza.macrorestore.common.FieldType
+import dev.niza.macrorestore.common.ScheduleCalc
+import dev.niza.macrorestore.common.SettingKind
+import dev.niza.macrorestore.common.SettingSpecs
 import dev.niza.macrorestore.macro.ExecutionContext
 import dev.niza.macrorestore.triggers.TriggerCatalog
 
@@ -87,6 +91,86 @@ object ConstraintCatalog {
             ),
             evaluate = { constraint, exec -> exec.evaluate(constraint.string("expression")) },
             searchTerms = listOf("表达式", "条件", "变量", "expression"),
+        ),
+    ) + stateConstraints() + extraConstraints()
+
+    /** 由 [SettingSpecs] 生成：开关类「是开/是关」、多值类「是某值」、数值类「高于/低于/等于」。 */
+    private fun stateConstraints(): List<ConstraintInfo> = SettingSpecs.all.map { spec ->
+        val fields = when (spec.kind) {
+            SettingKind.Toggle -> listOf(
+                FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("on", "已开启"), ChoiceOption("off", "已关闭"))), default = "on"),
+            )
+            SettingKind.Multi -> listOf(FieldSpec("value", "等于", FieldType.Choice(spec.values), default = spec.values.first().id))
+            SettingKind.Number -> listOf(
+                FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "高于"), ChoiceOption("below", "低于"), ChoiceOption("equals", "等于"))), default = "above"),
+                FieldSpec("level", "阈值（${spec.unit}）", FieldType.Number, default = "50", required = true),
+            )
+        }
+        ConstraintInfo(
+            typeId = spec.constraintTypeId,
+            name = spec.name,
+            category = spec.category,
+            icon = spec.icon,
+            fields = fields,
+            evaluate = { constraint, exec -> TriggerCatalog.stateMatches(spec, constraint, exec.state) },
+            searchTerms = listOf(spec.name, "状态", "设置"),
+        )
+    }
+
+    private fun extraConstraints(): List<ConstraintInfo> = listOf(
+        ConstraintInfo(
+            typeId = "day_of_month", name = "日期（每月）", category = "time", icon = "📅",
+            fields = listOf(FieldSpec("days", "日期（1-31，逗号分隔）", FieldType.Text, default = "1", required = true)),
+            evaluate = { constraint, exec -> exec.now().dayOfMonth in ScheduleCalc.parseDays(constraint.string("days")) },
+            searchTerms = listOf("日期", "每月", "号"),
+        ),
+        ConstraintInfo(
+            typeId = "month_of_year", name = "月份", category = "time", icon = "🗓️",
+            fields = listOf(FieldSpec("months", "月份（1-12，逗号分隔）", FieldType.Text, default = "1", required = true)),
+            evaluate = { constraint, exec -> exec.now().monthValue in ScheduleCalc.parseDays(constraint.string("months")) },
+            searchTerms = listOf("月份", "月", "month"),
+        ),
+        ConstraintInfo(
+            typeId = "sun_position", name = "白天/夜间", category = "time", icon = "🌅",
+            fields = listOf(
+                FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("day", "白天"), ChoiceOption("night", "夜间"))), default = "day"),
+                FieldSpec("latitude", "纬度", FieldType.Number, default = "39"),
+                FieldSpec("longitude", "经度", FieldType.Number, default = "116"),
+            ),
+            evaluate = { constraint, exec ->
+                val daytime = ScheduleCalc.isDaytime(constraint.string("latitude").toDoubleOrNull() ?: 39.0, constraint.string("longitude").toDoubleOrNull() ?: 116.0, exec.now())
+                daytime == (constraint.string("mode") == "day")
+            },
+            searchTerms = listOf("日出", "日落", "白天", "夜间", "sun"),
+        ),
+        ConstraintInfo(
+            typeId = "ip_address", name = "IP 地址", category = "connectivity", icon = "🌐",
+            fields = listOf(
+                FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("equals", "等于"), ChoiceOption("contains", "包含"), ChoiceOption("prefix", "前缀是"))), default = "prefix"),
+                FieldSpec("address", "地址", FieldType.Text, default = "192.168", required = true),
+            ),
+            evaluate = { constraint, exec ->
+                val ip = exec.state.settingValue("ip_address_full") ?: return@ConstraintInfo false
+                val wanted = constraint.string("address")
+                when (constraint.string("mode")) {
+                    "equals" -> ip == wanted
+                    "contains" -> ip.contains(wanted)
+                    else -> ip.startsWith(wanted)
+                }
+            },
+            searchTerms = listOf("ip", "地址", "网络"),
+        ),
+        ConstraintInfo(
+            typeId = "macro_running", name = "宏正在运行", category = "variables", icon = "🏁",
+            fields = listOf(FieldSpec("macro_id", "宏", FieldType.Macro, required = true)),
+            evaluate = { constraint, exec -> exec.state.macroState(constraint.string("macro_id"))?.second == true },
+            searchTerms = listOf("宏", "运行", "macro"),
+        ),
+        ConstraintInfo(
+            typeId = "macro_enabled", name = "宏已启用", category = "variables", icon = "🏁",
+            fields = listOf(FieldSpec("macro_id", "宏", FieldType.Macro, required = true)),
+            evaluate = { constraint, exec -> exec.state.macroState(constraint.string("macro_id"))?.first == true },
+            searchTerms = listOf("宏", "启用", "macro"),
         ),
     )
 }

@@ -69,4 +69,34 @@ class ScheduleCalcTest {
         assertEquals(120_000L, ScheduleCalc.waitMillis(2, "minutes"))
         assertEquals(0L, ScheduleCalc.waitMillis(-3, "seconds"))
     }
+
+    @Test
+    fun sunriseSunsetForBeijing() {
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val summer = ScheduleCalc.sunTimes(39.9, 116.4, java.time.LocalDate.of(2026, 6, 21), zone)!!
+        val winter = ScheduleCalc.sunTimes(39.9, 116.4, java.time.LocalDate.of(2026, 12, 21), zone)!!
+        // 北京夏至约 04:46 / 19:46，冬至约 07:32 / 16:53；允许 ±15 分钟
+        assertNearMinutes(4 * 60 + 46, summer.first, 15)
+        assertNearMinutes(19 * 60 + 46, summer.second, 15)
+        assertNearMinutes(7 * 60 + 32, winter.first, 15)
+        assertNearMinutes(16 * 60 + 53, winter.second, 15)
+        assertTrue(ScheduleCalc.isDaytime(39.9, 116.4, java.time.LocalDateTime.of(2026, 6, 21, 12, 0).atZone(zone)))
+        assertTrue(!ScheduleCalc.isDaytime(39.9, 116.4, java.time.LocalDateTime.of(2026, 6, 21, 23, 0).atZone(zone)))
+    }
+
+    @Test
+    fun nextSunAndNextDayOfMonthAreStrictlyFuture() {
+        val zone = java.time.ZoneId.of("Asia/Shanghai")
+        val now = java.time.LocalDateTime.of(2026, 12, 31, 10, 0).atZone(zone)
+        val next = ScheduleCalc.nextSun(39.9, 116.4, sunrise = true, offsetMinutes = 30, now = now)!!
+        assertTrue(next.isAfter(now))
+        assertTrue(next.hour in 7..9)
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 1, 9, 0), ScheduleCalc.nextDayOfMonth(setOf(1), 9 to 0, now)!!.toLocalDateTime())
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 15, 9, 0), ScheduleCalc.nextDayOfMonth(setOf(15), 9 to 0, now)!!.toLocalDateTime())
+    }
+
+    private fun assertNearMinutes(expectedMinuteOfDay: Int, time: java.time.ZonedDateTime, toleranceMinutes: Int) {
+        val actual = time.hour * 60 + time.minute
+        assertTrue(kotlin.math.abs(actual - expectedMinuteOfDay) <= toleranceMinutes, "期望 $expectedMinuteOfDay 分左右，实际 ${time.hour}:${time.minute}")
+    }
 }

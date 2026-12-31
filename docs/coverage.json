@@ -1,0 +1,3047 @@
+{
+  "source": "MacroDroid 6.2.9 (com.arlosoft.macrodroid) jadx-fresh 反编译产物；class 列表自动提取，typeId 由实现进度维护",
+  "generatedAt": "2026-12-31",
+  "summary": {
+    "trigger": {
+      "total": 147,
+      "done": 59,
+      "pending": 88
+    },
+    "action": {
+      "total": 268,
+      "done": 50,
+      "pending": 218
+    },
+    "constraint": {
+      "total": 89,
+      "done": 45,
+      "pending": 44
+    }
+  },
+  "entries": [
+    {
+      "kind": "trigger",
+      "class": "AccessibilityServiceStateTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ActivityRecognitionTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "AirplaneModeTrigger",
+      "status": "done",
+      "typeId": "airplane_mode_on|airplane_mode_off"
+    },
+    {
+      "kind": "trigger",
+      "class": "AndroidWearTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "AppActivityLaunchedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "AppEnabledTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ApplicationInstalledRemovedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ApplicationLaunchedTrigger",
+      "status": "done",
+      "typeId": "app_opened"
+    },
+    {
+      "kind": "trigger",
+      "class": "AssistantActivatedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "AutoRotateChangeTrigger",
+      "status": "done",
+      "typeId": "state_auto_rotate"
+    },
+    {
+      "kind": "trigger",
+      "class": "AutoSyncChangeTrigger",
+      "status": "done",
+      "typeId": "state_auto_sync"
+    },
+    {
+      "kind": "trigger",
+      "class": "BatteryLevelTrigger",
+      "status": "done",
+      "typeId": "battery_level"
+    },
+    {
+      "kind": "trigger",
+      "class": "BatterySaverTrigger",
+      "status": "done",
+      "typeId": "state_battery_saver"
+    },
+    {
+      "kind": "trigger",
+      "class": "BatteryTemperatureTrigger",
+      "status": "done",
+      "typeId": "state_battery_temperature"
+    },
+    {
+      "kind": "trigger",
+      "class": "BluetoothBeaconTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "BluetoothTrigger",
+      "status": "done",
+      "typeId": "bluetooth_on|bluetooth_off"
+    },
+    {
+      "kind": "trigger",
+      "class": "BootTrigger",
+      "status": "done",
+      "typeId": "boot_completed"
+    },
+    {
+      "kind": "trigger",
+      "class": "CalendarTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "CallActiveTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "CallEndedTrigger",
+      "status": "done",
+      "typeId": "call_ended"
+    },
+    {
+      "kind": "trigger",
+      "class": "CallMissedTrigger",
+      "status": "done",
+      "typeId": "call_missed"
+    },
+    {
+      "kind": "trigger",
+      "class": "CameraFlashlightTrigger",
+      "status": "done",
+      "typeId": "state_torch"
+    },
+    {
+      "kind": "trigger",
+      "class": "CameraInUseTrigger",
+      "status": "done",
+      "typeId": "state_camera_in_use"
+    },
+    {
+      "kind": "trigger",
+      "class": "CellConnectionTypeChangeTrigger",
+      "status": "done",
+      "typeId": "state_cell_type"
+    },
+    {
+      "kind": "trigger",
+      "class": "CellTowerTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ClipboardChangeTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "CustomSceneTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "DarkThemeTrigger",
+      "status": "done",
+      "typeId": "state_dark_theme"
+    },
+    {
+      "kind": "trigger",
+      "class": "DataOnOffTrigger",
+      "status": "done",
+      "typeId": "state_data"
+    },
+    {
+      "kind": "trigger",
+      "class": "DataSMSReceivedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "DataUsedTrigger",
+      "status": "done",
+      "typeId": "state_data_used"
+    },
+    {
+      "kind": "trigger",
+      "class": "DayDreamTrigger",
+      "status": "done",
+      "typeId": "state_daydream"
+    },
+    {
+      "kind": "trigger",
+      "class": "DayTrigger",
+      "status": "done",
+      "typeId": "day_of_month"
+    },
+    {
+      "kind": "trigger",
+      "class": "DeviceUnlockedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "DialNumberTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "DockTrigger",
+      "status": "done",
+      "typeId": "state_dock"
+    },
+    {
+      "kind": "trigger",
+      "class": "DrawerOpenCloseTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "EmailReceivedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "EmptyTrigger",
+      "status": "done",
+      "typeId": "manual"
+    },
+    {
+      "kind": "trigger",
+      "class": "ExternalPowerTrigger",
+      "status": "done",
+      "typeId": "power_connected|power_disconnected"
+    },
+    {
+      "kind": "trigger",
+      "class": "FailedLoginTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "FileChangedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "FileOpenedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "FingerprintGestureTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "FlipDeviceTrigger",
+      "status": "done",
+      "typeId": "state_face"
+    },
+    {
+      "kind": "trigger",
+      "class": "FloatingButtonTrigger",
+      "status": "done",
+      "typeId": "manual"
+    },
+    {
+      "kind": "trigger",
+      "class": "FloatingTextClickedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "FloatingTextShownHiddenTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "FoldAngleTrigger",
+      "status": "done",
+      "typeId": "state_fold_angle"
+    },
+    {
+      "kind": "trigger",
+      "class": "GeofenceTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "GoogleAssistantTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "GPSEnabledTrigger",
+      "status": "done",
+      "typeId": "state_gps"
+    },
+    {
+      "kind": "trigger",
+      "class": "HeadphonesTrigger",
+      "status": "done",
+      "typeId": "headphones_plugged|headphones_unplugged"
+    },
+    {
+      "kind": "trigger",
+      "class": "HomeButtonLongPressTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "HotspotTrigger",
+      "status": "done",
+      "typeId": "state_hotspot"
+    },
+    {
+      "kind": "trigger",
+      "class": "HttpServerTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "IncomingCallTrigger",
+      "status": "done",
+      "typeId": "call_incoming"
+    },
+    {
+      "kind": "trigger",
+      "class": "IncomingSMSTrigger",
+      "status": "done",
+      "typeId": "sms_received"
+    },
+    {
+      "kind": "trigger",
+      "class": "IntentReceivedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByAnimationOverlayTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByDrawerTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByFloatingTextLongClickTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByFloatingTextTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByNotificationTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByOptionDialogTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByOverlayBarTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByPowerMenuTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByQuickRunTrigger",
+      "status": "done",
+      "typeId": "manual"
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByRunMacroTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedBySceneTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByTestActionsTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "InvokedByTestMacroTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "IpAddressChangeTrigger",
+      "status": "done",
+      "typeId": "ip_address_changed"
+    },
+    {
+      "kind": "trigger",
+      "class": "KeyboardOpenCloseTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "LightSensorTrigger",
+      "status": "done",
+      "typeId": "state_light_level"
+    },
+    {
+      "kind": "trigger",
+      "class": "LinkOpenedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "LocalePluginTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "LocationTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "LogcatTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MacroDroidEnabledTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MacroDroidIconLongPressShortcutTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MacroDroidInitialisedTrigger",
+      "status": "done",
+      "typeId": "boot_completed"
+    },
+    {
+      "kind": "trigger",
+      "class": "MacroEnabledTrigger",
+      "status": "done",
+      "typeId": "macro_enabled"
+    },
+    {
+      "kind": "trigger",
+      "class": "MacroFinishedTrigger",
+      "status": "done",
+      "typeId": "macro_finished"
+    },
+    {
+      "kind": "trigger",
+      "class": "McpTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MediaButtonPressedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MediaButtonV2Trigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MediaTrackChangedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MicrophoneRecordingTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ModeEnterExitTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "MusicPlayingTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "NetworkRoamingChangedTrigger",
+      "status": "done",
+      "typeId": "state_roaming"
+    },
+    {
+      "kind": "trigger",
+      "class": "NetworkTransportChangeTrigger",
+      "status": "done",
+      "typeId": "state_network_transport"
+    },
+    {
+      "kind": "trigger",
+      "class": "NFCStateTrigger",
+      "status": "done",
+      "typeId": "state_nfc"
+    },
+    {
+      "kind": "trigger",
+      "class": "NFCTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "NotificationButtonTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "NotificationTrigger",
+      "status": "done",
+      "typeId": "notification_posted"
+    },
+    {
+      "kind": "trigger",
+      "class": "OrientationTrigger",
+      "status": "done",
+      "typeId": "state_orientation"
+    },
+    {
+      "kind": "trigger",
+      "class": "OutgoingCallTrigger",
+      "status": "done",
+      "typeId": "call_outgoing"
+    },
+    {
+      "kind": "trigger",
+      "class": "PebbleTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "PhotoTakenTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "PowerButtonLongPressTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "PowerButtonToggleTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "PriorityModeTrigger",
+      "status": "done",
+      "typeId": "state_priority_mode"
+    },
+    {
+      "kind": "trigger",
+      "class": "ProximityTrigger",
+      "status": "done",
+      "typeId": "state_proximity"
+    },
+    {
+      "kind": "trigger",
+      "class": "QuickSettingsTileTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "RecentAppsTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "RegularIntervalTrigger",
+      "status": "done",
+      "typeId": "timer"
+    },
+    {
+      "kind": "trigger",
+      "class": "ScreenContentTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ScreenOnOffTrigger",
+      "status": "done",
+      "typeId": "screen_on|screen_off"
+    },
+    {
+      "kind": "trigger",
+      "class": "ScreenshotContentTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SensorTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SeparatorTrigger",
+      "status": "done",
+      "typeId": "manual"
+    },
+    {
+      "kind": "trigger",
+      "class": "ShakeDeviceTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ShareFileTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ShareTextTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ShizukuStoppedTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "ShortcutTrigger",
+      "status": "done",
+      "typeId": "manual"
+    },
+    {
+      "kind": "trigger",
+      "class": "SignalOnOffTrigger",
+      "status": "done",
+      "typeId": "state_signal"
+    },
+    {
+      "kind": "trigger",
+      "class": "SilentModeTrigger",
+      "status": "done",
+      "typeId": "state_ringer_mode"
+    },
+    {
+      "kind": "trigger",
+      "class": "SimChangeTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SleepTrigger",
+      "status": "done",
+      "typeId": "device_idle"
+    },
+    {
+      "kind": "trigger",
+      "class": "SMSSentTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SpotifyTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "StopwatchTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SunriseSunsetTrigger",
+      "status": "done",
+      "typeId": "sunrise_sunset"
+    },
+    {
+      "kind": "trigger",
+      "class": "SwipeTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SystemLogTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SystemSettingTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "SystemTimeTrigger",
+      "status": "done",
+      "typeId": "system_time_changed"
+    },
+    {
+      "kind": "trigger",
+      "class": "TimerTrigger",
+      "status": "done",
+      "typeId": "timer"
+    },
+    {
+      "kind": "trigger",
+      "class": "ToastTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "UIClickTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "UsbDeviceConnectionTrigger",
+      "status": "done",
+      "typeId": "state_usb_device"
+    },
+    {
+      "kind": "trigger",
+      "class": "USBTetheringTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "VariableTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "VolumeButtonTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "VolumeLongPressTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "VpnTrigger",
+      "status": "done",
+      "typeId": "state_vpn"
+    },
+    {
+      "kind": "trigger",
+      "class": "WearOSComplicationClickTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "WeatherTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "WebHook2wayTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "WebHookTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "trigger",
+      "class": "WidgetPressedTrigger",
+      "status": "done",
+      "typeId": "manual"
+    },
+    {
+      "kind": "trigger",
+      "class": "WifiConnectionTrigger",
+      "status": "done",
+      "typeId": "wifi_connected|wifi_disconnected"
+    },
+    {
+      "kind": "trigger",
+      "class": "WifiSSIDTrigger",
+      "status": "done",
+      "typeId": "wifi_connected"
+    },
+    {
+      "kind": "trigger",
+      "class": "WorkProfileTrigger",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "a",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "a0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AccessibilityServiceAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ActionBlockAction",
+      "status": "done",
+      "typeId": "repeat_start"
+    },
+    {
+      "kind": "action",
+      "class": "ActionGroupAction",
+      "status": "done",
+      "typeId": "repeat_start"
+    },
+    {
+      "kind": "action",
+      "class": "ActionGroupEndAction",
+      "status": "done",
+      "typeId": "repeat_end"
+    },
+    {
+      "kind": "action",
+      "class": "AddCalendarEntryAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AiLlmQueryAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AllowLEDNotificationLightAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AmbientDisplayAction",
+      "status": "done",
+      "typeId": "set_ambient_display"
+    },
+    {
+      "kind": "action",
+      "class": "AndroidShortcutsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AndroidWearAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AnimationOverlayAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AnswerCallAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ArrayManipulationAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "AuthenticateUserAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "b",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "b0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "BatterySaverAction",
+      "status": "done",
+      "typeId": "set_battery_saver"
+    },
+    {
+      "kind": "action",
+      "class": "BlockTouchesAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "BluetoothTetheringAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "BreakFromLoopAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "BubbleNotificationAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "c",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "c0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CameraFlashLightAction",
+      "status": "done",
+      "typeId": "flashlight"
+    },
+    {
+      "kind": "action",
+      "class": "CameraNotificationCircleAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CancelActiveMacroAction",
+      "status": "done",
+      "typeId": "stop_macro"
+    },
+    {
+      "kind": "action",
+      "class": "CaptureNextClickXYAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CarModeAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ChangeKeyboardAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CheckImageOnScreenAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CheckPixelColorAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CheckTextInScreenshotAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CheckTextOnScreenAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClearAppDataAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClearCallLogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClearDialogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClearDictionaryArrayEntryAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClearLogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClearNotificationsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClearVariablesAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ClipboardAction",
+      "status": "done",
+      "typeId": "copy_clipboard"
+    },
+    {
+      "kind": "action",
+      "class": "CloseApplicationAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ConditionAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ConfigureAppNotificationsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ConfigureWidgetButtonAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ConfirmNextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ConnectivityCheckAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ContactViaAppAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ContinueLoopAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ControlMediaAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CreateChartAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "CustomSceneAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "d",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "d0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DarkThemeAction",
+      "status": "done",
+      "typeId": "set_dark_theme"
+    },
+    {
+      "kind": "action",
+      "class": "DayDreamAction",
+      "status": "done",
+      "typeId": "set_daydream"
+    },
+    {
+      "kind": "action",
+      "class": "DeleteMacroAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DeleteSMSAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DeleteVariableAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DemoModeAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DimScreenAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DisableAppAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DisableCameraAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DisableCategoryAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DisableMacroAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DisableMacroDroidAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DisableTriggerAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "DisplayDensityAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "e",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "e0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "EdgeLightingAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ElseAction",
+      "status": "done",
+      "typeId": "else"
+    },
+    {
+      "kind": "action",
+      "class": "ElseIfConditionAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ElseIfConfirmedThenAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ElseParentAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "EmptyAction",
+      "status": "done",
+      "typeId": "wait"
+    },
+    {
+      "kind": "action",
+      "class": "EncryptDecryptTextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "EndIfAction",
+      "status": "done",
+      "typeId": "end_if"
+    },
+    {
+      "kind": "action",
+      "class": "EndLoopAction",
+      "status": "done",
+      "typeId": "repeat_end"
+    },
+    {
+      "kind": "action",
+      "class": "EndParentAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ExitActionBlockAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ExpandCollapseStatusBarAction",
+      "status": "done",
+      "typeId": "expand_status_bar|collapse_status_bar"
+    },
+    {
+      "kind": "action",
+      "class": "ExportLogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ExportMacrosAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "f",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "f0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "FileOperationAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "FileOperationAllFilesAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "FileOperationV21Action",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "FileSelectionAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "FloatingButtonConfigureAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "FloatingTextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "FontScaleAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ForceLocationUpdateAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ForceMacroRunAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ForceScreenRotationAction",
+      "status": "done",
+      "typeId": "force_rotation"
+    },
+    {
+      "kind": "action",
+      "class": "ForwardSMSAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "g",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "g0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GenerateQRCodeAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GetCalendarEventsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GetContactsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GetDataUsedAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GetInstalledAppsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GetLightLevelAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GetNotificationsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GetTextByViewIdAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "GotoAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "h0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "HeadsUpNotificationsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "HideSceneAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "HttpRequestAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "HttpServerResponseAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "i",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "i0",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "IfConditionAction",
+      "status": "done",
+      "typeId": "if"
+    },
+    {
+      "kind": "action",
+      "class": "IfConfirmedThenAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ImageDescriptionAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ImmersiveModeAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ImportMacrosAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "InputKeyEventAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "InvertColoursAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "IterateDictionaryAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "JavaAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "JavaScriptAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "JsonOutputAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "JsonParseAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "k",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "KeepAwakeAction",
+      "status": "done",
+      "typeId": "keep_awake"
+    },
+    {
+      "kind": "action",
+      "class": "KillBackgroundAppAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "LaunchActivityAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "LaunchAndPressAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "LaunchAppActivityAction",
+      "status": "done",
+      "typeId": "open_app"
+    },
+    {
+      "kind": "action",
+      "class": "LaunchHomeScreenAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "LaunchShortcutAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "LocalePluginAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "LogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "LoopAction",
+      "status": "done",
+      "typeId": "repeat_start"
+    },
+    {
+      "kind": "action",
+      "class": "m",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MacroDroidDrawerAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MacroDroidNotificationTextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MacroDroidSettingAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MakeCallAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "McpResponseAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MessageDialogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MuteMicrophoneAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MutexAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "MutexEndAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "n",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "NotificationAction",
+      "status": "done",
+      "typeId": "notification"
+    },
+    {
+      "kind": "action",
+      "class": "NotificationInteractionAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "NotificationReplyAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "o",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "OCRAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "OpenCallLogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "OpenFileAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "OpenLastPhotoAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "OpenMacroDroidLogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "OpenWebPageAction",
+      "status": "done",
+      "typeId": "open_url"
+    },
+    {
+      "kind": "action",
+      "class": "OptionDialogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "OverlayDialogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "p",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ParentAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "PauseAction",
+      "status": "done",
+      "typeId": "wait"
+    },
+    {
+      "kind": "action",
+      "class": "PebbleAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "PinUnlockAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "PlaySoundAction",
+      "status": "done",
+      "typeId": "play_tone"
+    },
+    {
+      "kind": "action",
+      "class": "PressBackAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ProofreadingAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "q",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "r",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ReadFileAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ReadQRCodeAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ReadScreenContentsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ReadScreenshotContentsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ReadSoundLevelAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "RebootAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "RecordMicrophoneAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "RecordVideoAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "RefreshWidgetAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "RejectCallAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "RestoreNotificationsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "RewriteTextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "s",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SamsungRoutinesAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SayTimeAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ScreenOnAction",
+      "status": "done",
+      "typeId": "screen_on"
+    },
+    {
+      "kind": "action",
+      "class": "SecureSettingsAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SelectionDialogAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SendDataSMSAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SendEmailAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SendIntentAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SendSMSAction",
+      "status": "done",
+      "typeId": "send_sms"
+    },
+    {
+      "kind": "action",
+      "class": "SensorReadAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SeparatorAction",
+      "status": "done",
+      "typeId": "wait"
+    },
+    {
+      "kind": "action",
+      "class": "SetAirplaneModeAction",
+      "status": "done",
+      "typeId": "set_airplane_mode"
+    },
+    {
+      "kind": "action",
+      "class": "SetAlarmClockAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetAutoRotateAction",
+      "status": "done",
+      "typeId": "set_auto_rotate"
+    },
+    {
+      "kind": "action",
+      "class": "SetAutoSyncAction",
+      "status": "done",
+      "typeId": "set_auto_sync"
+    },
+    {
+      "kind": "action",
+      "class": "SetBluetoothAction",
+      "status": "done",
+      "typeId": "set_bluetooth"
+    },
+    {
+      "kind": "action",
+      "class": "SetBrightnessAction",
+      "status": "done",
+      "typeId": "set_brightness"
+    },
+    {
+      "kind": "action",
+      "class": "SetDataAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetDigitalAssistantAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetGPSAction",
+      "status": "done",
+      "typeId": "set_gps"
+    },
+    {
+      "kind": "action",
+      "class": "SetHotspotAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetKeyboardAction",
+      "status": "done",
+      "typeId": "keyboard_picker"
+    },
+    {
+      "kind": "action",
+      "class": "SetKeyguardAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetLanguageAction",
+      "status": "done",
+      "typeId": "set_language"
+    },
+    {
+      "kind": "action",
+      "class": "SetLocationModeAction",
+      "status": "done",
+      "typeId": "set_location_mode"
+    },
+    {
+      "kind": "action",
+      "class": "SetLocationUpdateRateAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetMacroDroidIconAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetModeAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetNFCAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetNotificationBarIconAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetNotificationSoundAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetPriorityMode",
+      "status": "done",
+      "typeId": "set_priority_mode"
+    },
+    {
+      "kind": "action",
+      "class": "SetQuickSettingsStateAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetRingtoneAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetScreenTimeoutAction",
+      "status": "done",
+      "typeId": "set_screen_timeout"
+    },
+    {
+      "kind": "action",
+      "class": "SetVariableAction",
+      "status": "done",
+      "typeId": "set_variable"
+    },
+    {
+      "kind": "action",
+      "class": "SetVibrateAction",
+      "status": "done",
+      "typeId": "set_vibrate_when_ringing"
+    },
+    {
+      "kind": "action",
+      "class": "SetVolumeAction",
+      "status": "done",
+      "typeId": "media_volume"
+    },
+    {
+      "kind": "action",
+      "class": "SetWallpaperAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SetWifiAction",
+      "status": "done",
+      "typeId": "set_wifi_enabled"
+    },
+    {
+      "kind": "action",
+      "class": "ShareLocationAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ShareTextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ShellScriptAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ShowVolumePopupAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SilentModeVibrateOffAction",
+      "status": "done",
+      "typeId": "ringer_mode"
+    },
+    {
+      "kind": "action",
+      "class": "SpeakerPhoneAction",
+      "status": "done",
+      "typeId": "set_speakerphone"
+    },
+    {
+      "kind": "action",
+      "class": "SpeakTextAction",
+      "status": "done",
+      "typeId": "speak"
+    },
+    {
+      "kind": "action",
+      "class": "StopWatchAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SummariseMacrosAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SummariseTextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SyncAccountAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "SystemSettingAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "t",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "TakePictureAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "TakeScreenshotAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "TerminateRunningAction",
+      "status": "done",
+      "typeId": "stop_macro"
+    },
+    {
+      "kind": "action",
+      "class": "TextManipulationAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "ToastAction",
+      "status": "done",
+      "typeId": "toast"
+    },
+    {
+      "kind": "action",
+      "class": "TouchScreenAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "TranscribeAudioAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "TranslateTextAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "u",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "UDPCommandAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "UIInteractionAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "UpdateClipboardAction",
+      "status": "done",
+      "typeId": "copy_clipboard"
+    },
+    {
+      "kind": "action",
+      "class": "UploadPhotoAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "USBTetheringAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "v",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "VibrateAction",
+      "status": "done",
+      "typeId": "vibrate"
+    },
+    {
+      "kind": "action",
+      "class": "VoiceInputAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "VoiceSearchAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "VolumeIncrementDecrementAction",
+      "status": "done",
+      "typeId": "volume_up_down"
+    },
+    {
+      "kind": "action",
+      "class": "w",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "WaitUntilTriggerAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "WearOsComplicationAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "WebHook2wayResponseAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "WhatsAppAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "WifiSSIDScanAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "WriteToFileAction",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "x",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "y",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "action",
+      "class": "z",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "AccessibilityServiceStateConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ActionBlockInvocationMethodConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ActiveApplicationConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "AirplaneModeConstraint",
+      "status": "done",
+      "typeId": "state_airplane_mode"
+    },
+    {
+      "kind": "constraint",
+      "class": "AmbientDisplayStateConstraint",
+      "status": "done",
+      "typeId": "state_ambient_display"
+    },
+    {
+      "kind": "constraint",
+      "class": "AppEnabledConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ApplicationInstalledConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "AutoRotateConstraint",
+      "status": "done",
+      "typeId": "state_auto_rotate"
+    },
+    {
+      "kind": "constraint",
+      "class": "AutoSyncConstraint",
+      "status": "done",
+      "typeId": "state_auto_sync"
+    },
+    {
+      "kind": "constraint",
+      "class": "BatteryLevelConstraint",
+      "status": "done",
+      "typeId": "battery_level"
+    },
+    {
+      "kind": "constraint",
+      "class": "BatterySaverStateConstraint",
+      "status": "done",
+      "typeId": "state_battery_saver"
+    },
+    {
+      "kind": "constraint",
+      "class": "BatteryTemperatureConstraint",
+      "status": "done",
+      "typeId": "state_battery_temperature"
+    },
+    {
+      "kind": "constraint",
+      "class": "BluetoothConstraint",
+      "status": "done",
+      "typeId": "bluetooth_enabled"
+    },
+    {
+      "kind": "constraint",
+      "class": "BrightnessConstraint",
+      "status": "done",
+      "typeId": "state_brightness"
+    },
+    {
+      "kind": "constraint",
+      "class": "CalendarConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "CameraCircleShowingConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "CameraInUseConstraint",
+      "status": "done",
+      "typeId": "state_camera_in_use"
+    },
+    {
+      "kind": "constraint",
+      "class": "CategoryEnabledConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "CellTowerConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ClipboardConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "CompareValueConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "CustomSceneConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "DarkThemeConstraint",
+      "status": "done",
+      "typeId": "state_dark_theme"
+    },
+    {
+      "kind": "constraint",
+      "class": "DataOnOffConstraint",
+      "status": "done",
+      "typeId": "state_data"
+    },
+    {
+      "kind": "constraint",
+      "class": "DataUsedConstraint",
+      "status": "done",
+      "typeId": "state_data_used"
+    },
+    {
+      "kind": "constraint",
+      "class": "DayOfMonthConstraint",
+      "status": "done",
+      "typeId": "day_of_month"
+    },
+    {
+      "kind": "constraint",
+      "class": "DayOfWeekConstraint",
+      "status": "done",
+      "typeId": "day_of_week"
+    },
+    {
+      "kind": "constraint",
+      "class": "DeviceLockedConstraint",
+      "status": "done",
+      "typeId": "state_device_locked"
+    },
+    {
+      "kind": "constraint",
+      "class": "DeviceOrientationConstraint",
+      "status": "done",
+      "typeId": "state_orientation"
+    },
+    {
+      "kind": "constraint",
+      "class": "DrawerStateConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "EdgeLightShowingConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ExternalPowerConstraint",
+      "status": "done",
+      "typeId": "power_connected"
+    },
+    {
+      "kind": "constraint",
+      "class": "FaceUpDownConstraint",
+      "status": "done",
+      "typeId": "state_face"
+    },
+    {
+      "kind": "constraint",
+      "class": "FloatingButtonConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "FloatingTextConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "FoldAngleConstraint",
+      "status": "done",
+      "typeId": "state_fold_angle"
+    },
+    {
+      "kind": "constraint",
+      "class": "GeofenceConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "GPSEnabledConstraint",
+      "status": "done",
+      "typeId": "state_gps"
+    },
+    {
+      "kind": "constraint",
+      "class": "HeadphonesConnectionConstraint",
+      "status": "done",
+      "typeId": "headphones_connected"
+    },
+    {
+      "kind": "constraint",
+      "class": "InCallConstraint",
+      "status": "done",
+      "typeId": "state_in_call"
+    },
+    {
+      "kind": "constraint",
+      "class": "InvocationMethodConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "IpAddressConstraint",
+      "status": "done",
+      "typeId": "ip_address"
+    },
+    {
+      "kind": "constraint",
+      "class": "IsAdbHackedConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "IsRoamingConstraint",
+      "status": "done",
+      "typeId": "state_roaming"
+    },
+    {
+      "kind": "constraint",
+      "class": "IsRootedConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "KeyboardShowingConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "LastRunTimeConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "LauncherIsInForegroundConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "LightLevelConstraint",
+      "status": "done",
+      "typeId": "state_light_level"
+    },
+    {
+      "kind": "constraint",
+      "class": "LocationModeConstraint",
+      "status": "done",
+      "typeId": "state_location_mode"
+    },
+    {
+      "kind": "constraint",
+      "class": "LogicConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "MacroDroidVariableConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "MacroEnabledConstraint",
+      "status": "done",
+      "typeId": "macro_enabled"
+    },
+    {
+      "kind": "constraint",
+      "class": "MacroRunningConstraint",
+      "status": "done",
+      "typeId": "macro_running"
+    },
+    {
+      "kind": "constraint",
+      "class": "MicrophoneRecordingConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ModeConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "MonthOfYearConstraint",
+      "status": "done",
+      "typeId": "month_of_year"
+    },
+    {
+      "kind": "constraint",
+      "class": "MusicActiveConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "NFCStateConstraint",
+      "status": "done",
+      "typeId": "state_nfc"
+    },
+    {
+      "kind": "constraint",
+      "class": "NotificationPresentConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "NotificationVolumeConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "PebbleConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "PhoneRingingConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "PriorityModeConstraint",
+      "status": "done",
+      "typeId": "state_priority_mode"
+    },
+    {
+      "kind": "constraint",
+      "class": "ProximitySensorConstraint",
+      "status": "done",
+      "typeId": "state_proximity"
+    },
+    {
+      "kind": "constraint",
+      "class": "QuickTileStateConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "RoamingOnOffConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ScreenOnOffConstraint",
+      "status": "done",
+      "typeId": "screen_on"
+    },
+    {
+      "kind": "constraint",
+      "class": "SensorValueConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "ShizukuStateConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "SignalOnOffConstraint",
+      "status": "done",
+      "typeId": "state_signal"
+    },
+    {
+      "kind": "constraint",
+      "class": "SpeakerPhoneConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "SpeakingTextConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "StopWatchConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "SunsetSunriseConstraint",
+      "status": "done",
+      "typeId": "sun_position"
+    },
+    {
+      "kind": "constraint",
+      "class": "SystemSettingConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "TimeOfDayConstraint",
+      "status": "done",
+      "typeId": "time_range"
+    },
+    {
+      "kind": "constraint",
+      "class": "TimeSinceBootConstraint",
+      "status": "done",
+      "typeId": "state_time_since_boot"
+    },
+    {
+      "kind": "constraint",
+      "class": "TorchConstraint",
+      "status": "done",
+      "typeId": "state_torch"
+    },
+    {
+      "kind": "constraint",
+      "class": "TriggerEnabledConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "TriggerThatInvokedConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "UsbDeviceConnectedConstraint",
+      "status": "done",
+      "typeId": "state_usb_device"
+    },
+    {
+      "kind": "constraint",
+      "class": "USBTetheringConstraint",
+      "status": "pending",
+      "typeId": null
+    },
+    {
+      "kind": "constraint",
+      "class": "VolumeConstraint",
+      "status": "done",
+      "typeId": "state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm"
+    },
+    {
+      "kind": "constraint",
+      "class": "VolumeLevelConstraint",
+      "status": "done",
+      "typeId": "state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm"
+    },
+    {
+      "kind": "constraint",
+      "class": "VpnConstraint",
+      "status": "done",
+      "typeId": "state_vpn"
+    },
+    {
+      "kind": "constraint",
+      "class": "WifiConstraint",
+      "status": "done",
+      "typeId": "wifi_connected"
+    },
+    {
+      "kind": "constraint",
+      "class": "WifiHotSpotConstraint",
+      "status": "done",
+      "typeId": "state_hotspot"
+    },
+    {
+      "kind": "constraint",
+      "class": "WorkProfileConstraint",
+      "status": "pending",
+      "typeId": null
+    }
+  ]
+}

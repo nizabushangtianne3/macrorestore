@@ -68,6 +68,20 @@ class AndroidSystemState(private val context: Context) : SystemState {
     /** 前台包名：优先无障碍服务看到的最后一个窗口；没开无障碍时退回到最近使用记录（需要使用情况访问权限）。 */
     override fun foregroundPackage(): String? = AccessibilityMonitor.lastForegroundPackage ?: recentPackageFromUsageStats()
 
+    override fun settingValue(id: String): String? = SettingIO.read(context, id)
+
+    /** 宏状态由 AppGraph 注入（引擎持有宏列表与运行集合）；没有注入时返回 null。 */
+    @Volatile
+    var macrosProvider: (() -> List<dev.niza.macrorestore.macro.Macro>?) = { null }
+
+    @Volatile
+    var runningProvider: ((String) -> Boolean)? = null
+
+    override fun macroState(macroId: String): Pair<Boolean, Boolean>? {
+        val macro = macrosProvider()?.firstOrNull { it.id == macroId } ?: return null
+        return macro.enabled to (runningProvider?.invoke(macroId) == true)
+    }
+
     private fun recentPackageFromUsageStats(): String? {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
         val now = System.currentTimeMillis()

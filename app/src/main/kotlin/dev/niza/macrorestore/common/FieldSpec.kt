@@ -12,6 +12,8 @@ sealed class FieldType {
     data object Toggle : FieldType()
     data class Choice(val options: List<ChoiceOption>) : FieldType()
     data object App : FieldType()
+    /** 从宏列表里选一个宏（存宏 id）。 */
+    data object Macro : FieldType()
     data object Time : FieldType()
     data object DaysOfWeek : FieldType()
 }
@@ -47,6 +49,7 @@ object ItemSummaries {
                 is FieldType.DaysOfWeek -> ScheduleCalc.daysLabel(raw)
                 is FieldType.Toggle -> if (raw == "true") "开" else "关"
                 is FieldType.App -> raw
+                FieldType.Macro -> if (raw.isEmpty()) "" else "已选择"
                 else -> raw
             }
             "${field.label}: $shown"

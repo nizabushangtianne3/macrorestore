@@ -4,6 +4,9 @@ import dev.niza.macrorestore.common.ChoiceOption
 import dev.niza.macrorestore.common.FieldSpec
 import dev.niza.macrorestore.common.FieldType
 import dev.niza.macrorestore.common.SystemState
+import dev.niza.macrorestore.common.SettingKind
+import dev.niza.macrorestore.common.SettingSpec
+import dev.niza.macrorestore.common.SettingSpecs
 
 import dev.niza.macrorestore.common.ItemConfig
 
@@ -44,7 +47,7 @@ object TriggerCatalog {
                 FieldSpec("mode", "条件", FieldType.Choice(aboveBelow), default = "below"),
                 FieldSpec("level", "电量百分比", FieldType.Number, default = "20", required = true),
             ),
-            eventTypes = event("battery_changed"), edgeTriggered = true,
+            eventTypes = event("battery_changed"), edgeTriggered = { true },
             matcher = { trigger, _, state ->
                 val level = state.batteryPercent()
                 val target = trigger.int("level", 20)
@@ -75,37 +78,37 @@ object TriggerCatalog {
         TriggerInfo(
             typeId = "wifi_connected", name = "WiFi 已连接", category = "connectivity", icon = "📶",
             fields = listOf(FieldSpec("ssid", "SSID（留空匹配任意）", FieldType.Text)),
-            eventTypes = event("wifi_state"), edgeTriggered = true,
+            eventTypes = event("wifi_state"), edgeTriggered = { true },
             matcher = { trigger, _, state -> state.isWifiConnected() && ssidMatches(trigger, state.wifiSsid()) },
             searchTerms = listOf("无线", "wifi", "ssid"),
         ),
         TriggerInfo(
             typeId = "wifi_disconnected", name = "WiFi 已断开", category = "connectivity", icon = "📶",
-            eventTypes = event("wifi_state"), edgeTriggered = true,
+            eventTypes = event("wifi_state"), edgeTriggered = { true },
             matcher = { _, _, state -> !state.isWifiConnected() },
             searchTerms = listOf("无线", "wifi", "断开"),
         ),
         TriggerInfo(
             typeId = "bluetooth_on", name = "蓝牙已开启", category = "connectivity", icon = "🔵",
-            eventTypes = event("bluetooth_state"), edgeTriggered = true,
+            eventTypes = event("bluetooth_state"), edgeTriggered = { true },
             matcher = { _, _, state -> state.isBluetoothEnabled() },
             searchTerms = listOf("蓝牙", "bluetooth"),
         ),
         TriggerInfo(
             typeId = "bluetooth_off", name = "蓝牙已关闭", category = "connectivity", icon = "🔵",
-            eventTypes = event("bluetooth_state"), edgeTriggered = true,
+            eventTypes = event("bluetooth_state"), edgeTriggered = { true },
             matcher = { _, _, state -> !state.isBluetoothEnabled() },
             searchTerms = listOf("蓝牙", "bluetooth"),
         ),
         TriggerInfo(
             typeId = "airplane_mode_on", name = "飞行模式已开启", category = "connectivity", icon = "✈️",
-            eventTypes = event("airplane_mode"), edgeTriggered = true,
+            eventTypes = event("airplane_mode"), edgeTriggered = { true },
             matcher = { _, _, state -> state.isAirplaneMode() },
             searchTerms = listOf("飞行", "airplane"),
         ),
         TriggerInfo(
             typeId = "airplane_mode_off", name = "飞行模式已关闭", category = "connectivity", icon = "✈️",
-            eventTypes = event("airplane_mode"), edgeTriggered = true,
+            eventTypes = event("airplane_mode"), edgeTriggered = { true },
             matcher = { _, _, state -> !state.isAirplaneMode() },
             searchTerms = listOf("飞行", "airplane"),
         ),
@@ -191,6 +194,131 @@ object TriggerCatalog {
             eventTypes = event("foreground_app"),
             matcher = { trigger, context, _ -> context["app_event"] == "closed" && context["previous_package"] == trigger.string("app") },
             searchTerms = listOf("后台", "关闭应用", "app", "应用切换"),
+        ),
+    ) + stateTriggers() + macroTriggers() + timeTriggers()
+
+    /** 由 [SettingSpecs] 生成：开关类（开启/关闭/任意变化）、多值类（变为某值）、数值类（高于/低于/等于）。 */
+    private fun stateTriggers(): List<TriggerInfo> = SettingSpecs.all.map { spec ->
+        val fields = when (spec.kind) {
+            SettingKind.Toggle -> listOf(
+                FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("on", "开启"), ChoiceOption("off", "关闭"), ChoiceOption("any", "任意变化"))), default = "on"),
+            )
+            SettingKind.Multi -> listOf(FieldSpec("value", "变为", FieldType.Choice(spec.values), default = spec.values.first().id))
+            SettingKind.Number -> listOf(
+                FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "高于"), ChoiceOption("below", "低于"), ChoiceOption("equals", "等于"))), default = "above"),
+                FieldSpec("level", "阈值（${spec.unit}）", FieldType.Number, default = "50", required = true),
+            )
+        }
+        val appliesTo: (TriggerContextInfo) -> Boolean = { ctx -> ctx["setting"] == spec.id }
+        TriggerInfo(
+            typeId = spec.triggerTypeId,
+            name = when (spec.kind) {
+                SettingKind.Toggle -> "${spec.name}开启/关闭"
+                SettingKind.Multi -> "${spec.name}变为"
+                SettingKind.Number -> "${spec.name}高于/低于"
+            },
+            category = spec.category,
+            icon = spec.icon,
+            fields = fields,
+            eventTypes = setOf("state_changed"),
+            // 开关类选「任意变化」时每次变化都触发；其余（开/关、变为某值、高于/低于）只在条件从不满足变为满足时触发
+            edgeTriggered = { trigger -> spec.kind != SettingKind.Toggle || trigger.string("mode") != "any" },
+            searchTerms = listOf(spec.name),
+            appliesTo = appliesTo,
+            matcher = { trigger, _, state -> stateMatches(spec, trigger, state) },
+        )
+    }
+
+    /** 触发器配置与当前设备状态是否相符。 */
+    fun stateMatches(spec: SettingSpec, item: dev.niza.macrorestore.common.ItemConfig, state: SystemState): Boolean {
+        val value = state.settingValue(spec.id) ?: return false
+        return when (spec.kind) {
+            SettingKind.Toggle -> if (item.string("mode", "on") == "any") true else value == item.string("mode", "on")
+            SettingKind.Multi -> value == item.string("value")
+            SettingKind.Number -> {
+                val current = value.toDoubleOrNull() ?: return false
+                val target = item.string("level").toDoubleOrNull() ?: return false
+                when (item.string("mode", "above")) {
+                    "below" -> current < target
+                    "equals" -> current == target
+                    else -> current > target
+                }
+            }
+        }
+    }
+
+    private fun macroTriggers(): List<TriggerInfo> = listOf(
+        TriggerInfo(
+            typeId = "macro_finished", name = "宏运行结束", category = "app", icon = "🏁",
+            fields = listOf(FieldSpec("macro_id", "宏（指定一个，避免互相触发成环）", FieldType.Macro, required = true)),
+            eventTypes = setOf("macro_finished"), matcher = { trigger, ctx, _ -> trigger.string("macro_id").isNotEmpty() && trigger.string("macro_id") == ctx["macro_id"] },
+            searchTerms = listOf("宏", "完成", "结束", "macro"),
+        ),
+        TriggerInfo(
+            typeId = "macro_enabled", name = "宏已启用/禁用", category = "app", icon = "🏁",
+            fields = listOf(
+                FieldSpec("macro_id", "宏（留空=任何宏）", FieldType.Macro),
+                FieldSpec("mode", "状态", FieldType.Choice(listOf(ChoiceOption("enabled", "已启用"), ChoiceOption("disabled", "已禁用"))), default = "enabled"),
+            ),
+            eventTypes = setOf("macro_enabled_changed"),
+            matcher = { trigger, ctx, _ -> (trigger.string("macro_id").isEmpty() || trigger.string("macro_id") == ctx["macro_id"]) && (ctx["enabled"] == "true") == (trigger.string("mode") == "enabled") },
+            searchTerms = listOf("宏", "启用", "禁用", "macro"),
+        ),
+    )
+
+    private fun timeTriggers(): List<TriggerInfo> = listOf(
+        TriggerInfo(
+            typeId = "call_missed", name = "未接来电", category = "call_sms", icon = "📞",
+            fields = listOf(FieldSpec("number", "号码（包含，留空任意）", FieldType.Text)),
+            eventTypes = setOf("call_state"), matcher = { trigger, ctx, _ -> ctx["call_state"] == "missed" && contains(ctx["call_number"], trigger.string("number")) },
+            searchTerms = listOf("电话", "未接", "missed"),
+        ),
+        TriggerInfo(
+            typeId = "day_of_month", name = "每月某日", category = "time", icon = "📅",
+            fields = listOf(
+                FieldSpec("days", "日期（1-31，逗号分隔）", FieldType.Text, default = "1", required = true),
+                FieldSpec("time", "时间", FieldType.Time, default = "00:00", required = true),
+            ),
+            eventTypes = setOf("day_of_month"), matcher = { trigger, ctx, _ -> ctx.triggerGuid == trigger.guid },
+            searchTerms = listOf("日期", "每月", "day"),
+        ),
+        TriggerInfo(
+            typeId = "sunrise_sunset", name = "日出/日落", category = "time", icon = "🌅",
+            fields = listOf(
+                FieldSpec("mode", "时刻", FieldType.Choice(listOf(ChoiceOption("sunrise", "日出"), ChoiceOption("sunset", "日落"))), default = "sunrise"),
+                FieldSpec("offset", "偏移（分钟）", FieldType.Number, default = "0"),
+                FieldSpec("latitude", "纬度", FieldType.Number, default = "39"),
+                FieldSpec("longitude", "经度", FieldType.Number, default = "116"),
+            ),
+            eventTypes = setOf("sun_position"), matcher = { trigger, ctx, _ -> ctx.triggerGuid == trigger.guid },
+            searchTerms = listOf("日出", "日落", "太阳", "sun"),
+        ),
+        TriggerInfo(
+            typeId = "system_time_changed", name = "系统时间被修改", category = "time", icon = "🕒",
+            eventTypes = setOf("system_time_changed"), matcher = { _, _, _ -> true },
+            searchTerms = listOf("时间", "修改", "time"),
+        ),
+        TriggerInfo(
+            typeId = "ip_address_changed", name = "IP 地址变化", category = "connectivity", icon = "🌐",
+            fields = listOf(
+                FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("any", "任意变化"), ChoiceOption("prefix", "新地址前缀是"), ChoiceOption("contains", "新地址包含"))), default = "any"),
+                FieldSpec("address", "地址", FieldType.Text, default = "192.168"),
+            ),
+            eventTypes = setOf("network_changed"),
+            matcher = { trigger, ctx, state ->
+                val ip = state.settingValue("ip_address_full") ?: return@TriggerInfo false
+                when (trigger.string("mode")) {
+                    "prefix" -> ip.startsWith(trigger.string("address"))
+                    "contains" -> ip.contains(trigger.string("address"))
+                    else -> true
+                }
+            },
+            searchTerms = listOf("ip", "地址", "网络", "变化"),
+        ),
+        TriggerInfo(
+            typeId = "device_idle", name = "设备进入休眠", category = "device", icon = "😴",
+            eventTypes = setOf("device_idle"), matcher = { _, _, _ -> true },
+            searchTerms = listOf("休眠", "空闲", "idle", "睡眠"),
         ),
     )
 

@@ -1,0 +1,78 @@
+$ErrorActionPreference = 'Stop'
+$java = 'D:\Codex\work\macrodroid-decompile-20261231\jadx-fresh\project\app\src\main\java\com\arlosoft\macrodroid'
+$out = 'C:\Users\nizabushangtianne\Desktop\java项目\MacroRestore\docs\coverage.json'
+# 已还原的类 → 本工程 typeId（按批次维护这里）
+$done = @{
+  trigger = @{
+    AirplaneModeTrigger='airplane_mode_on|airplane_mode_off'; BatteryLevelTrigger='battery_level'; BluetoothTrigger='bluetooth_on|bluetooth_off'; BootTrigger='boot_completed'
+    ExternalPowerTrigger='power_connected|power_disconnected'; HeadphonesTrigger='headphones_plugged|headphones_unplugged'; IncomingCallTrigger='call_incoming'; IncomingSMSTrigger='sms_received'
+    OutgoingCallTrigger='call_outgoing'; CallEndedTrigger='call_ended'; CallMissedTrigger='call_missed'; NotificationTrigger='notification_posted'; RegularIntervalTrigger='timer'; DayTimeTrigger='day_time'
+    ScreenOnOffTrigger='screen_on|screen_off'; WifiConnectionTrigger='wifi_connected|wifi_disconnected'; WifiSSIDTrigger='wifi_connected'; ApplicationLaunchedTrigger='app_opened'
+    ManualTrigger='manual'; FloatingButtonTrigger='manual'; WidgetPressedTrigger='manual'; ShortcutTrigger='manual'; InvokedByQuickRunTrigger='manual'
+    MacroDroidInitialisedTrigger='boot_completed'; TimerTrigger='timer'; EmptyTrigger='manual'; SeparatorTrigger='manual'
+    AutoRotateChangeTrigger='state_auto_rotate'; AutoSyncChangeTrigger='state_auto_sync'; BatterySaverTrigger='state_battery_saver'; BatteryTemperatureTrigger='state_battery_temperature'
+    DarkThemeTrigger='state_dark_theme'; DataOnOffTrigger='state_data'; DayDreamTrigger='state_daydream'; DockTrigger='state_dock'; GPSEnabledTrigger='state_gps'; HotspotTrigger='state_hotspot'
+    IpAddressChangeTrigger='ip_address_changed'; NFCStateTrigger='state_nfc'; PriorityModeTrigger='state_priority_mode'; LightSensorTrigger='state_light_level'; SignalOnOffTrigger='state_signal'
+    SilentModeTrigger='state_ringer_mode'; SystemTimeTrigger='system_time_changed'; NetworkRoamingChangedTrigger='state_roaming'; NetworkTransportChangeTrigger='state_network_transport'
+    CellConnectionTypeChangeTrigger='state_cell_type'; VpnTrigger='state_vpn'; CameraFlashlightTrigger='state_torch'; CameraInUseTrigger='state_camera_in_use'; ProximityTrigger='state_proximity'
+    OrientationTrigger='state_orientation'; FlipDeviceTrigger='state_face'; FoldAngleTrigger='state_fold_angle'; SunriseSunsetTrigger='sunrise_sunset'; SleepTrigger='device_idle'
+    MacroFinishedTrigger='macro_finished'; MacroEnabledTrigger='macro_enabled'; DataUsedTrigger='state_data_used'; UsbDeviceConnectionTrigger='state_usb_device'; DayTrigger='day_of_month'
+  }
+  action = @{
+    ToastAction='toast'; NotificationAction='notification'; VibrateAction='vibrate'; SetVariableAction='set_variable'; IfConditionAction='if'; ElseAction='else'; EndIfAction='end_if'
+    LoopAction='repeat_start'; EndLoopAction='repeat_end'; PauseAction='wait'; TerminateRunningAction='stop_macro'; CancelActiveMacroAction='stop_macro'; SetWifiAction='set_wifi_enabled'; SetBluetoothAction='set_bluetooth'
+    SetAirplaneModeAction='set_airplane_mode'; SetBrightnessAction='set_brightness'; ScreenOnAction='screen_on'; CameraFlashLightAction='flashlight'; SilentModeVibrateOffAction='ringer_mode'
+    ClipboardAction='copy_clipboard'; UpdateClipboardAction='copy_clipboard'; LaunchAppActivityAction='open_app'; OpenWebPageAction='open_url'; SendSMSAction='send_sms'; SpeakTextAction='speak'
+    SetVolumeAction='media_volume'; PlaySoundAction='play_tone'; EmptyAction='wait'; SeparatorAction='wait'; ActionBlockAction='repeat_start'; ActionGroupAction='repeat_start'; ActionGroupEndAction='repeat_end'
+    SetAutoRotateAction='set_auto_rotate'; SetAutoSyncAction='set_auto_sync'; SetGPSAction='set_gps'; SetLocationModeAction='set_location_mode'; SetScreenTimeoutAction='set_screen_timeout'
+    SetPriorityMode='set_priority_mode'; SetVibrateAction='set_vibrate_when_ringing'; VolumeIncrementDecrementAction='volume_up_down'; SpeakerPhoneAction='set_speakerphone'; DarkThemeAction='set_dark_theme'
+    BatterySaverAction='set_battery_saver'; AmbientDisplayAction='set_ambient_display'; DayDreamAction='set_daydream'; KeepAwakeAction='keep_awake'; ForceScreenRotationAction='force_rotation'
+    SetLanguageAction='set_language'; SetKeyboardAction='keyboard_picker'; ExpandCollapseStatusBarAction='expand_status_bar|collapse_status_bar'
+  }
+  constraint = @{
+    AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'
+    BluetoothConstraint='bluetooth_enabled'; BrightnessConstraint='state_brightness'; DarkThemeConstraint='state_dark_theme'; DataOnOffConstraint='state_data'; ExternalPowerConstraint='power_connected'
+    GPSEnabledConstraint='state_gps'; HeadphonesConnectionConstraint='headphones_connected'; InCallConstraint='state_in_call'; IsRoamingConstraint='state_roaming'; LocationModeConstraint='state_location_mode'
+    NFCStateConstraint='state_nfc'; PriorityModeConstraint='state_priority_mode'; ProximitySensorConstraint='state_proximity'; ScreenOnOffConstraint='screen_on'; SignalOnOffConstraint='state_signal'
+    TimeSinceBootConstraint='state_time_since_boot'; TorchConstraint='state_torch'; UsbDeviceConnectedConstraint='state_usb_device'; VpnConstraint='state_vpn'; WifiConstraint='wifi_connected'
+    WifiHotSpotConstraint='state_hotspot'; DayOfWeekConstraint='day_of_week'; TimeOfDayConstraint='time_range'; DayOfMonthConstraint='day_of_month'; MonthOfYearConstraint='month_of_year'
+    SunsetSunriseConstraint='sun_position'; LightLevelConstraint='state_light_level'; DeviceLockedConstraint='state_device_locked'; FaceUpDownConstraint='state_face'; FoldAngleConstraint='state_fold_angle'
+    DeviceOrientationConstraint='state_orientation'; VolumeLevelConstraint='state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm'; VolumeConstraint='state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm'
+    DataUsedConstraint='state_data_used'; IpAddressConstraint='ip_address'; CameraInUseConstraint='state_camera_in_use'; AmbientDisplayStateConstraint='state_ambient_display'; BatteryTemperatureConstraint='state_battery_temperature'
+    MacroRunningConstraint='macro_running'; MacroEnabledConstraint='macro_enabled'
+  }
+}
+$skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }
+$entries = New-Object System.Collections.Generic.List[object]
+foreach ($kind in 'trigger','action','constraint') {
+  $dir = @{ trigger='triggers'; action='action'; constraint='constraint' }[$kind]; $files = Get-ChildItem (Join-Path $java $dir) -File -Filter *.java | Select-Object -ExpandProperty BaseName | Where-Object { $skip[$kind] -notcontains $_ } | Sort-Object
+  foreach ($c in $files) {
+    $t = $done[$kind][$c]
+    $entries.Add([ordered]@{ kind=$kind; class=$c; status=$(if ($t) {'done'} else {'pending'}); typeId=$(if ($t) {$t} else {$null}) })
+  }
+}
+$summary = [ordered]@{}
+foreach ($kind in 'trigger','action','constraint') { $k = $entries | Where-Object kind -eq $kind; $summary[$kind] = [ordered]@{ total=$k.Count; done=($k | Where-Object status -eq 'done').Count; pending=($k | Where-Object status -eq 'pending').Count } }
+$doc = [ordered]@{ source='MacroDroid 6.2.9 (com.arlosoft.macrodroid) jadx-fresh 反编译产物；class 列表自动提取，typeId 由实现进度维护'; generatedAt=(Get-Date -Format 'yyyy-MM-dd'); summary=$summary; entries=$entries }
+[IO.File]::WriteAllText($out, ($doc | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding $false))
+foreach ($kind in 'trigger','action','constraint') { "{0,-11} total={1,3} done={2,3} pending={3,3}" -f $kind, $summary[$kind].total, $summary[$kind].done, $summary[$kind].pending }
+
+
+# 可读版：汇总 + 三张「已还原 / 待还原」清单
+$md = New-Object System.Text.StringBuilder
+[void]$md.AppendLine('# 还原进度（覆盖矩阵）')
+[void]$md.AppendLine('')
+[void]$md.AppendLine("由 ``tools/coverage-matrix.ps1`` 从反编译产物与本工程目录生成；``CoverageMatrixTest`` 守着：标为已还原的类，其 typeId 必须真实存在于目录。更新于 $((Get-Date).ToString('yyyy-MM-dd'))。")
+[void]$md.AppendLine('')
+[void]$md.AppendLine('| 类别 | MacroDroid 类型类 | 已还原 | 待还原 |')
+[void]$md.AppendLine('| --- | --- | --- | --- |')
+foreach ($kind in 'trigger','action','constraint') { $s = $summary[$kind]; [void]$md.AppendLine(("| {0} | {1} | {2} | {3} |" -f @{trigger='触发器';action='动作';constraint='约束'}[$kind], $s.total, $s.done, $s.pending)) }
+foreach ($kind in 'trigger','action','constraint') {
+  [void]$md.AppendLine(''); [void]$md.AppendLine("## $(@{trigger='触发器';action='动作';constraint='约束'}[$kind])")
+  [void]$md.AppendLine(''); [void]$md.AppendLine('**已还原**：'); [void]$md.AppendLine('')
+  ($entries | Where-Object { $_.kind -eq $kind -and $_.status -eq 'done' } | ForEach-Object { "- ``$($_.class)`` → ``$($_.typeId)``" }) | ForEach-Object { [void]$md.AppendLine($_) }
+  [void]$md.AppendLine(''); [void]$md.AppendLine('**待还原**：'); [void]$md.AppendLine('')
+  ($entries | Where-Object { $_.kind -eq $kind -and $_.status -eq 'pending' } | ForEach-Object { "``$($_.class)``" }) -join '、' | ForEach-Object { [void]$md.AppendLine($_) }
+}
+[IO.File]::WriteAllText('C:\Users\nizabushangtianne\Desktop\java项目\MacroRestore\docs\coverage.md', $md.ToString(), (New-Object System.Text.UTF8Encoding $false))
+"docs/coverage.md written"

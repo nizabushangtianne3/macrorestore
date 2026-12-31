@@ -19,6 +19,12 @@ interface SystemState {
     fun isAirplaneMode(): Boolean
     fun isHeadphonesConnected(): Boolean
     fun foregroundPackage(): String?
+
+    /** 按 [SettingSpec.id] 读设备状态；未知或读不到返回 null。 */
+    fun settingValue(id: String): String? = null
+
+    /** 另一个宏的（启用, 正在运行）状态；不知道返回 null。 */
+    fun macroState(macroId: String): Pair<Boolean, Boolean>? = null
 }
 
 /** 全局变量存储：跨宏共享、重启后仍在。 */

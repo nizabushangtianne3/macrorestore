@@ -40,6 +40,8 @@ class AppGraph(private val context: Context) {
         NotificationChannels.ensure(context)
         // 宏列表一变（加载、保存、导入）就重新对齐闹钟：定时触发器的下一次时刻由 core 算，这里只交给系统。
         scope.launch { engine.macros.collect { scheduler.reconcile(it) } }
+        state.macrosProvider = { engine.macros.value }
+        state.runningProvider = { id -> engine.isRunning(id) }
         engine.submit(store.load())
     }
 

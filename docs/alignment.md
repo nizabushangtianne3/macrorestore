@@ -56,7 +56,7 @@ MacroDroid 的每种类型是一个（或多个）类文件；本项目每种类
 | 动作：变量 | Set variable、Variable increment、Dictionary/Array 操作 | `set_variable`（字符串局部/全局变量；整数/小数/字典/数组类型未做） |
 | 约束 | Time of day、Day of week、Battery、Power、Screen、Headset、WiFi/SSID、Bluetooth、Foreground app、Variable、Location、… | `time_range`、`day_of_week`、`battery_level`、`power_connected`、`screen_on`、`headphones_connected`、`wifi_connected`、`bluetooth_enabled`、`foreground_app`、`expression` |
 
-数字对比：MacroDroid 的 `triggers`/`action`/`constraint` 三个包共 1,249 个类文件；本项目 22 / 27 / 11 个注册项，每个注册项的系统接入都已接通并能执行，`CatalogTest` 保证每个注册项都能从默认值构造并通过校验。
+数字对比（2026-12-31 第二批后）：MacroDroid 的类型类 147 / 268 / 89（去掉基类与配置类），本项目目录 76 / 55 / 63 个注册项，对应已还原 59 / 50 / 45 类；逐类账本见 `coverage.md`，`CatalogTest` 保证每个注册项都能从默认值构造并通过校验，`CoverageMatrixTest` 保证账本不虚报。
 
 ## 4. 尚未还原的部分
 

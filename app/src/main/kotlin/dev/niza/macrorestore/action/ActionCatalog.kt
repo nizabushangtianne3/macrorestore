@@ -2,6 +2,8 @@ package dev.niza.macrorestore.action
 import dev.niza.macrorestore.common.ChoiceOption
 import dev.niza.macrorestore.common.FieldSpec
 import dev.niza.macrorestore.common.FieldType
+import dev.niza.macrorestore.common.SettingKind
+import dev.niza.macrorestore.common.SettingSpecs
 
 /**
  * 动作目录。控制流动作（If/Else/End If、Repeat/End Repeat、Stop）只在这里登记角色，由引擎执行；
@@ -59,15 +61,7 @@ object ActionCatalog {
             typeId = "vibrate", name = "振动", category = "device", icon = "📳",
             fields = listOf(FieldSpec("duration", "时长（毫秒）", FieldType.Number, default = "500", required = true)),
             searchTerms = listOf("震动", "vibrate"),
-        ),
-        ActionInfo(
-            typeId = "set_brightness", name = "设置屏幕亮度", category = "device", icon = "☀️",
-            fields = listOf(
-                FieldSpec("mode", "模式", FieldType.Choice(listOf(ChoiceOption("manual", "手动"), ChoiceOption("auto", "自动"))), default = "manual"),
-                FieldSpec("level", "亮度（0-255）", FieldType.Number, default = "128"),
-            ),
-            searchTerms = listOf("亮度", "brightness", "屏幕"),
-        ),
+        ),
         ActionInfo(typeId = "screen_on", name = "点亮屏幕", category = "device", icon = "🔆", searchTerms = listOf("亮屏", "唤醒", "screen")),
         ActionInfo(typeId = "screen_off", name = "熄灭屏幕（锁屏）", category = "device", icon = "🌙", searchTerms = listOf("灭屏", "锁屏", "screen")),
         ActionInfo(
@@ -95,17 +89,7 @@ object ActionCatalog {
             typeId = "set_wifi", name = "设置 WiFi", category = "connectivity", icon = "📶",
             fields = listOf(FieldSpec.onOffToggle),
             searchTerms = listOf("无线", "wifi", " wlan"),
-        ),
-        ActionInfo(
-            typeId = "set_bluetooth", name = "设置蓝牙", category = "connectivity", icon = "🔵",
-            fields = listOf(FieldSpec.onOffToggle),
-            searchTerms = listOf("蓝牙", "bluetooth"),
-        ),
-        ActionInfo(
-            typeId = "set_airplane_mode", name = "设置飞行模式", category = "connectivity", icon = "✈️",
-            fields = listOf(FieldSpec.onOffToggle),
-            searchTerms = listOf("飞行", "airplane"),
-        ),
+        ),
         ActionInfo(
             typeId = "open_app", name = "打开应用", category = "app", icon = "📱",
             fields = listOf(FieldSpec("app", "应用", FieldType.App, required = true)),
@@ -160,6 +144,62 @@ object ActionCatalog {
             ),
             controlFlow = ControlFlow.SetVariable,
             searchTerms = listOf("变量", "variable", "赋值"),
+        ),
+    ) + settingActions() + extraActions()
+
+    /** 由可写的 [SettingSpecs] 生成：开关类 开/关/切换，多值类 设为某值，数值类 设为某值。 */
+    private fun settingActions(): List<ActionInfo> = SettingSpecs.all.filter { it.writable }.map { spec ->
+        val fields = when (spec.kind) {
+            SettingKind.Toggle -> listOf(FieldSpec.onOffToggle)
+            SettingKind.Multi -> listOf(FieldSpec("value", "设为", FieldType.Choice(spec.values), default = spec.values.first().id))
+            SettingKind.Number -> listOf(FieldSpec("level", "设为（${spec.unit}）", FieldType.Number, default = "50", required = true))
+        }
+        ActionInfo(
+            typeId = spec.actionTypeId,
+            name = "设置${spec.name}",
+            category = if (spec.category == "sensor" || spec.category == "battery") "device" else spec.category,
+            icon = spec.icon,
+            fields = fields,
+            searchTerms = listOf(spec.name, "设置", "切换") + (if (spec.secure) listOf("ADB", "安全设置") else emptyList()),
+        )
+    }
+
+    private fun extraActions(): List<ActionInfo> = listOf(
+        ActionInfo(
+            typeId = "volume_up_down", name = "音量增大/减小", category = "media", icon = "🔊",
+            fields = listOf(
+                FieldSpec("stream", "音量流", FieldType.Choice(listOf(ChoiceOption("media", "媒体"), ChoiceOption("ring", "铃声"), ChoiceOption("notification", "通知"), ChoiceOption("alarm", "闹钟"))), default = "media"),
+                FieldSpec("direction", "方向", FieldType.Choice(listOf(ChoiceOption("up", "增大"), ChoiceOption("down", "减小"))), default = "up"),
+                FieldSpec("steps", "步数", FieldType.Number, default = "1"),
+            ),
+            searchTerms = listOf("音量", "volume", "增大", "减小"),
+        ),
+        ActionInfo(
+            typeId = "keep_awake", name = "保持唤醒", category = "device", icon = "👀",
+            fields = listOf(FieldSpec("minutes", "分钟（0=直到屏幕超时）", FieldType.Number, default = "5", required = true)),
+            searchTerms = listOf("唤醒", "常亮", "屏幕", "awake"),
+        ),
+        ActionInfo(
+            typeId = "force_rotation", name = "强制屏幕旋转", category = "device", icon = "🔄",
+            fields = listOf(FieldSpec("mode", "方向", FieldType.Choice(listOf(ChoiceOption("auto", "自动"), ChoiceOption("portrait", "竖直"), ChoiceOption("landscape", "横放"))), default = "auto")),
+            searchTerms = listOf("旋转", "横屏", "竖屏", "rotation"),
+        ),
+        ActionInfo(
+            typeId = "set_language", name = "切换应用语言", category = "device", icon = "🈯",
+            fields = listOf(FieldSpec("tag", "语言标签（如 zh-CN、en-US）", FieldType.Text, default = "zh-CN", required = true)),
+            searchTerms = listOf("语言", "language", "locale"),
+        ),
+        ActionInfo(
+            typeId = "keyboard_picker", name = "显示输入法选择器", category = "device", icon = "⌨️",
+            searchTerms = listOf("输入法", "键盘", "keyboard", "ime"),
+        ),
+        ActionInfo(
+            typeId = "expand_status_bar", name = "展开通知栏", category = "device", icon = "📥",
+            searchTerms = listOf("通知栏", "状态栏", "展开", "status"),
+        ),
+        ActionInfo(
+            typeId = "collapse_status_bar", name = "收起通知栏", category = "device", icon = "📤",
+            searchTerms = listOf("通知栏", "状态栏", "收起", "status"),
         ),
     )
 }

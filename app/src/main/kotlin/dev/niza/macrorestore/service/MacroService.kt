@@ -35,6 +35,7 @@ class MacroService : android.app.Service() {
     private var receiver: SystemEventReceiver? = null
     private var callMonitor: CallMonitor? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var stateMonitor: dev.niza.macrorestore.triggers.StateMonitor? = null
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
@@ -46,6 +47,7 @@ class MacroService : android.app.Service() {
             callMonitor = CallMonitor(getSystemService(TelephonyManager::class.java), graph::dispatch).also { it.start() }
         }
         registerWifiCallback(graph)
+        stateMonitor = dev.niza.macrorestore.triggers.StateMonitor(this, graph::dispatch).also { it.start() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -62,6 +64,7 @@ class MacroService : android.app.Service() {
         receiver?.let { runCatching { unregisterReceiver(it) } }
         callMonitor?.stop()
         networkCallback?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
+        stateMonitor?.stop()
         super.onDestroy()
     }
 

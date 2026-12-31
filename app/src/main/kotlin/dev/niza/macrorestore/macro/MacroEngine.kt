@@ -87,12 +87,23 @@ class MacroEngine(
 
     /** 替换宏列表（界面保存、导入后调用）。被删掉的触发器不再占用边沿记忆。 */
     fun submit(macros: List<Macro>) {
+        val before = _macros.value.associateBy { it.id }
         _macros.value = macros
         synchronized(lock) {
             val aliveTriggers = macros.flatMap { macro -> macro.triggers.map { "${macro.id}:${it.guid}" } }.toHashSet()
             edgeMemory.keys.retainAll(aliveTriggers)
             val aliveMacros = macros.map { it.id }.toHashSet()
             macroLocks.keys.retainAll(aliveMacros)
+        }
+        // 宏的启用状态变了 → 派发 macro_enabled_changed（给「宏已启用/禁用」触发器和约束用）
+        macros.filter { other -> before[other.id]?.enabled != null && before[other.id]?.enabled != other.enabled }.forEach { macro ->
+            onEvent(
+                TriggerContextInfo(
+                    "macro_enabled_changed",
+                    macroId = macro.id,
+                    variables = mapOf("macro_id" to macro.id, "macro_name" to macro.name, "enabled" to macro.enabled.toString()),
+                ),
+            )
         }
     }
 
@@ -106,8 +117,11 @@ class MacroEngine(
                 for (trigger in macro.triggers) {
                     val info = catalogs.trigger(trigger.typeId) ?: continue
                     if (stamped.eventType !in info.eventTypes) continue
+                    if (!info.appliesTo(stamped)) continue
+                    // 宏结束事件不触发宏自己（否则会无限自触发）
+                    if (stamped.eventType == "macro_finished" && stamped.macroId == macro.id) continue
                     val matched = runCatching { info.matcher(trigger, stamped, state) }.getOrElse { false }
-                    if (info.edgeTriggered) {
+                    if (info.edgeTriggered(trigger)) {
                         val key = "${macro.id}:${trigger.guid}"
                         val previouslyMatched = edgeMemory[key] ?: false
                         edgeMemory[key] = matched
@@ -139,6 +153,10 @@ class MacroEngine(
     fun clearLog() {
         _log.value = emptyList()
     }
+
+    fun isEnabled(macroId: String): Boolean? = _macros.value.firstOrNull { it.id == macroId }?.enabled
+
+    fun isRunning(macroId: String): Boolean = macroId in _running.value
 
     private fun launch(macro: Macro, trigger: Trigger, context: TriggerContextInfo) {
         scope.launch { executeMacro(macro, trigger, context, true) }
@@ -176,6 +194,18 @@ class MacroEngine(
                     "执行完成：${counter.run} 个动作，${counter.failures.size} 个失败"
                 }
                 log(if (counter.failures.isEmpty()) LogLevel.Info else LogLevel.Warn, macro, summary)
+                scope.launch {
+                    onEvent(
+                        TriggerContextInfo(
+                            "macro_finished",
+                            macroId = macro.id,
+                            variables = mapOf(
+                                "macro_id" to macro.id, "macro_name" to macro.name,
+                                "failures" to counter.failures.size.toString(), "actions_run" to counter.run.toString(),
+                            ),
+                        ),
+                    )
+                }
                 MacroRunResult(macro.id, triggerName, started, finished, counter.run, counter.failures.toList())
             } finally {
                 _running.update { it - macro.id }

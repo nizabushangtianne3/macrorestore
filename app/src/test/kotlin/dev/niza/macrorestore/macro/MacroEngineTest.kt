@@ -426,4 +426,44 @@ class MacroEngineTest {
         engine.clearLog()
         assertTrue(engine.log.value.isEmpty())
     }
+
+    @Test
+    fun macroFinishedTriggersOtherMacrosButNeverItself() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val worker = Macro(id = "worker", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "worker"))))
+        val watcher = Macro(
+            id = "watcher",
+            triggers = listOf(Trigger(typeId = "macro_finished", config = mapOf("macro_id" to "worker"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "watcher"))),
+        )
+        // 监听自己的结束事件：引擎必须跳过自己，否则无限自触发
+        val selfish = Macro(
+            id = "selfish",
+            triggers = listOf(Trigger(typeId = "macro_finished", config = mapOf("macro_id" to "selfish"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "selfish"))),
+        )
+        engine.submit(listOf(worker, watcher, selfish))
+        engine.fireManual("worker")
+        advanceUntilIdle()
+        assertEquals(listOf("worker", "watcher"), executor.resolvedMessages, "selfish 永不触发，watcher 只在 worker 结束后跑一次")
+    }
+
+    @Test
+    fun enablingAMacroDispatchesEnabledChanged() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val target = Macro(id = "target", name = "目标", enabled = false, triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "target"))))
+        val watcher = Macro(
+            id = "watcher",
+            triggers = listOf(Trigger(typeId = "macro_enabled", config = mapOf("macro_id" to "target", "mode" to "enabled"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "enabled!"))),
+        )
+        engine.submit(listOf(target, watcher))
+        assertTrue(executor.resolvedMessages.isEmpty(), "首次提交不应触发")
+        engine.submit(listOf(target.copy(enabled = true), watcher))
+        advanceUntilIdle()
+        assertEquals(listOf("enabled!"), executor.resolvedMessages)
+        assertTrue(engine.isEnabled("target") == true)
+    }
 }

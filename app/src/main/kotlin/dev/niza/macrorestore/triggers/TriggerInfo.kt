@@ -14,7 +14,15 @@ class TriggerInfo(
     val icon: String,
     val fields: List<FieldSpec> = emptyList(),
     val eventTypes: Set<String>,
-    val edgeTriggered: Boolean = false,
+    /** 为真时只在「不满足→满足」的那一次命中；可按触发器配置决定（例如「任意变化」不是边沿、「开启」是）。 */
+    val edgeTriggered: (Trigger) -> Boolean = { false },
     val searchTerms: List<String> = emptyList(),
+    /** 这个事件是否与该触发器有关；无关的事件直接跳过，不更新边沿记忆（状态类触发器只认自己那个 setting 的事件）。 */
+    val appliesTo: (TriggerContextInfo) -> Boolean = { true },
     val matcher: (Trigger, TriggerContextInfo, SystemState) -> Boolean,
-)
+    ) {
+    constructor(
+        typeId: String, name: String, category: String, icon: String, fields: List<FieldSpec>, eventTypes: Set<String>,
+        edgeTriggered: Boolean, searchTerms: List<String>, matcher: (Trigger, TriggerContextInfo, SystemState) -> Boolean,
+    ) : this(typeId, name, category, icon, fields, eventTypes, { edgeTriggered }, searchTerms, { true }, matcher)
+}

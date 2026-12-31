@@ -40,6 +40,19 @@ class AlarmScheduler(private val context: Context) {
                         val days = ScheduleCalc.parseDays(trigger.string("days"))
                         wanted[trigger.guid] = ScheduleCalc.next(hourMinute, days, ZonedDateTime.now()).toInstant().toEpochMilli() to trigger
                     }
+                    "day_of_month" -> {
+                        val hourMinute = ScheduleCalc.parseHm(trigger.string("time")) ?: continue
+                        val days = ScheduleCalc.parseDays(trigger.string("days")).filter { it in 1..31 }.toSet()
+                        val at = ScheduleCalc.nextDayOfMonth(days, hourMinute, ZonedDateTime.now())?.toInstant()?.toEpochMilli() ?: continue
+                        wanted[trigger.guid] = at to trigger
+                    }
+                    "sunrise_sunset" -> {
+                        val latitude = trigger.string("latitude").toDoubleOrNull() ?: 39.0
+                        val longitude = trigger.string("longitude").toDoubleOrNull() ?: 116.0
+                        val at = ScheduleCalc.nextSun(latitude, longitude, trigger.string("mode") == "sunrise", trigger.int("offset", 0), ZonedDateTime.now())
+                            ?.toInstant()?.toEpochMilli() ?: continue
+                        wanted[trigger.guid] = at to trigger
+                    }
                 }
             }
         }

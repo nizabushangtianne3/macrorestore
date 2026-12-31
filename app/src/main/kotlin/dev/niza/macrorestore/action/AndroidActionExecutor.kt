@@ -32,6 +32,9 @@ import dev.niza.macrorestore.common.ActionOutcome
 import dev.niza.macrorestore.common.AndroidSystemState
 import dev.niza.macrorestore.macro.ExecutionContext
 import dev.niza.macrorestore.common.ScheduleCalc
+import dev.niza.macrorestore.common.SettingIO
+import dev.niza.macrorestore.common.SettingKind
+import dev.niza.macrorestore.common.SettingSpecs
 import dev.niza.macrorestore.notification.NotificationChannels
 import dev.niza.macrorestore.triggers.AccessibilityMonitor
 import dev.niza.macrorestore.ui.MainActivity
@@ -79,12 +82,94 @@ class AndroidActionExecutor(private val context: Context, private val state: And
                 "speak" -> speak(exec.magic(action.string("text")))
                 "media_volume" -> mediaVolume(action.int("level", 80))
                 "play_tone" -> playTone(action.string("tone", "beep"), action.int("duration", 800))
-                else -> ActionOutcome.failure("动作「${action.typeId}」尚未实现")
+                "volume_up_down" -> volumeStep(action.string("stream", "media"), action.string("direction", "up") == "up", action.int("steps", 1))
+                "keep_awake" -> keepAwake(action.int("minutes", 5))
+                "force_rotation" -> forceRotation(action.string("mode", "auto"))
+                "set_language" -> setLanguage(exec.magic(action.string("tag", "zh-CN")))
+                "keyboard_picker" -> keyboardPicker()
+                "expand_status_bar" -> expandStatusBar()
+                "collapse_status_bar" -> collapseStatusBar()
+                else -> if (action.typeId.startsWith("set_")) executeSetting(action) else ActionOutcome.failure("动作「${action.typeId}」尚未实现")
             }
         } catch (e: SecurityException) {
             ActionOutcome.failure("权限不足：${e.message}")
         } catch (e: Exception) {
             ActionOutcome.failure(e.message ?: e::class.java.simpleName)
+        }
+    }
+
+    /** 由 SettingSpecs 生成的设置动作：typeId = set_<id>；开关类支持 开/关/切换。 */
+    private suspend fun executeSetting(action: Action): ActionOutcome {
+        val spec = SettingSpecs.byId(action.typeId.removePrefix("set_")) ?: return ActionOutcome.failure("未知设置：${action.typeId}")
+        val value = when (spec.kind) {
+            SettingKind.Toggle -> {
+                val mode = action.string("state", "on")
+                if (mode == "toggle") {
+                    if (SettingIO.read(context, spec.id) == "on") "off" else "on"
+                } else {
+                    mode
+                }
+            }
+            SettingKind.Multi -> action.string("value", spec.values.first().id)
+            SettingKind.Number -> action.string("level", "50")
+        }
+        val error = SettingIO.write(context, spec.id, value)
+        return if (error == null) ActionOutcome.OK else ActionOutcome.failure(error)
+    }
+
+    private fun volumeStep(streamId: String, up: Boolean, steps: Int): ActionOutcome {
+        val stream = when (streamId) {
+            "ring" -> AudioManager.STREAM_RING
+            "notification" -> AudioManager.STREAM_NOTIFICATION
+            "alarm" -> AudioManager.STREAM_ALARM
+            else -> AudioManager.STREAM_MUSIC
+        }
+        val max = audio.getStreamMaxVolume(stream)
+        val target = (audio.getStreamVolume(stream) + if (up) steps else -steps).coerceIn(0, max)
+        audio.setStreamVolume(stream, target, AudioManager.FLAG_SHOW_UI)
+        return ActionOutcome.OK
+    }
+
+    private fun keepAwake(minutes: Int): ActionOutcome {
+        if (minutes <= 0) return ActionOutcome.OK
+        val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+        val wakeLock = power.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "macrorestore:keep_awake")
+        wakeLock.acquire(minutes.coerceAtMost(360) * 60_000L)
+        return ActionOutcome.OK
+    }
+
+    private fun forceRotation(mode: String): ActionOutcome {
+        if (!Settings.System.canWrite(context)) return ActionOutcome.failure("缺少「修改系统设置」权限")
+        val resolver = context.contentResolver
+        Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (mode == "auto") 1 else 0)
+        if (mode != "auto") Settings.System.putInt(resolver, Settings.System.USER_ROTATION, if (mode == "portrait") 0 else 1)
+        return ActionOutcome.OK
+    }
+
+    private fun setLanguage(tag: String): ActionOutcome {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return ActionOutcome.failure("切换应用语言需要 Android 13+")
+        val locale = runCatching { java.util.Locale.forLanguageTag(tag) }.getOrNull() ?: return ActionOutcome.failure("语言标签无效：$tag")
+        context.getSystemService(android.app.LocaleManager::class.java).applicationLocales = android.os.LocaleList.forLanguageTags(locale.toLanguageTag())
+        return ActionOutcome.OK
+    }
+
+    private fun keyboardPicker(): ActionOutcome {
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as android.view.inputmethod.InputMethodManager
+        imm.showInputMethodPicker()
+        return ActionOutcome.OK
+    }
+
+    private fun expandStatusBar(): ActionOutcome {
+        val service = AccessibilityMonitor.instance ?: return ActionOutcome.failure("需要启用无障碍服务「${context.getString(R.string.accessibility_label)}」")
+        return if (service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)) ActionOutcome.OK else ActionOutcome.failure("系统拒绝了展开通知栏")
+    }
+
+    private fun collapseStatusBar(): ActionOutcome {
+        return try {
+            context.sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            ActionOutcome.OK
+        } catch (e: SecurityException) {
+            ActionOutcome.failure("系统限制：后台应用不能收起通知栏（Android 12+）")
         }
     }
 
