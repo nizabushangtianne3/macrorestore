@@ -80,13 +80,14 @@ object TriggerCatalog {
             typeId = "wifi_connected", name = "WiFi 已连接", category = "connectivity", icon = "📶",
             fields = listOf(FieldSpec("ssid", "SSID（留空匹配任意）", FieldType.Text)),
             eventTypes = event("wifi_state"), edgeTriggered = { true },
-            matcher = { trigger, _, state -> state.isWifiConnected() && ssidMatches(trigger, state.wifiSsid()) },
+            // 事件带了 wifi_connected 就以事件为准（见 MacroService.registerWifiCallback），没带才读实时状态
+            matcher = { trigger, ctx, state -> (ctx["wifi_connected"]?.toBooleanStrictOrNull() ?: state.isWifiConnected()) && ssidMatches(trigger, state.wifiSsid()) },
             searchTerms = listOf("无线", "wifi", "ssid"),
         ),
         TriggerInfo(
             typeId = "wifi_disconnected", name = "WiFi 已断开", category = "connectivity", icon = "📶",
             eventTypes = event("wifi_state"), edgeTriggered = { true },
-            matcher = { _, _, state -> !state.isWifiConnected() },
+            matcher = { _, ctx, state -> !(ctx["wifi_connected"]?.toBooleanStrictOrNull() ?: state.isWifiConnected()) },
             searchTerms = listOf("无线", "wifi", "断开"),
         ),
         TriggerInfo(

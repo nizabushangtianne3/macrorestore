@@ -47,7 +47,7 @@ Android 自动化应用：**宏 = 触发器（什么时候）+ 动作（做什�
 
 账本只证明「有映射」，不证明映射对得上——第十批按 `docs/mapping.md` 把 468 条逐一和反编译源码核对，改掉了 9 处语义错位：NFC 标签（原来映射成 NFC 开关）、系统日志条目（MacroDroid 盯的是自己的运行日志，不是 logcat）、AI 工具 MCP（MacroDroid 走自家 Firebase 云桥接，第三方用不了；本工程改为本机 `/mcp` 端点，标准 JSON-RPC：initialize / tools/list / tools/call）、连按电源键（原来只映射成亮灭屏，现在是 3.5 秒内按压计数）、星期/月份日期（补了「每周某天」触发器）、蓝牙设备连接/断开（补了 ACL 接收器）、快捷方式（补了 `ACTION_CREATE_SHORTCUT` 选宏建桌面快捷方式）、动作块（是调用可复用的宏，不是循环）、分隔符/折叠分组（编辑器用的，不算功能项）。
 
-模拟器实测（Android 12 / API 31 x86_64）：APK 安装、冷启动 3.3 s、前台服务与无障碍服务正常；`java_script` 在应用内 ART 上跑出 `result=42 list=[on-art]`；相机圈叠层挂上/摘除并截图确认；无障碍连接时注册指纹手势回调不崩。第十批实测：亮屏/灭屏/电量/连按电源键/每周某天定时/系统日志/NFC 标签 Intent/桌面快捷方式运行全部触发成功；MCP 端点 initialize、tools/list、tools/call（含中文参数、宏经「HTTP 应答」回传结果）、未知工具报错、通知回 202 全部正确。实测还抓出两个老 bug 并已修：`SystemEventReceiver` 把无 data 的系统广播和带 `addDataScheme("package")` 的包事件塞在同一个 IntentFilter 里，亮屏/电量/解锁/耳机等从第二批起就一直收不到（现在拆成两个过滤器，有 Robolectric 测试守着）；Webhook 服务器按字节长度读字符流，请求体含中文时卡 15 秒超时（现在按字节读）。未实测：三星 Routines、Pebble、真机指纹手势、Wear 手表侧、蓝牙设备连接（模拟器无法配对）。
+模拟器实测（Android 12 / API 31 x86_64）：APK 安装、冷启动 3.3 s、前台服务与无障碍服务正常；`java_script` 在应用内 ART 上跑出 `result=42 list=[on-art]`；相机圈叠层挂上/摘除并截图确认；无障碍连接时注册指纹手势回调不崩。第十批实测：亮屏/灭屏/电量/电源连接与断开/飞行模式/蓝牙开启/连按电源键/每周某天定时/系统日志/NFC 标签 Intent/桌面快捷方式运行全部触发成功；MCP 端点 initialize、tools/list、tools/call（含中文参数、宏经「HTTP 应答」回传结果）、未知工具报错、通知回 202 全部正确。实测还抓出两个老 bug 并已修：`SystemEventReceiver` 把无 data 的系统广播和带 `addDataScheme("package")` 的包事件塞在同一个 IntentFilter 里，亮屏/电量/解锁/耳机等从第二批起就一直收不到（现在拆成两个过滤器，有 Robolectric 测试守着）；Webhook 服务器按字节长度读字符流，请求体含中文时卡 15 秒超时（现在按字节读）。未实测：三星 Routines、Pebble、真机指纹手势、Wear 手表侧、蓝牙设备连接（模拟器无法配对）、WiFi 连接/断开（这台模拟器默认走 MOBILE 网络，没有 WiFi 网络可断；matcher 已改为优先用事件带的连接状态，有单元测试）。
 
 其他：
 

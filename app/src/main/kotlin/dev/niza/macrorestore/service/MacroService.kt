@@ -204,13 +204,13 @@ class MacroService : android.app.Service() {
         val manager = getSystemService(ConnectivityManager::class.java)
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
+                // 事件里明确带上连接状态：刚连上时 INTERNET 能力可能还没校验完，500 ms 后读实时状态会读成"未连接"（模拟器实测）
                 val variables = mapOf("wifi_connected" to "true", "wifi_ssid" to (graph.state.wifiSsid() ?: ""))
                 mainHandler.postDelayed({ graph.dispatch(TriggerContextInfo("wifi_state", variables = variables)) }, 500L)
             }
 
             override fun onLost(network: Network) {
-                // 刚断开时系统状态还没刷新，稍等再派发，匹配器读到的才是断开后的状态。
-                mainHandler.postDelayed({ graph.dispatch(TriggerContextInfo("wifi_state")) }, 1_500L)
+                mainHandler.postDelayed({ graph.dispatch(TriggerContextInfo("wifi_state", variables = mapOf("wifi_connected" to "false"))) }, 1_500L)
             }
         }
         val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
