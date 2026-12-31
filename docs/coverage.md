@@ -2,11 +2,11 @@
 
 由 `tools/coverage-matrix.ps1` 从反编译产物与本工程目录生成；`CoverageMatrixTest` 守着：标为已还原的类，其 typeId 必须真实存在于目录。更新于 2027-01-01。
 
-| 类别 | MacroDroid 类型类 | 已还原 | 待还原 |
-| --- | --- | --- | --- |
-| 触发器 | 147 | 131 | 16 |
-| 动作 | 236 | 228 | 8 |
-| 约束 | 89 | 83 | 6 |
+| 类别 | MacroDroid 类型类 | 已还原 | 普通 App 做不到 | 待还原 |
+| --- | --- | --- | --- | --- |
+| 触发器 | 147 | 131 | 16 | 0 |
+| 动作 | 236 | 228 | 8 | 0 |
+| 约束 | 89 | 84 | 5 | 0 |
 
 ## 触发器
 
@@ -146,7 +146,26 @@
 
 **待还原**：
 
-`AndroidWearTrigger`、`AssistantActivatedTrigger`、`FailedLoginTrigger`、`FileOpenedTrigger`、`FingerprintGestureTrigger`、`GoogleAssistantTrigger`、`HomeButtonLongPressTrigger`、`InvokedByPowerMenuTrigger`、`LinkOpenedTrigger`、`PebbleTrigger`、`PowerButtonLongPressTrigger`、`ScreenshotContentTrigger`、`ShizukuStoppedTrigger`、`SwipeTrigger`、`WearOSComplicationClickTrigger`、`WorkProfileTrigger`
+
+
+**普通应用做不到（原因）**：
+
+- `AndroidWearTrigger`：需要配套手表应用/厂商 SDK
+- `AssistantActivatedTrigger`：助手激活由系统监听，无公开 API
+- `FailedLoginTrigger`：需系统/设备管理器监听解锁失败
+- `FileOpenedTrigger`：文件被打开无公开 API（FileObserver 只能看修改）
+- `FingerprintGestureTrigger`：FingerprintGestureController 已从公开 SDK 移除
+- `GoogleAssistantTrigger`：同上，无公开 API
+- `HomeButtonLongPressTrigger`：需系统级按键拦截
+- `InvokedByPowerMenuTrigger`：长按电源菜单由系统控制
+- `LinkOpenedTrigger`：系统不广播链接打开事件
+- `PebbleTrigger`：Pebble 已停服且需配套应用
+- `PowerButtonLongPressTrigger`：需系统级按键拦截
+- `ScreenshotContentTrigger`：系统不广播截图事件
+- `ShizukuStoppedTrigger`：需集成 Shizuku 库并由用户配置
+- `SwipeTrigger`：全局滑动手势无公开 API
+- `WearOSComplicationClickTrigger`：需 Wear OS 表盘 complication 配套应用
+- `WorkProfileTrigger`：工作资料切换事件不对外广播
 
 ## 动作
 
@@ -383,7 +402,18 @@
 
 **待还原**：
 
-`AndroidWearAction`、`CameraNotificationCircleAction`、`JavaAction`、`PebbleAction`、`RestoreNotificationsAction`、`SamsungRoutinesAction`、`TranscribeAudioAction`、`WearOsComplicationAction`
+
+
+**普通应用做不到（原因）**：
+
+- `AndroidWearAction`：需要配套手表应用
+- `CameraNotificationCircleAction`：Android 15 相机挖孔通知圈是系统设置，无公开接口
+- `JavaAction`：Android 不能在运行时编译 Java
+- `PebbleAction`：Pebble 已停服
+- `RestoreNotificationsAction`：无法重发其他应用的通知
+- `SamsungRoutinesAction`：三星 Routines 为私有接口
+- `TranscribeAudioAction`：系统语音识别只接受麦克风，文件转录需云端模型
+- `WearOsComplicationAction`：需 Wear OS 配套应用
 
 ## 约束
 
@@ -438,6 +468,7 @@
 - `LauncherIsInForegroundConstraint` → `launcher_foreground`
 - `LightLevelConstraint` → `state_light_level`
 - `LocationModeConstraint` → `state_location_mode`
+- `LogicConstraint` → `logic`
 - `MacroDroidVariableConstraint` → `compare_value`
 - `MacroEnabledConstraint` → `macro_enabled`
 - `MacroRunningConstraint` → `macro_running`
@@ -475,4 +506,12 @@
 
 **待还原**：
 
-`CameraCircleShowingConstraint`、`LogicConstraint`、`PebbleConstraint`、`QuickTileStateConstraint`、`ShizukuStateConstraint`、`WorkProfileConstraint`
+
+
+**普通应用做不到（原因）**：
+
+- `CameraCircleShowingConstraint`：相机通知圈是系统设置，无公开接口
+- `PebbleConstraint`：Pebble 已停服
+- `QuickTileStateConstraint`：其他应用磁贴状态不公开
+- `ShizukuStateConstraint`：需集成 Shizuku
+- `WorkProfileConstraint`：需托管资料环境

@@ -5,17 +5,20 @@
     "trigger": {
       "total": 147,
       "done": 131,
-      "pending": 16
+      "infeasible": 16,
+      "pending": 0
     },
     "action": {
       "total": 236,
       "done": 228,
-      "pending": 8
+      "infeasible": 8,
+      "pending": 0
     },
     "constraint": {
       "total": 89,
-      "done": 83,
-      "pending": 6
+      "done": 84,
+      "infeasible": 5,
+      "pending": 0
     }
   },
   "entries": [
@@ -23,2833 +26,3305 @@
       "kind": "trigger",
       "class": "AccessibilityServiceStateTrigger",
       "status": "done",
-      "typeId": "accessibility_enabled|accessibility_disabled"
+      "typeId": "accessibility_enabled|accessibility_disabled",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ActivityRecognitionTrigger",
       "status": "done",
-      "typeId": "user_activity"
+      "typeId": "user_activity",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "AirplaneModeTrigger",
       "status": "done",
-      "typeId": "airplane_mode_on|airplane_mode_off"
+      "typeId": "airplane_mode_on|airplane_mode_off",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "AndroidWearTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需要配套手表应用/厂商 SDK"
     },
     {
       "kind": "trigger",
       "class": "AppActivityLaunchedTrigger",
       "status": "done",
-      "typeId": "app_activity_launched"
+      "typeId": "app_activity_launched",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "AppEnabledTrigger",
       "status": "done",
-      "typeId": "app_enabled_changed"
+      "typeId": "app_enabled_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ApplicationInstalledRemovedTrigger",
       "status": "done",
-      "typeId": "app_installed|app_removed"
+      "typeId": "app_installed|app_removed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ApplicationLaunchedTrigger",
       "status": "done",
-      "typeId": "app_opened"
+      "typeId": "app_opened",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "AssistantActivatedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "助手激活由系统监听，无公开 API"
     },
     {
       "kind": "trigger",
       "class": "AutoRotateChangeTrigger",
       "status": "done",
-      "typeId": "state_auto_rotate"
+      "typeId": "state_auto_rotate",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "AutoSyncChangeTrigger",
       "status": "done",
-      "typeId": "state_auto_sync"
+      "typeId": "state_auto_sync",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "BatteryLevelTrigger",
       "status": "done",
-      "typeId": "battery_level"
+      "typeId": "battery_level",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "BatterySaverTrigger",
       "status": "done",
-      "typeId": "state_battery_saver"
+      "typeId": "state_battery_saver",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "BatteryTemperatureTrigger",
       "status": "done",
-      "typeId": "state_battery_temperature"
+      "typeId": "state_battery_temperature",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "BluetoothBeaconTrigger",
       "status": "done",
-      "typeId": "bluetooth_beacon"
+      "typeId": "bluetooth_beacon",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "BluetoothTrigger",
       "status": "done",
-      "typeId": "bluetooth_on|bluetooth_off"
+      "typeId": "bluetooth_on|bluetooth_off",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "BootTrigger",
       "status": "done",
-      "typeId": "boot_completed"
+      "typeId": "boot_completed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CalendarTrigger",
       "status": "done",
-      "typeId": "calendar_event"
+      "typeId": "calendar_event",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CallActiveTrigger",
       "status": "done",
-      "typeId": "call_active"
+      "typeId": "call_active",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CallEndedTrigger",
       "status": "done",
-      "typeId": "call_ended"
+      "typeId": "call_ended",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CallMissedTrigger",
       "status": "done",
-      "typeId": "call_missed"
+      "typeId": "call_missed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CameraFlashlightTrigger",
       "status": "done",
-      "typeId": "state_torch"
+      "typeId": "state_torch",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CameraInUseTrigger",
       "status": "done",
-      "typeId": "state_camera_in_use"
+      "typeId": "state_camera_in_use",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CellConnectionTypeChangeTrigger",
       "status": "done",
-      "typeId": "state_cell_type"
+      "typeId": "state_cell_type",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CellTowerTrigger",
       "status": "done",
-      "typeId": "cell_tower"
+      "typeId": "cell_tower",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ClipboardChangeTrigger",
       "status": "done",
-      "typeId": "clipboard_changed"
+      "typeId": "clipboard_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "CustomSceneTrigger",
       "status": "done",
-      "typeId": "overlay_shown"
+      "typeId": "overlay_shown",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DarkThemeTrigger",
       "status": "done",
-      "typeId": "state_dark_theme"
+      "typeId": "state_dark_theme",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DataOnOffTrigger",
       "status": "done",
-      "typeId": "state_data"
+      "typeId": "state_data",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DataSMSReceivedTrigger",
       "status": "done",
-      "typeId": "data_sms_received"
+      "typeId": "data_sms_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DataUsedTrigger",
       "status": "done",
-      "typeId": "state_data_used"
+      "typeId": "state_data_used",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DayDreamTrigger",
       "status": "done",
-      "typeId": "state_daydream"
+      "typeId": "state_daydream",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DayTrigger",
       "status": "done",
-      "typeId": "day_of_month"
+      "typeId": "day_of_month",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DeviceUnlockedTrigger",
       "status": "done",
-      "typeId": "device_unlocked"
+      "typeId": "device_unlocked",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DialNumberTrigger",
       "status": "done",
-      "typeId": "dial_number"
+      "typeId": "dial_number",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DockTrigger",
       "status": "done",
-      "typeId": "state_dock"
+      "typeId": "state_dock",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "DrawerOpenCloseTrigger",
       "status": "done",
-      "typeId": "drawer_open|drawer_close"
+      "typeId": "drawer_open|drawer_close",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "EmailReceivedTrigger",
       "status": "done",
-      "typeId": "email_received"
+      "typeId": "email_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "EmptyTrigger",
       "status": "done",
-      "typeId": "manual"
+      "typeId": "manual",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ExternalPowerTrigger",
       "status": "done",
-      "typeId": "power_connected|power_disconnected"
+      "typeId": "power_connected|power_disconnected",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "FailedLoginTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需系统/设备管理器监听解锁失败"
     },
     {
       "kind": "trigger",
       "class": "FileChangedTrigger",
       "status": "done",
-      "typeId": "file_changed"
+      "typeId": "file_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "FileOpenedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "文件被打开无公开 API（FileObserver 只能看修改）"
     },
     {
       "kind": "trigger",
       "class": "FingerprintGestureTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "FingerprintGestureController 已从公开 SDK 移除"
     },
     {
       "kind": "trigger",
       "class": "FlipDeviceTrigger",
       "status": "done",
-      "typeId": "state_face"
+      "typeId": "state_face",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "FloatingButtonTrigger",
       "status": "done",
-      "typeId": "manual"
+      "typeId": "manual",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "FloatingTextClickedTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "FloatingTextShownHiddenTrigger",
       "status": "done",
-      "typeId": "overlay_shown"
+      "typeId": "overlay_shown",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "FoldAngleTrigger",
       "status": "done",
-      "typeId": "state_fold_angle"
+      "typeId": "state_fold_angle",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "GeofenceTrigger",
       "status": "done",
-      "typeId": "location"
+      "typeId": "location",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "GoogleAssistantTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "同上，无公开 API"
     },
     {
       "kind": "trigger",
       "class": "GPSEnabledTrigger",
       "status": "done",
-      "typeId": "state_gps"
+      "typeId": "state_gps",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "HeadphonesTrigger",
       "status": "done",
-      "typeId": "headphones_plugged|headphones_unplugged"
+      "typeId": "headphones_plugged|headphones_unplugged",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "HomeButtonLongPressTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需系统级按键拦截"
     },
     {
       "kind": "trigger",
       "class": "HotspotTrigger",
       "status": "done",
-      "typeId": "state_hotspot"
+      "typeId": "state_hotspot",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "HttpServerTrigger",
       "status": "done",
-      "typeId": "webhook_received"
+      "typeId": "webhook_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "IncomingCallTrigger",
       "status": "done",
-      "typeId": "call_incoming"
+      "typeId": "call_incoming",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "IncomingSMSTrigger",
       "status": "done",
-      "typeId": "sms_received"
+      "typeId": "sms_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "IntentReceivedTrigger",
       "status": "done",
-      "typeId": "intent_received"
+      "typeId": "intent_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByAnimationOverlayTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByDrawerTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByFloatingTextLongClickTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByFloatingTextTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByNotificationTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByOptionDialogTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByOverlayBarTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByPowerMenuTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "长按电源菜单由系统控制"
     },
     {
       "kind": "trigger",
       "class": "InvokedByQuickRunTrigger",
       "status": "done",
-      "typeId": "manual"
+      "typeId": "manual",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByRunMacroTrigger",
       "status": "done",
-      "typeId": "invoked_by_macro"
+      "typeId": "invoked_by_macro",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedBySceneTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByTestActionsTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "InvokedByTestMacroTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "IpAddressChangeTrigger",
       "status": "done",
-      "typeId": "ip_address_changed"
+      "typeId": "ip_address_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "KeyboardOpenCloseTrigger",
       "status": "done",
-      "typeId": "keyboard_open|keyboard_close"
+      "typeId": "keyboard_open|keyboard_close",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "LightSensorTrigger",
       "status": "done",
-      "typeId": "state_light_level"
+      "typeId": "state_light_level",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "LinkOpenedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "系统不广播链接打开事件"
     },
     {
       "kind": "trigger",
       "class": "LocalePluginTrigger",
       "status": "done",
-      "typeId": "locale_plugin"
+      "typeId": "locale_plugin",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "LocationTrigger",
       "status": "done",
-      "typeId": "location"
+      "typeId": "location",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "LogcatTrigger",
       "status": "done",
-      "typeId": "logcat_line"
+      "typeId": "logcat_line",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MacroDroidEnabledTrigger",
       "status": "done",
-      "typeId": "engine_enabled"
+      "typeId": "engine_enabled",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MacroDroidIconLongPressShortcutTrigger",
       "status": "done",
-      "typeId": "shortcut_pressed"
+      "typeId": "shortcut_pressed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MacroDroidInitialisedTrigger",
       "status": "done",
-      "typeId": "app_started"
+      "typeId": "app_started",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MacroEnabledTrigger",
       "status": "done",
-      "typeId": "macro_enabled"
+      "typeId": "macro_enabled",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MacroFinishedTrigger",
       "status": "done",
-      "typeId": "macro_finished"
+      "typeId": "macro_finished",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "McpTrigger",
       "status": "done",
-      "typeId": "webhook_received"
+      "typeId": "webhook_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MediaButtonPressedTrigger",
       "status": "done",
-      "typeId": "key_pressed"
+      "typeId": "key_pressed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MediaButtonV2Trigger",
       "status": "done",
-      "typeId": "key_pressed"
+      "typeId": "key_pressed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MediaTrackChangedTrigger",
       "status": "done",
-      "typeId": "media_track_changed"
+      "typeId": "media_track_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MicrophoneRecordingTrigger",
       "status": "done",
-      "typeId": "microphone_recording|microphone_idle"
+      "typeId": "microphone_recording|microphone_idle",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ModeEnterExitTrigger",
       "status": "done",
-      "typeId": "mode_change"
+      "typeId": "mode_change",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "MusicPlayingTrigger",
       "status": "done",
-      "typeId": "music_playing|music_stopped"
+      "typeId": "music_playing|music_stopped",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "NetworkRoamingChangedTrigger",
       "status": "done",
-      "typeId": "state_roaming"
+      "typeId": "state_roaming",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "NetworkTransportChangeTrigger",
       "status": "done",
-      "typeId": "state_network_transport"
+      "typeId": "state_network_transport",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "NFCStateTrigger",
       "status": "done",
-      "typeId": "state_nfc"
+      "typeId": "state_nfc",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "NFCTrigger",
       "status": "done",
-      "typeId": "nfc_on|nfc_off"
+      "typeId": "nfc_on|nfc_off",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "NotificationButtonTrigger",
       "status": "done",
-      "typeId": "invoked_by"
+      "typeId": "invoked_by",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "NotificationTrigger",
       "status": "done",
-      "typeId": "notification_posted"
+      "typeId": "notification_posted",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "OrientationTrigger",
       "status": "done",
-      "typeId": "state_orientation"
+      "typeId": "state_orientation",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "OutgoingCallTrigger",
       "status": "done",
-      "typeId": "call_outgoing"
+      "typeId": "call_outgoing",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "PebbleTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "Pebble 已停服且需配套应用"
     },
     {
       "kind": "trigger",
       "class": "PhotoTakenTrigger",
       "status": "done",
-      "typeId": "photo_taken"
+      "typeId": "photo_taken",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "PowerButtonLongPressTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需系统级按键拦截"
     },
     {
       "kind": "trigger",
       "class": "PowerButtonToggleTrigger",
       "status": "done",
-      "typeId": "screen_on|screen_off"
+      "typeId": "screen_on|screen_off",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "PriorityModeTrigger",
       "status": "done",
-      "typeId": "state_priority_mode"
+      "typeId": "state_priority_mode",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ProximityTrigger",
       "status": "done",
-      "typeId": "state_proximity"
+      "typeId": "state_proximity",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "QuickSettingsTileTrigger",
       "status": "done",
-      "typeId": "quick_tile"
+      "typeId": "quick_tile",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "RecentAppsTrigger",
       "status": "done",
-      "typeId": "recent_apps"
+      "typeId": "recent_apps",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "RegularIntervalTrigger",
       "status": "done",
-      "typeId": "timer"
+      "typeId": "timer",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ScreenContentTrigger",
       "status": "done",
-      "typeId": "screen_content"
+      "typeId": "screen_content",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ScreenOnOffTrigger",
       "status": "done",
-      "typeId": "screen_on|screen_off"
+      "typeId": "screen_on|screen_off",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ScreenshotContentTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "系统不广播截图事件"
     },
     {
       "kind": "trigger",
       "class": "SensorTrigger",
       "status": "done",
-      "typeId": "sensor_threshold"
+      "typeId": "sensor_threshold",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SeparatorTrigger",
       "status": "done",
-      "typeId": "manual"
+      "typeId": "manual",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ShakeDeviceTrigger",
       "status": "done",
-      "typeId": "sensor_shake"
+      "typeId": "sensor_shake",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ShareFileTrigger",
       "status": "done",
-      "typeId": "share_received"
+      "typeId": "share_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ShareTextTrigger",
       "status": "done",
-      "typeId": "share_received"
+      "typeId": "share_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ShizukuStoppedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需集成 Shizuku 库并由用户配置"
     },
     {
       "kind": "trigger",
       "class": "ShortcutTrigger",
       "status": "done",
-      "typeId": "manual"
+      "typeId": "manual",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SignalOnOffTrigger",
       "status": "done",
-      "typeId": "state_signal"
+      "typeId": "state_signal",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SilentModeTrigger",
       "status": "done",
-      "typeId": "state_ringer_mode"
+      "typeId": "state_ringer_mode",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SimChangeTrigger",
       "status": "done",
-      "typeId": "sim_changed"
+      "typeId": "sim_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SleepTrigger",
       "status": "done",
-      "typeId": "device_idle"
+      "typeId": "device_idle",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SMSSentTrigger",
       "status": "done",
-      "typeId": "sms_sent"
+      "typeId": "sms_sent",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SpotifyTrigger",
       "status": "done",
-      "typeId": "media_track_changed"
+      "typeId": "media_track_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "StopwatchTrigger",
       "status": "done",
-      "typeId": "stopwatch"
+      "typeId": "stopwatch",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SunriseSunsetTrigger",
       "status": "done",
-      "typeId": "sunrise_sunset"
+      "typeId": "sunrise_sunset",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SwipeTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "全局滑动手势无公开 API"
     },
     {
       "kind": "trigger",
       "class": "SystemLogTrigger",
       "status": "done",
-      "typeId": "logcat_line"
+      "typeId": "logcat_line",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SystemSettingTrigger",
       "status": "done",
-      "typeId": "system_setting_changed"
+      "typeId": "system_setting_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "SystemTimeTrigger",
       "status": "done",
-      "typeId": "system_time_changed"
+      "typeId": "system_time_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "TimerTrigger",
       "status": "done",
-      "typeId": "timer"
+      "typeId": "timer",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "ToastTrigger",
       "status": "done",
-      "typeId": "toast_posted"
+      "typeId": "toast_posted",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "UIClickTrigger",
       "status": "done",
-      "typeId": "ui_click"
+      "typeId": "ui_click",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "UsbDeviceConnectionTrigger",
       "status": "done",
-      "typeId": "state_usb_device"
+      "typeId": "state_usb_device",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "USBTetheringTrigger",
       "status": "done",
-      "typeId": "usb_tethering_on|usb_tethering_off"
+      "typeId": "usb_tethering_on|usb_tethering_off",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "VariableTrigger",
       "status": "done",
-      "typeId": "variable_changed"
+      "typeId": "variable_changed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "VolumeButtonTrigger",
       "status": "done",
-      "typeId": "key_pressed"
+      "typeId": "key_pressed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "VolumeLongPressTrigger",
       "status": "done",
-      "typeId": "key_pressed"
+      "typeId": "key_pressed",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "VpnTrigger",
       "status": "done",
-      "typeId": "state_vpn"
+      "typeId": "state_vpn",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "WearOSComplicationClickTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需 Wear OS 表盘 complication 配套应用"
     },
     {
       "kind": "trigger",
       "class": "WeatherTrigger",
       "status": "done",
-      "typeId": "weather"
+      "typeId": "weather",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "WebHook2wayTrigger",
       "status": "done",
-      "typeId": "webhook_received"
+      "typeId": "webhook_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "WebHookTrigger",
       "status": "done",
-      "typeId": "webhook_received"
+      "typeId": "webhook_received",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "WidgetPressedTrigger",
       "status": "done",
-      "typeId": "manual"
+      "typeId": "manual",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "WifiConnectionTrigger",
       "status": "done",
-      "typeId": "wifi_connected|wifi_disconnected"
+      "typeId": "wifi_connected|wifi_disconnected",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "WifiSSIDTrigger",
       "status": "done",
-      "typeId": "wifi_connected"
+      "typeId": "wifi_connected",
+      "reason": null
     },
     {
       "kind": "trigger",
       "class": "WorkProfileTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "工作资料切换事件不对外广播"
     },
     {
       "kind": "action",
       "class": "AccessibilityServiceAction",
       "status": "done",
-      "typeId": "accessibility_service_toggle"
+      "typeId": "accessibility_service_toggle",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ActionBlockAction",
       "status": "done",
-      "typeId": "repeat_start"
+      "typeId": "repeat_start",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ActionGroupAction",
       "status": "done",
-      "typeId": "repeat_start"
+      "typeId": "repeat_start",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ActionGroupEndAction",
       "status": "done",
-      "typeId": "repeat_end"
+      "typeId": "repeat_end",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AddCalendarEntryAction",
       "status": "done",
-      "typeId": "add_calendar_event"
+      "typeId": "add_calendar_event",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AiLlmQueryAction",
       "status": "done",
-      "typeId": "ai_text"
+      "typeId": "ai_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AllowLEDNotificationLightAction",
       "status": "done",
-      "typeId": "allow_led_light"
+      "typeId": "allow_led_light",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AmbientDisplayAction",
       "status": "done",
-      "typeId": "set_ambient_display"
+      "typeId": "set_ambient_display",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AndroidShortcutsAction",
       "status": "done",
-      "typeId": "launch_shortcut"
+      "typeId": "launch_shortcut",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AndroidWearAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需要配套手表应用"
     },
     {
       "kind": "action",
       "class": "AnimationOverlayAction",
       "status": "done",
-      "typeId": "overlay_animation"
+      "typeId": "overlay_animation",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AnswerCallAction",
       "status": "done",
-      "typeId": "answer_call"
+      "typeId": "answer_call",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ArrayManipulationAction",
       "status": "done",
-      "typeId": "array_manipulate"
+      "typeId": "array_manipulate",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "AuthenticateUserAction",
       "status": "done",
-      "typeId": "authenticate_user"
+      "typeId": "authenticate_user",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "BatterySaverAction",
       "status": "done",
-      "typeId": "set_battery_saver"
+      "typeId": "set_battery_saver",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "BlockTouchesAction",
       "status": "done",
-      "typeId": "overlay_block_touches"
+      "typeId": "overlay_block_touches",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "BluetoothTetheringAction",
       "status": "done",
-      "typeId": "bluetooth_tethering"
+      "typeId": "bluetooth_tethering",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "BreakFromLoopAction",
       "status": "done",
-      "typeId": "break_loop"
+      "typeId": "break_loop",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "BubbleNotificationAction",
       "status": "done",
-      "typeId": "overlay_bubble"
+      "typeId": "overlay_bubble",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CameraFlashLightAction",
       "status": "done",
-      "typeId": "flashlight"
+      "typeId": "flashlight",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CameraNotificationCircleAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "Android 15 相机挖孔通知圈是系统设置，无公开接口"
     },
     {
       "kind": "action",
       "class": "CancelActiveMacroAction",
       "status": "done",
-      "typeId": "stop_macro"
+      "typeId": "stop_macro",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CaptureNextClickXYAction",
       "status": "done",
-      "typeId": "capture_next_click_xy"
+      "typeId": "capture_next_click_xy",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CarModeAction",
       "status": "done",
-      "typeId": "car_mode"
+      "typeId": "car_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ChangeKeyboardAction",
       "status": "done",
-      "typeId": "set_keyboard"
+      "typeId": "set_keyboard",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CheckImageOnScreenAction",
       "status": "done",
-      "typeId": "check_image_on_screen"
+      "typeId": "check_image_on_screen",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CheckPixelColorAction",
       "status": "done",
-      "typeId": "check_pixel_color"
+      "typeId": "check_pixel_color",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CheckTextInScreenshotAction",
       "status": "done",
-      "typeId": "ocr"
+      "typeId": "ocr",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CheckTextOnScreenAction",
       "status": "done",
-      "typeId": "screen_contains_text"
+      "typeId": "screen_contains_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClearAppDataAction",
       "status": "done",
-      "typeId": "clear_app_data"
+      "typeId": "clear_app_data",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClearCallLogAction",
       "status": "done",
-      "typeId": "clear_call_log"
+      "typeId": "clear_call_log",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClearDialogAction",
       "status": "done",
-      "typeId": "overlay_clear_dialog"
+      "typeId": "overlay_clear_dialog",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClearDictionaryArrayEntryAction",
       "status": "done",
-      "typeId": "dictionary_manipulate"
+      "typeId": "dictionary_manipulate",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClearLogAction",
       "status": "done",
-      "typeId": "clear_log"
+      "typeId": "clear_log",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClearNotificationsAction",
       "status": "done",
-      "typeId": "clear_notifications"
+      "typeId": "clear_notifications",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClearVariablesAction",
       "status": "done",
-      "typeId": "clear_variables"
+      "typeId": "clear_variables",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ClipboardAction",
       "status": "done",
-      "typeId": "copy_clipboard"
+      "typeId": "copy_clipboard",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CloseApplicationAction",
       "status": "done",
-      "typeId": "kill_background_app"
+      "typeId": "kill_background_app",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ConditionAction",
       "status": "done",
-      "typeId": "if"
+      "typeId": "if",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ConfigureAppNotificationsAction",
       "status": "done",
-      "typeId": "open_app_notifications"
+      "typeId": "open_app_notifications",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ConfigureWidgetButtonAction",
       "status": "done",
-      "typeId": "refresh_widget"
+      "typeId": "refresh_widget",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ConfirmNextAction",
       "status": "done",
-      "typeId": "dialog_confirm"
+      "typeId": "dialog_confirm",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ConnectivityCheckAction",
       "status": "done",
-      "typeId": "connectivity_wait"
+      "typeId": "connectivity_wait",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ContactViaAppAction",
       "status": "done",
-      "typeId": "contact_via_app"
+      "typeId": "contact_via_app",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ContinueLoopAction",
       "status": "done",
-      "typeId": "continue_loop"
+      "typeId": "continue_loop",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ControlMediaAction",
       "status": "done",
-      "typeId": "control_media"
+      "typeId": "control_media",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CreateChartAction",
       "status": "done",
-      "typeId": "chart_add"
+      "typeId": "chart_add",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "CustomSceneAction",
       "status": "done",
-      "typeId": "overlay_scene"
+      "typeId": "overlay_scene",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DarkThemeAction",
       "status": "done",
-      "typeId": "set_dark_theme"
+      "typeId": "set_dark_theme",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DayDreamAction",
       "status": "done",
-      "typeId": "set_daydream"
+      "typeId": "set_daydream",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DeleteMacroAction",
       "status": "done",
-      "typeId": "delete_macro"
+      "typeId": "delete_macro",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DeleteSMSAction",
       "status": "done",
-      "typeId": "delete_sms"
+      "typeId": "delete_sms",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DeleteVariableAction",
       "status": "done",
-      "typeId": "delete_variable"
+      "typeId": "delete_variable",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DemoModeAction",
       "status": "done",
-      "typeId": "set_demo_mode"
+      "typeId": "set_demo_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DimScreenAction",
       "status": "done",
-      "typeId": "overlay_dim"
+      "typeId": "overlay_dim",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DisableAppAction",
       "status": "done",
-      "typeId": "disable_app"
+      "typeId": "disable_app",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DisableCameraAction",
       "status": "done",
-      "typeId": "disable_camera"
+      "typeId": "disable_camera",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DisableCategoryAction",
       "status": "done",
-      "typeId": "set_category_enabled"
+      "typeId": "set_category_enabled",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DisableMacroAction",
       "status": "done",
-      "typeId": "set_macro_enabled"
+      "typeId": "set_macro_enabled",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DisableMacroDroidAction",
       "status": "done",
-      "typeId": "disable_macrodroid|enable_macrodroid"
+      "typeId": "disable_macrodroid|enable_macrodroid",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DisableTriggerAction",
       "status": "done",
-      "typeId": "set_trigger_enabled"
+      "typeId": "set_trigger_enabled",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "DisplayDensityAction",
       "status": "done",
-      "typeId": "set_display_density"
+      "typeId": "set_display_density",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "EdgeLightingAction",
       "status": "done",
-      "typeId": "overlay_edge_lighting"
+      "typeId": "overlay_edge_lighting",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ElseAction",
       "status": "done",
-      "typeId": "else"
+      "typeId": "else",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ElseIfConditionAction",
       "status": "done",
-      "typeId": "else_if"
+      "typeId": "else_if",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ElseIfConfirmedThenAction",
       "status": "done",
-      "typeId": "else_if|dialog_confirm"
+      "typeId": "else_if|dialog_confirm",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ElseParentAction",
       "status": "done",
-      "typeId": "else"
+      "typeId": "else",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "EmptyAction",
       "status": "done",
-      "typeId": "wait"
+      "typeId": "wait",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "EncryptDecryptTextAction",
       "status": "done",
-      "typeId": "encrypt_text"
+      "typeId": "encrypt_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "EndIfAction",
       "status": "done",
-      "typeId": "end_if"
+      "typeId": "end_if",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "EndLoopAction",
       "status": "done",
-      "typeId": "repeat_end"
+      "typeId": "repeat_end",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "EndParentAction",
       "status": "done",
-      "typeId": "end_if"
+      "typeId": "end_if",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ExitActionBlockAction",
       "status": "done",
-      "typeId": "break_loop"
+      "typeId": "break_loop",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ExpandCollapseStatusBarAction",
       "status": "done",
-      "typeId": "expand_status_bar|collapse_status_bar"
+      "typeId": "expand_status_bar|collapse_status_bar",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ExportLogAction",
       "status": "done",
-      "typeId": "export_log"
+      "typeId": "export_log",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ExportMacrosAction",
       "status": "done",
-      "typeId": "export_macros"
+      "typeId": "export_macros",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "FileOperationAction",
       "status": "done",
-      "typeId": "file_operation"
+      "typeId": "file_operation",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "FileOperationAllFilesAction",
       "status": "done",
-      "typeId": "file_operation"
+      "typeId": "file_operation",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "FileOperationV21Action",
       "status": "done",
-      "typeId": "file_operation"
+      "typeId": "file_operation",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "FileSelectionAction",
       "status": "done",
-      "typeId": "file_selection"
+      "typeId": "file_selection",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "FloatingButtonConfigureAction",
       "status": "done",
-      "typeId": "overlay_floating_button"
+      "typeId": "overlay_floating_button",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "FloatingTextAction",
       "status": "done",
-      "typeId": "overlay_floating_text"
+      "typeId": "overlay_floating_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "FontScaleAction",
       "status": "done",
-      "typeId": "set_font_scale"
+      "typeId": "set_font_scale",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ForceLocationUpdateAction",
       "status": "done",
-      "typeId": "get_location"
+      "typeId": "get_location",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ForceMacroRunAction",
       "status": "done",
-      "typeId": "run_macro"
+      "typeId": "run_macro",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ForceScreenRotationAction",
       "status": "done",
-      "typeId": "force_rotation"
+      "typeId": "force_rotation",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ForwardSMSAction",
       "status": "done",
-      "typeId": "forward_sms"
+      "typeId": "forward_sms",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GenerateQRCodeAction",
       "status": "done",
-      "typeId": "generate_qr_code"
+      "typeId": "generate_qr_code",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GetCalendarEventsAction",
       "status": "done",
-      "typeId": "get_calendar_events"
+      "typeId": "get_calendar_events",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GetContactsAction",
       "status": "done",
-      "typeId": "get_contacts"
+      "typeId": "get_contacts",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GetDataUsedAction",
       "status": "done",
-      "typeId": "get_data_used"
+      "typeId": "get_data_used",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GetInstalledAppsAction",
       "status": "done",
-      "typeId": "get_installed_apps"
+      "typeId": "get_installed_apps",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GetLightLevelAction",
       "status": "done",
-      "typeId": "sensor_read"
+      "typeId": "sensor_read",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GetNotificationsAction",
       "status": "done",
-      "typeId": "get_notifications"
+      "typeId": "get_notifications",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GetTextByViewIdAction",
       "status": "done",
-      "typeId": "get_text_by_id"
+      "typeId": "get_text_by_id",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "GotoAction",
       "status": "done",
-      "typeId": "goto_label|label"
+      "typeId": "goto_label|label",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "HeadsUpNotificationsAction",
       "status": "done",
-      "typeId": "heads_up"
+      "typeId": "heads_up",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "HideSceneAction",
       "status": "done",
-      "typeId": "overlay_scene"
+      "typeId": "overlay_scene",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "HttpRequestAction",
       "status": "done",
-      "typeId": "http_request"
+      "typeId": "http_request",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "HttpServerResponseAction",
       "status": "done",
-      "typeId": "http_server_response"
+      "typeId": "http_server_response",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "IfConditionAction",
       "status": "done",
-      "typeId": "if"
+      "typeId": "if",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "IfConfirmedThenAction",
       "status": "done",
-      "typeId": "dialog_confirm"
+      "typeId": "dialog_confirm",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ImageDescriptionAction",
       "status": "done",
-      "typeId": "ai_text"
+      "typeId": "ai_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ImmersiveModeAction",
       "status": "done",
-      "typeId": "set_immersive_mode"
+      "typeId": "set_immersive_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ImportMacrosAction",
       "status": "done",
-      "typeId": "import_macros"
+      "typeId": "import_macros",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "InputKeyEventAction",
       "status": "done",
-      "typeId": "input_key_event"
+      "typeId": "input_key_event",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "InvertColoursAction",
       "status": "done",
-      "typeId": "set_invert_colors"
+      "typeId": "set_invert_colors",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "IterateDictionaryAction",
       "status": "done",
-      "typeId": "repeat_start"
+      "typeId": "repeat_start",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "JavaAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "Android 不能在运行时编译 Java"
     },
     {
       "kind": "action",
       "class": "JavaScriptAction",
       "status": "done",
-      "typeId": "javascript"
+      "typeId": "javascript",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "JsonOutputAction",
       "status": "done",
-      "typeId": "json_build"
+      "typeId": "json_build",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "JsonParseAction",
       "status": "done",
-      "typeId": "json_parse"
+      "typeId": "json_parse",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "KeepAwakeAction",
       "status": "done",
-      "typeId": "keep_awake"
+      "typeId": "keep_awake",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "KillBackgroundAppAction",
       "status": "done",
-      "typeId": "kill_background_app"
+      "typeId": "kill_background_app",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LaunchActivityAction",
       "status": "done",
-      "typeId": "open_app_activity"
+      "typeId": "open_app_activity",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LaunchAndPressAction",
       "status": "done",
-      "typeId": "launch_and_press"
+      "typeId": "launch_and_press",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LaunchAppActivityAction",
       "status": "done",
-      "typeId": "open_app"
+      "typeId": "open_app",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LaunchHomeScreenAction",
       "status": "done",
-      "typeId": "launch_home_screen"
+      "typeId": "launch_home_screen",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LaunchShortcutAction",
       "status": "done",
-      "typeId": "launch_shortcut"
+      "typeId": "launch_shortcut",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LocalePluginAction",
       "status": "done",
-      "typeId": "locale_plugin"
+      "typeId": "locale_plugin",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LogAction",
       "status": "done",
-      "typeId": "log_message"
+      "typeId": "log_message",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "LoopAction",
       "status": "done",
-      "typeId": "repeat_start"
+      "typeId": "repeat_start",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MacroDroidDrawerAction",
       "status": "done",
-      "typeId": "open_drawer"
+      "typeId": "open_drawer",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MacroDroidNotificationTextAction",
       "status": "done",
-      "typeId": "set_app_setting"
+      "typeId": "set_app_setting",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MacroDroidSettingAction",
       "status": "done",
-      "typeId": "set_app_setting"
+      "typeId": "set_app_setting",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MakeCallAction",
       "status": "done",
-      "typeId": "make_call"
+      "typeId": "make_call",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "McpResponseAction",
       "status": "done",
-      "typeId": "http_server_response"
+      "typeId": "http_server_response",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MessageDialogAction",
       "status": "done",
-      "typeId": "dialog_message"
+      "typeId": "dialog_message",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MuteMicrophoneAction",
       "status": "done",
-      "typeId": "mute_mic"
+      "typeId": "mute_mic",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MutexAction",
       "status": "done",
-      "typeId": "mutex"
+      "typeId": "mutex",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "MutexEndAction",
       "status": "done",
-      "typeId": "mutex_end"
+      "typeId": "mutex_end",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "NotificationAction",
       "status": "done",
-      "typeId": "notification"
+      "typeId": "notification",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "NotificationInteractionAction",
       "status": "done",
-      "typeId": "notification_action"
+      "typeId": "notification_action",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "NotificationReplyAction",
       "status": "done",
-      "typeId": "notification_reply"
+      "typeId": "notification_reply",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OCRAction",
       "status": "done",
-      "typeId": "ocr"
+      "typeId": "ocr",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OpenCallLogAction",
       "status": "done",
-      "typeId": "open_call_log"
+      "typeId": "open_call_log",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OpenFileAction",
       "status": "done",
-      "typeId": "open_file"
+      "typeId": "open_file",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OpenLastPhotoAction",
       "status": "done",
-      "typeId": "open_last_photo"
+      "typeId": "open_last_photo",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OpenMacroDroidLogAction",
       "status": "done",
-      "typeId": "open_log"
+      "typeId": "open_log",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OpenWebPageAction",
       "status": "done",
-      "typeId": "open_url"
+      "typeId": "open_url",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OptionDialogAction",
       "status": "done",
-      "typeId": "dialog_choice"
+      "typeId": "dialog_choice",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "OverlayDialogAction",
       "status": "done",
-      "typeId": "overlay_dialog"
+      "typeId": "overlay_dialog",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ParentAction",
       "status": "done",
-      "typeId": "if"
+      "typeId": "if",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "PauseAction",
       "status": "done",
-      "typeId": "wait"
+      "typeId": "wait",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "PebbleAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "Pebble 已停服"
     },
     {
       "kind": "action",
       "class": "PinUnlockAction",
       "status": "done",
-      "typeId": "pin_unlock"
+      "typeId": "pin_unlock",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "PlaySoundAction",
       "status": "done",
-      "typeId": "play_tone"
+      "typeId": "play_tone",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "PressBackAction",
       "status": "done",
-      "typeId": "press_back"
+      "typeId": "press_back",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ProofreadingAction",
       "status": "done",
-      "typeId": "ai_text"
+      "typeId": "ai_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ReadFileAction",
       "status": "done",
-      "typeId": "read_file"
+      "typeId": "read_file",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ReadQRCodeAction",
       "status": "done",
-      "typeId": "read_qr_code"
+      "typeId": "read_qr_code",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ReadScreenContentsAction",
       "status": "done",
-      "typeId": "get_screen_text"
+      "typeId": "get_screen_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ReadScreenshotContentsAction",
       "status": "done",
-      "typeId": "ocr"
+      "typeId": "ocr",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ReadSoundLevelAction",
       "status": "done",
-      "typeId": "sensor_read"
+      "typeId": "sensor_read",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "RebootAction",
       "status": "done",
-      "typeId": "reboot"
+      "typeId": "reboot",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "RecordMicrophoneAction",
       "status": "done",
-      "typeId": "record_audio"
+      "typeId": "record_audio",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "RecordVideoAction",
       "status": "done",
-      "typeId": "record_video"
+      "typeId": "record_video",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "RefreshWidgetAction",
       "status": "done",
-      "typeId": "refresh_widget"
+      "typeId": "refresh_widget",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "RejectCallAction",
       "status": "done",
-      "typeId": "reject_call"
+      "typeId": "reject_call",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "RestoreNotificationsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "无法重发其他应用的通知"
     },
     {
       "kind": "action",
       "class": "RewriteTextAction",
       "status": "done",
-      "typeId": "ai_text"
+      "typeId": "ai_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SamsungRoutinesAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "三星 Routines 为私有接口"
     },
     {
       "kind": "action",
       "class": "SayTimeAction",
       "status": "done",
-      "typeId": "say_time"
+      "typeId": "say_time",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ScreenOnAction",
       "status": "done",
-      "typeId": "screen_on"
+      "typeId": "screen_on",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SecureSettingsAction",
       "status": "done",
-      "typeId": "system_setting"
+      "typeId": "system_setting",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SelectionDialogAction",
       "status": "done",
-      "typeId": "dialog_choice"
+      "typeId": "dialog_choice",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SendDataSMSAction",
       "status": "done",
-      "typeId": "send_data_sms"
+      "typeId": "send_data_sms",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SendEmailAction",
       "status": "done",
-      "typeId": "send_email"
+      "typeId": "send_email",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SendIntentAction",
       "status": "done",
-      "typeId": "send_intent"
+      "typeId": "send_intent",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SendSMSAction",
       "status": "done",
-      "typeId": "send_sms"
+      "typeId": "send_sms",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SensorReadAction",
       "status": "done",
-      "typeId": "sensor_read"
+      "typeId": "sensor_read",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SeparatorAction",
       "status": "done",
-      "typeId": "wait"
+      "typeId": "wait",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetAirplaneModeAction",
       "status": "done",
-      "typeId": "set_airplane_mode"
+      "typeId": "set_airplane_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetAlarmClockAction",
       "status": "done",
-      "typeId": "set_alarm_clock"
+      "typeId": "set_alarm_clock",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetAutoRotateAction",
       "status": "done",
-      "typeId": "set_auto_rotate"
+      "typeId": "set_auto_rotate",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetAutoSyncAction",
       "status": "done",
-      "typeId": "set_auto_sync"
+      "typeId": "set_auto_sync",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetBluetoothAction",
       "status": "done",
-      "typeId": "set_bluetooth"
+      "typeId": "set_bluetooth",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetBrightnessAction",
       "status": "done",
-      "typeId": "set_brightness"
+      "typeId": "set_brightness",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetDataAction",
       "status": "done",
-      "typeId": "set_mobile_data"
+      "typeId": "set_mobile_data",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetDigitalAssistantAction",
       "status": "done",
-      "typeId": "set_digital_assistant"
+      "typeId": "set_digital_assistant",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetGPSAction",
       "status": "done",
-      "typeId": "set_gps"
+      "typeId": "set_gps",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetHotspotAction",
       "status": "done",
-      "typeId": "toggle_hotspot"
+      "typeId": "toggle_hotspot",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetKeyboardAction",
       "status": "done",
-      "typeId": "keyboard_picker"
+      "typeId": "keyboard_picker",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetKeyguardAction",
       "status": "done",
-      "typeId": "screen_off"
+      "typeId": "screen_off",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetLanguageAction",
       "status": "done",
-      "typeId": "set_language"
+      "typeId": "set_language",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetLocationModeAction",
       "status": "done",
-      "typeId": "set_location_mode"
+      "typeId": "set_location_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetLocationUpdateRateAction",
       "status": "done",
-      "typeId": "set_location_update_rate"
+      "typeId": "set_location_update_rate",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetMacroDroidIconAction",
       "status": "done",
-      "typeId": "set_app_icon"
+      "typeId": "set_app_icon",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetModeAction",
       "status": "done",
-      "typeId": "set_mode"
+      "typeId": "set_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetNFCAction",
       "status": "done",
-      "typeId": "toggle_nfc"
+      "typeId": "toggle_nfc",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetNotificationBarIconAction",
       "status": "done",
-      "typeId": "set_status_bar_icon"
+      "typeId": "set_status_bar_icon",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetNotificationSoundAction",
       "status": "done",
-      "typeId": "set_ringtone"
+      "typeId": "set_ringtone",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetPriorityMode",
       "status": "done",
-      "typeId": "set_priority_mode"
+      "typeId": "set_priority_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetQuickSettingsStateAction",
       "status": "done",
-      "typeId": "quick_settings_toggle"
+      "typeId": "quick_settings_toggle",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetRingtoneAction",
       "status": "done",
-      "typeId": "set_ringtone"
+      "typeId": "set_ringtone",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetScreenTimeoutAction",
       "status": "done",
-      "typeId": "set_screen_timeout"
+      "typeId": "set_screen_timeout",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetVariableAction",
       "status": "done",
-      "typeId": "set_variable"
+      "typeId": "set_variable",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetVibrateAction",
       "status": "done",
-      "typeId": "set_vibrate_when_ringing"
+      "typeId": "set_vibrate_when_ringing",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetVolumeAction",
       "status": "done",
-      "typeId": "media_volume"
+      "typeId": "media_volume",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetWallpaperAction",
       "status": "done",
-      "typeId": "set_wallpaper"
+      "typeId": "set_wallpaper",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SetWifiAction",
       "status": "done",
-      "typeId": "set_wifi_enabled"
+      "typeId": "set_wifi_enabled",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ShareLocationAction",
       "status": "done",
-      "typeId": "share_location"
+      "typeId": "share_location",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ShareTextAction",
       "status": "done",
-      "typeId": "share_text"
+      "typeId": "share_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ShellScriptAction",
       "status": "done",
-      "typeId": "shell_script"
+      "typeId": "shell_script",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ShowVolumePopupAction",
       "status": "done",
-      "typeId": "show_volume_popup"
+      "typeId": "show_volume_popup",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SilentModeVibrateOffAction",
       "status": "done",
-      "typeId": "ringer_mode"
+      "typeId": "ringer_mode",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SpeakerPhoneAction",
       "status": "done",
-      "typeId": "set_speakerphone"
+      "typeId": "set_speakerphone",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SpeakTextAction",
       "status": "done",
-      "typeId": "speak"
+      "typeId": "speak",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "StopWatchAction",
       "status": "done",
-      "typeId": "stopwatch"
+      "typeId": "stopwatch",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SummariseMacrosAction",
       "status": "done",
-      "typeId": "ai_text"
+      "typeId": "ai_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SummariseTextAction",
       "status": "done",
-      "typeId": "ai_text"
+      "typeId": "ai_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SyncAccountAction",
       "status": "done",
-      "typeId": "sync_account"
+      "typeId": "sync_account",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "SystemSettingAction",
       "status": "done",
-      "typeId": "system_setting"
+      "typeId": "system_setting",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "TakePictureAction",
       "status": "done",
-      "typeId": "take_photo"
+      "typeId": "take_photo",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "TakeScreenshotAction",
       "status": "done",
-      "typeId": "take_screenshot"
+      "typeId": "take_screenshot",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "TerminateRunningAction",
       "status": "done",
-      "typeId": "stop_macro"
+      "typeId": "stop_macro",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "TextManipulationAction",
       "status": "done",
-      "typeId": "text_manipulate"
+      "typeId": "text_manipulate",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "ToastAction",
       "status": "done",
-      "typeId": "toast"
+      "typeId": "toast",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "TouchScreenAction",
       "status": "done",
-      "typeId": "ui_click|ui_gesture"
+      "typeId": "ui_click|ui_gesture",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "TranscribeAudioAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "系统语音识别只接受麦克风，文件转录需云端模型"
     },
     {
       "kind": "action",
       "class": "TranslateTextAction",
       "status": "done",
-      "typeId": "ai_text"
+      "typeId": "ai_text",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "UDPCommandAction",
       "status": "done",
-      "typeId": "udp_command"
+      "typeId": "udp_command",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "UIInteractionAction",
       "status": "done",
-      "typeId": "ui_click|ui_input_text|ui_gesture"
+      "typeId": "ui_click|ui_input_text|ui_gesture",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "UpdateClipboardAction",
       "status": "done",
-      "typeId": "copy_clipboard"
+      "typeId": "copy_clipboard",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "UploadPhotoAction",
       "status": "done",
-      "typeId": "http_upload"
+      "typeId": "http_upload",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "USBTetheringAction",
       "status": "done",
-      "typeId": "usb_tethering"
+      "typeId": "usb_tethering",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "VibrateAction",
       "status": "done",
-      "typeId": "vibrate"
+      "typeId": "vibrate",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "VoiceInputAction",
       "status": "done",
-      "typeId": "voice_input"
+      "typeId": "voice_input",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "VoiceSearchAction",
       "status": "done",
-      "typeId": "voice_search"
+      "typeId": "voice_search",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "VolumeIncrementDecrementAction",
       "status": "done",
-      "typeId": "volume_up_down"
+      "typeId": "volume_up_down",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "WaitUntilTriggerAction",
       "status": "done",
-      "typeId": "wait_until_trigger"
+      "typeId": "wait_until_trigger",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "WearOsComplicationAction",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需 Wear OS 配套应用"
     },
     {
       "kind": "action",
       "class": "WebHook2wayResponseAction",
       "status": "done",
-      "typeId": "http_server_response"
+      "typeId": "http_server_response",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "WhatsAppAction",
       "status": "done",
-      "typeId": "whatsapp"
+      "typeId": "whatsapp",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "WifiSSIDScanAction",
       "status": "done",
-      "typeId": "wifi_ssid_scan"
+      "typeId": "wifi_ssid_scan",
+      "reason": null
     },
     {
       "kind": "action",
       "class": "WriteToFileAction",
       "status": "done",
-      "typeId": "write_file"
+      "typeId": "write_file",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "AccessibilityServiceStateConstraint",
       "status": "done",
-      "typeId": "accessibility_service"
+      "typeId": "accessibility_service",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ActionBlockInvocationMethodConstraint",
       "status": "done",
-      "typeId": "invocation_method"
+      "typeId": "invocation_method",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ActiveApplicationConstraint",
       "status": "done",
-      "typeId": "foreground_app"
+      "typeId": "foreground_app",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "AirplaneModeConstraint",
       "status": "done",
-      "typeId": "state_airplane_mode"
+      "typeId": "state_airplane_mode",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "AmbientDisplayStateConstraint",
       "status": "done",
-      "typeId": "state_ambient_display"
+      "typeId": "state_ambient_display",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "AppEnabledConstraint",
       "status": "done",
-      "typeId": "app_enabled"
+      "typeId": "app_enabled",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ApplicationInstalledConstraint",
       "status": "done",
-      "typeId": "app_installed"
+      "typeId": "app_installed",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "AutoRotateConstraint",
       "status": "done",
-      "typeId": "state_auto_rotate"
+      "typeId": "state_auto_rotate",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "AutoSyncConstraint",
       "status": "done",
-      "typeId": "state_auto_sync"
+      "typeId": "state_auto_sync",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "BatteryLevelConstraint",
       "status": "done",
-      "typeId": "battery_level"
+      "typeId": "battery_level",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "BatterySaverStateConstraint",
       "status": "done",
-      "typeId": "state_battery_saver"
+      "typeId": "state_battery_saver",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "BatteryTemperatureConstraint",
       "status": "done",
-      "typeId": "state_battery_temperature"
+      "typeId": "state_battery_temperature",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "BluetoothConstraint",
       "status": "done",
-      "typeId": "bluetooth_enabled"
+      "typeId": "bluetooth_enabled",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "BrightnessConstraint",
       "status": "done",
-      "typeId": "state_brightness"
+      "typeId": "state_brightness",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "CalendarConstraint",
       "status": "done",
-      "typeId": "calendar_busy"
+      "typeId": "calendar_busy",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "CameraCircleShowingConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "相机通知圈是系统设置，无公开接口"
     },
     {
       "kind": "constraint",
       "class": "CameraInUseConstraint",
       "status": "done",
-      "typeId": "state_camera_in_use"
+      "typeId": "state_camera_in_use",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "CategoryEnabledConstraint",
       "status": "done",
-      "typeId": "category_enabled"
+      "typeId": "category_enabled",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "CellTowerConstraint",
       "status": "done",
-      "typeId": "cell_tower"
+      "typeId": "cell_tower",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ClipboardConstraint",
       "status": "done",
-      "typeId": "clipboard_contains"
+      "typeId": "clipboard_contains",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "CompareValueConstraint",
       "status": "done",
-      "typeId": "compare_value"
+      "typeId": "compare_value",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "CustomSceneConstraint",
       "status": "done",
-      "typeId": "overlay_visible"
+      "typeId": "overlay_visible",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DarkThemeConstraint",
       "status": "done",
-      "typeId": "state_dark_theme"
+      "typeId": "state_dark_theme",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DataOnOffConstraint",
       "status": "done",
-      "typeId": "state_data"
+      "typeId": "state_data",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DataUsedConstraint",
       "status": "done",
-      "typeId": "state_data_used"
+      "typeId": "state_data_used",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DayOfMonthConstraint",
       "status": "done",
-      "typeId": "day_of_month"
+      "typeId": "day_of_month",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DayOfWeekConstraint",
       "status": "done",
-      "typeId": "day_of_week"
+      "typeId": "day_of_week",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DeviceLockedConstraint",
       "status": "done",
-      "typeId": "state_device_locked"
+      "typeId": "state_device_locked",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DeviceOrientationConstraint",
       "status": "done",
-      "typeId": "state_orientation"
+      "typeId": "state_orientation",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "DrawerStateConstraint",
       "status": "done",
-      "typeId": "drawer_open"
+      "typeId": "drawer_open",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "EdgeLightShowingConstraint",
       "status": "done",
-      "typeId": "overlay_visible"
+      "typeId": "overlay_visible",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ExternalPowerConstraint",
       "status": "done",
-      "typeId": "power_connected"
+      "typeId": "power_connected",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "FaceUpDownConstraint",
       "status": "done",
-      "typeId": "state_face"
+      "typeId": "state_face",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "FloatingButtonConstraint",
       "status": "done",
-      "typeId": "overlay_visible"
+      "typeId": "overlay_visible",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "FloatingTextConstraint",
       "status": "done",
-      "typeId": "overlay_visible"
+      "typeId": "overlay_visible",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "FoldAngleConstraint",
       "status": "done",
-      "typeId": "state_fold_angle"
+      "typeId": "state_fold_angle",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "GeofenceConstraint",
       "status": "done",
-      "typeId": "geofence"
+      "typeId": "geofence",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "GPSEnabledConstraint",
       "status": "done",
-      "typeId": "state_gps"
+      "typeId": "state_gps",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "HeadphonesConnectionConstraint",
       "status": "done",
-      "typeId": "headphones_connected"
+      "typeId": "headphones_connected",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "InCallConstraint",
       "status": "done",
-      "typeId": "state_in_call"
+      "typeId": "state_in_call",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "InvocationMethodConstraint",
       "status": "done",
-      "typeId": "invocation_method"
+      "typeId": "invocation_method",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "IpAddressConstraint",
       "status": "done",
-      "typeId": "ip_address"
+      "typeId": "ip_address",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "IsAdbHackedConstraint",
       "status": "done",
-      "typeId": "adb_granted"
+      "typeId": "adb_granted",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "IsRoamingConstraint",
       "status": "done",
-      "typeId": "state_roaming"
+      "typeId": "state_roaming",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "IsRootedConstraint",
       "status": "done",
-      "typeId": "is_rooted"
+      "typeId": "is_rooted",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "KeyboardShowingConstraint",
       "status": "done",
-      "typeId": "keyboard_showing"
+      "typeId": "keyboard_showing",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "LastRunTimeConstraint",
       "status": "done",
-      "typeId": "last_run_time"
+      "typeId": "last_run_time",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "LauncherIsInForegroundConstraint",
       "status": "done",
-      "typeId": "launcher_foreground"
+      "typeId": "launcher_foreground",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "LightLevelConstraint",
       "status": "done",
-      "typeId": "state_light_level"
+      "typeId": "state_light_level",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "LocationModeConstraint",
       "status": "done",
-      "typeId": "state_location_mode"
+      "typeId": "state_location_mode",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "LogicConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "logic",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "MacroDroidVariableConstraint",
       "status": "done",
-      "typeId": "compare_value"
+      "typeId": "compare_value",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "MacroEnabledConstraint",
       "status": "done",
-      "typeId": "macro_enabled"
+      "typeId": "macro_enabled",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "MacroRunningConstraint",
       "status": "done",
-      "typeId": "macro_running"
+      "typeId": "macro_running",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "MicrophoneRecordingConstraint",
       "status": "done",
-      "typeId": "microphone_recording"
+      "typeId": "microphone_recording",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ModeConstraint",
       "status": "done",
-      "typeId": "mode"
+      "typeId": "mode",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "MonthOfYearConstraint",
       "status": "done",
-      "typeId": "month_of_year"
+      "typeId": "month_of_year",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "MusicActiveConstraint",
       "status": "done",
-      "typeId": "music_active"
+      "typeId": "music_active",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "NFCStateConstraint",
       "status": "done",
-      "typeId": "state_nfc"
+      "typeId": "state_nfc",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "NotificationPresentConstraint",
       "status": "done",
-      "typeId": "notification_present"
+      "typeId": "notification_present",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "NotificationVolumeConstraint",
       "status": "done",
-      "typeId": "state_volume_notification"
+      "typeId": "state_volume_notification",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "PebbleConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "Pebble 已停服"
     },
     {
       "kind": "constraint",
       "class": "PhoneRingingConstraint",
       "status": "done",
-      "typeId": "phone_ringing"
+      "typeId": "phone_ringing",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "PriorityModeConstraint",
       "status": "done",
-      "typeId": "state_priority_mode"
+      "typeId": "state_priority_mode",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ProximitySensorConstraint",
       "status": "done",
-      "typeId": "state_proximity"
+      "typeId": "state_proximity",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "QuickTileStateConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "其他应用磁贴状态不公开"
     },
     {
       "kind": "constraint",
       "class": "RoamingOnOffConstraint",
       "status": "done",
-      "typeId": "state_roaming"
+      "typeId": "state_roaming",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ScreenOnOffConstraint",
       "status": "done",
-      "typeId": "screen_on"
+      "typeId": "screen_on",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "SensorValueConstraint",
       "status": "done",
-      "typeId": "sensor_value"
+      "typeId": "sensor_value",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "ShizukuStateConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需集成 Shizuku"
     },
     {
       "kind": "constraint",
       "class": "SignalOnOffConstraint",
       "status": "done",
-      "typeId": "state_signal"
+      "typeId": "state_signal",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "SpeakerPhoneConstraint",
       "status": "done",
-      "typeId": "state_speakerphone"
+      "typeId": "state_speakerphone",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "SpeakingTextConstraint",
       "status": "done",
-      "typeId": "speaking_text"
+      "typeId": "speaking_text",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "StopWatchConstraint",
       "status": "done",
-      "typeId": "stopwatch"
+      "typeId": "stopwatch",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "SunsetSunriseConstraint",
       "status": "done",
-      "typeId": "sun_position"
+      "typeId": "sun_position",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "SystemSettingConstraint",
       "status": "done",
-      "typeId": "system_setting"
+      "typeId": "system_setting",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "TimeOfDayConstraint",
       "status": "done",
-      "typeId": "time_range"
+      "typeId": "time_range",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "TimeSinceBootConstraint",
       "status": "done",
-      "typeId": "state_time_since_boot"
+      "typeId": "state_time_since_boot",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "TorchConstraint",
       "status": "done",
-      "typeId": "state_torch"
+      "typeId": "state_torch",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "TriggerEnabledConstraint",
       "status": "done",
-      "typeId": "trigger_enabled"
+      "typeId": "trigger_enabled",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "TriggerThatInvokedConstraint",
       "status": "done",
-      "typeId": "trigger_that_invoked"
+      "typeId": "trigger_that_invoked",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "UsbDeviceConnectedConstraint",
       "status": "done",
-      "typeId": "state_usb_device"
+      "typeId": "state_usb_device",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "USBTetheringConstraint",
       "status": "done",
-      "typeId": "usb_tethering"
+      "typeId": "usb_tethering",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "VolumeConstraint",
       "status": "done",
-      "typeId": "state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm"
+      "typeId": "state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "VolumeLevelConstraint",
       "status": "done",
-      "typeId": "state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm"
+      "typeId": "state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "VpnConstraint",
       "status": "done",
-      "typeId": "state_vpn"
+      "typeId": "state_vpn",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "WifiConstraint",
       "status": "done",
-      "typeId": "wifi_connected"
+      "typeId": "wifi_connected",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "WifiHotSpotConstraint",
       "status": "done",
-      "typeId": "state_hotspot"
+      "typeId": "state_hotspot",
+      "reason": null
     },
     {
       "kind": "constraint",
       "class": "WorkProfileConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "infeasible",
+      "typeId": null,
+      "reason": "需托管资料环境"
     }
   ]
 }

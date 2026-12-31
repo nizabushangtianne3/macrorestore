@@ -210,6 +210,25 @@ object ConstraintCatalog {
             one("media_track", "当前曲目包含", "media", "🎵", listOf(FieldSpec("text", "文字", FieldType.Text, required = true)), { c, exec -> exec.state.mediaTrack()?.contains(c.string("text"), ignoreCase = true) == true }, listOf("曲目", "音乐", "track")),
             one("drawer_open", "抽屉已打开", "app", "📋", evaluate = { _, _ -> dev.niza.macrorestore.common.SpeechState.drawerOpen }, terms = listOf("抽屉", "drawer")),
             one("speaking_text", "正在语音播报", "media", "🗣", evaluate = { _, exec -> exec.state.speakingText() }, terms = listOf("播报", "TTS", "语音")),
+            one(
+                "logic", "逻辑组合（AND/OR/NOT）", "variables", "🧠",
+                listOf(
+                    FieldSpec("a", "条件 A（表达式，可空=视为真）", FieldType.Text, help = "例：{battery_level} < 20"),
+                    FieldSpec("b", "条件 B（表达式）", FieldType.Text),
+                    FieldSpec("c", "条件 C（表达式）", FieldType.Text),
+                    FieldSpec("logic", "组合式（用 a、b、c 与 && || ! 和括号）", FieldType.Text, default = "a && b", required = true, help = "例：a && (b || !c)"),
+                ),
+                { c, exec ->
+                    var expression = c.string("logic")
+                    listOf("a", "b", "c").forEach { key ->
+                        val sub = c.string(key).trim()
+                        val value = if (sub.isBlank()) "true" else if (runCatching { exec.evaluate(sub) }.getOrDefault(false)) "true" else "false"
+                        expression = expression.replace(Regex("\\b$key\\b"), value)
+                    }
+                    exec.evaluate(expression)
+                },
+                listOf("逻辑", "组合", "AND", "OR", "NOT", "logic"),
+            ),
         )
     }
 

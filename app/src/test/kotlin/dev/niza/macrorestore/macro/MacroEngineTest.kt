@@ -779,4 +779,17 @@ class MacroEngineTest {
         assertEquals(listOf("start", "landed"), executor.resolvedMessages)
         assertEquals(1, result.failures.size, "不存在的标签记一条失败")
     }
+
+    @Test
+    fun logicConstraintCombinesSubExpressions() {
+        val state = FakeState().apply { battery = 50; screen = true }
+        val exec = ExecutionContext(Macro(id = "m"), null, TriggerContextInfo("manual"), InMemoryVariableStore(), state, 1_700_000_000_000L, ZoneId.of("Asia/Shanghai"))
+        val logic = dev.niza.macrorestore.common.Catalogs.constraint("logic")!!
+        fun combined(combination: String, a: String, b: String, c: String = "") =
+            logic.evaluate(dev.niza.macrorestore.constraint.Constraint(typeId = "logic", config = mapOf("logic" to combination, "a" to a, "b" to b, "c" to c)), exec)
+        assertTrue(combined("a && (b || !c)", "{battery_level} > 20", "{screen_on} == false", "{battery_level} > 90"))
+        assertFalse(combined("a && b", "{battery_level} > 20", "{screen_on} == false"))
+        assertTrue(combined("a", "", ""), "空条件视为真")
+        assertTrue(combined("!b", "", "{screen_on} == false"))
+    }
 }

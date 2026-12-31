@@ -106,6 +106,27 @@ $done = @{
     SpeakerPhoneConstraint='state_speakerphone'; StopWatchConstraint='stopwatch'; SystemSettingConstraint='system_setting'; TriggerEnabledConstraint='trigger_enabled'; TriggerThatInvokedConstraint='trigger_that_invoked'
     USBTetheringConstraint='usb_tethering'
     DrawerStateConstraint='drawer_open'; SpeakingTextConstraint='speaking_text'
+    LogicConstraint='logic'
+  }
+}
+# 现代 Android 上普通应用做不到、或依赖特定生态的条目：标为 infeasible 并写明原因，不算「待还原」也不冒充已还原。
+$infeasible = @{
+  trigger = @{
+    AndroidWearTrigger='需要配套手表应用/厂商 SDK'; PebbleTrigger='Pebble 已停服且需配套应用'; WearOsComplicationClickTrigger='需 Wear OS 表盘 complication 配套应用'
+    AssistantActivatedTrigger='助手激活由系统监听，无公开 API'; GoogleAssistantTrigger='同上，无公开 API'; FailedLoginTrigger='需系统/设备管理器监听解锁失败'
+    FileOpenedTrigger='文件被打开无公开 API（FileObserver 只能看修改）'; FingerprintGestureTrigger='FingerprintGestureController 已从公开 SDK 移除'
+    HomeButtonLongPressTrigger='需系统级按键拦截'; PowerButtonLongPressTrigger='需系统级按键拦截'; InvokedByPowerMenuTrigger='长按电源菜单由系统控制'
+    LinkOpenedTrigger='系统不广播链接打开事件'; ScreenshotContentTrigger='系统不广播截图事件'; ShizukuStoppedTrigger='需集成 Shizuku 库并由用户配置'
+    SwipeTrigger='全局滑动手势无公开 API'; WorkProfileTrigger='工作资料切换事件不对外广播'
+  }
+  action = @{
+    AndroidWearAction='需要配套手表应用'; PebbleAction='Pebble 已停服'; WearOsComplicationAction='需 Wear OS 配套应用'
+    CameraNotificationCircleAction='Android 15 相机挖孔通知圈是系统设置，无公开接口'; JavaAction='Android 不能在运行时编译 Java'
+    RestoreNotificationsAction='无法重发其他应用的通知'; SamsungRoutinesAction='三星 Routines 为私有接口'; TranscribeAudioAction='系统语音识别只接受麦克风，文件转录需云端模型'
+  }
+  constraint = @{
+    CameraCircleShowingConstraint='相机通知圈是系统设置，无公开接口'; PebbleConstraint='Pebble 已停服'; QuickTileStateConstraint='其他应用磁贴状态不公开'
+    ShizukuStateConstraint='需集成 Shizuku'; WorkProfileConstraint='需托管资料环境'
   }
 }
 $skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }
@@ -116,14 +137,15 @@ foreach ($kind in 'trigger','action','constraint') {
   $files = Get-ChildItem (Join-Path $java $dir) -File -Filter *.java | Select-Object -ExpandProperty BaseName | Where-Object { ($_ -like "*$suffix" -or $done[$kind].ContainsKey($_)) -and $skip[$kind] -notcontains $_ } | Sort-Object
   foreach ($c in $files) {
     $t = $done[$kind][$c]
-    $entries.Add([ordered]@{ kind=$kind; class=$c; status=$(if ($t) {'done'} else {'pending'}); typeId=$(if ($t) {$t} else {$null}) })
+    $x = $infeasible[$kind][$c]
+    $entries.Add([ordered]@{ kind=$kind; class=$c; status=$(if ($t) {'done'} elseif ($x) {'infeasible'} else {'pending'}); typeId=$(if ($t) {$t} else {$null}); reason=$(if ($x) {$x} else {$null}) })
   }
 }
 $summary = [ordered]@{}
-foreach ($kind in 'trigger','action','constraint') { $k = $entries | Where-Object kind -eq $kind; $summary[$kind] = [ordered]@{ total=$k.Count; done=($k | Where-Object status -eq 'done').Count; pending=($k | Where-Object status -eq 'pending').Count } }
+foreach ($kind in 'trigger','action','constraint') { $k = $entries | Where-Object kind -eq $kind; $summary[$kind] = [ordered]@{ total=$k.Count; done=@($k | Where-Object status -eq 'done').Count; infeasible=@($k | Where-Object status -eq 'infeasible').Count; pending=@($k | Where-Object status -eq 'pending').Count } }
 $doc = [ordered]@{ source='MacroDroid 6.2.9 (com.arlosoft.macrodroid) jadx-fresh 反编译产物；class 列表自动提取，typeId 由实现进度维护'; generatedAt=(Get-Date -Format 'yyyy-MM-dd'); summary=$summary; entries=$entries }
 [IO.File]::WriteAllText($out, ($doc | ConvertTo-Json -Depth 5), (New-Object System.Text.UTF8Encoding $false))
-foreach ($kind in 'trigger','action','constraint') { "{0,-11} total={1,3} done={2,3} pending={3,3}" -f $kind, $summary[$kind].total, $summary[$kind].done, $summary[$kind].pending }
+foreach ($kind in 'trigger','action','constraint') { "{0,-11} total={1,3} done={2,3} infeasible={3,3} pending={4,3}" -f $kind, $summary[$kind].total, $summary[$kind].done, $summary[$kind].infeasible, $summary[$kind].pending }
 
 
 # 可读版：汇总 + 三张「已还原 / 待还原」清单
@@ -132,15 +154,17 @@ $md = New-Object System.Text.StringBuilder
 [void]$md.AppendLine('')
 [void]$md.AppendLine("由 ``tools/coverage-matrix.ps1`` 从反编译产物与本工程目录生成；``CoverageMatrixTest`` 守着：标为已还原的类，其 typeId 必须真实存在于目录。更新于 $((Get-Date).ToString('yyyy-MM-dd'))。")
 [void]$md.AppendLine('')
-[void]$md.AppendLine('| 类别 | MacroDroid 类型类 | 已还原 | 待还原 |')
-[void]$md.AppendLine('| --- | --- | --- | --- |')
-foreach ($kind in 'trigger','action','constraint') { $s = $summary[$kind]; [void]$md.AppendLine(("| {0} | {1} | {2} | {3} |" -f @{trigger='触发器';action='动作';constraint='约束'}[$kind], $s.total, $s.done, $s.pending)) }
+[void]$md.AppendLine('| 类别 | MacroDroid 类型类 | 已还原 | 普通 App 做不到 | 待还原 |')
+[void]$md.AppendLine('| --- | --- | --- | --- | --- |')
+foreach ($kind in 'trigger','action','constraint') { $s = $summary[$kind]; [void]$md.AppendLine(("| {0} | {1} | {2} | {3} | {4} |" -f @{trigger='触发器';action='动作';constraint='约束'}[$kind], $s.total, $s.done, $s.infeasible, $s.pending)) }
 foreach ($kind in 'trigger','action','constraint') {
   [void]$md.AppendLine(''); [void]$md.AppendLine("## $(@{trigger='触发器';action='动作';constraint='约束'}[$kind])")
   [void]$md.AppendLine(''); [void]$md.AppendLine('**已还原**：'); [void]$md.AppendLine('')
   ($entries | Where-Object { $_.kind -eq $kind -and $_.status -eq 'done' } | ForEach-Object { "- ``$($_.class)`` → ``$($_.typeId)``" }) | ForEach-Object { [void]$md.AppendLine($_) }
   [void]$md.AppendLine(''); [void]$md.AppendLine('**待还原**：'); [void]$md.AppendLine('')
   ($entries | Where-Object { $_.kind -eq $kind -and $_.status -eq 'pending' } | ForEach-Object { "``$($_.class)``" }) -join '、' | ForEach-Object { [void]$md.AppendLine($_) }
+  [void]$md.AppendLine(''); [void]$md.AppendLine('**普通应用做不到（原因）**：'); [void]$md.AppendLine('')
+  ($entries | Where-Object { $_.kind -eq $kind -and $_.status -eq 'infeasible' } | ForEach-Object { "- ``$($_.class)``：$($_.reason)" }) | ForEach-Object { [void]$md.AppendLine($_) }
 }
 [IO.File]::WriteAllText('C:\Users\nizabushangtianne\Desktop\java项目\MacroRestore\docs\coverage.md', $md.ToString(), (New-Object System.Text.UTF8Encoding $false))
 "docs/coverage.md written"
