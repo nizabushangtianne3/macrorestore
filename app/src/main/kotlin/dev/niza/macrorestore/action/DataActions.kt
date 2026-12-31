@@ -396,17 +396,10 @@ class DataActions(private val ctx: ActionContext) : ActionHandler {
     }
 
     private suspend fun location(action: Action, exec: ExecutionContext): ActionOutcome {
-        if (!ctx.has(Manifest.permission.ACCESS_FINE_LOCATION)) return ActionOutcome.failure("缺少「位置」权限")
-        val manager = ctx.context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        val provider = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER, LocationManager.PASSIVE_PROVIDER)
-            .firstOrNull { manager.isProviderEnabled(it) } ?: return ActionOutcome.failure("定位未开启")
-        val deferred = CompletableDeferred<Location>()
-        val listener = android.location.LocationListener { location -> deferred.complete(location) }
-        runCatching { manager.requestLocationUpdates(provider, 0L, 0f, listener, android.os.Looper.getMainLooper()) }
-            .onFailure { return ActionOutcome.failure("请求定位失败：${it.message}") }
-        val fix = withTimeoutOrNull(30_000) { deferred.await() }
-        runCatching { manager.removeUpdates(listener) }
-        if (fix == null) return ActionOutcome.failure("30 秒内没有拿到定位（室内或定位未开启）")
+        val fix = when (val outcome = LocationFix.get(ctx)) {
+            is LocationFix.Outcome.Failed -> return ActionOutcome.failure(outcome.message)
+            is LocationFix.Outcome.Ok -> outcome.location
+        }
         exec.setVariable(action.string("scope", "local"), action.string("variable"), "%.6f,%.6f".format(fix.latitude, fix.longitude))
         return ActionOutcome(true, "精度 ${fix.accuracy.toInt()} 米")
     }

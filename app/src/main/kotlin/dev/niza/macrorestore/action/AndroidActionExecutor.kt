@@ -64,6 +64,11 @@ class AndroidActionExecutor(private val context: Context, state: AndroidSystemSt
         DeviceActions(actionContext),
         UiActions(actionContext),
         DataActions(actionContext),
+        OverlayActions(actionContext),
+        VisionActions(actionContext),
+        SpeechActions(actionContext),
+        AiActions(actionContext),
+        MiscActions(actionContext),
     )
 
     /** 引擎建好后由 AppGraph 注入：宏控制/日志类动作要回调引擎。 */

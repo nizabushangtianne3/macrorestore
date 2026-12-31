@@ -3,12 +3,15 @@ package dev.niza.macrorestore.triggers
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Path
 import android.os.Bundle
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import dev.niza.macrorestore.AppGraph
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * 无障碍服务：看窗口切换报前台应用（应用打开/关闭触发器、前台应用约束），执行全局动作（锁屏/回桌面/返回），
@@ -61,6 +64,29 @@ class AccessibilityMonitor : AccessibilityService() {
     fun goHome(): Boolean = performGlobalAction(GLOBAL_ACTION_HOME)
 
     fun pressBack(): Boolean = performGlobalAction(GLOBAL_ACTION_BACK)
+
+    /** 截取当前屏幕（Android 11+，配置里 canTakeScreenshot）；硬件缓冲区转成软件位图后立刻关闭。 */
+    suspend fun captureScreen(): Bitmap? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null
+        val deferred = CompletableDeferred<Bitmap?>()
+        takeScreenshot(
+            android.view.Display.DEFAULT_DISPLAY,
+            mainExecutor,
+            object : TakeScreenshotCallback {
+                override fun onSuccess(screenshot: ScreenshotResult) {
+                    val hardware = Bitmap.wrapHardwareBuffer(screenshot.hardwareBuffer, screenshot.colorSpace)
+                    val software = hardware?.copy(Bitmap.Config.ARGB_8888, false)
+                    screenshot.hardwareBuffer.close()
+                    deferred.complete(software)
+                }
+
+                override fun onFailure(errorCode: Int) {
+                    deferred.complete(null)
+                }
+            },
+        )
+        return withTimeoutOrNull(5_000) { deferred.await() }
+    }
 
     /** 按文字找节点点击：文字完全相等优先，其次可点击的，其次第一个。 */
     fun clickByText(text: String): Boolean {

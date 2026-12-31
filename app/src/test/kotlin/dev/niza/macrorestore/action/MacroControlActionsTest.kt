@@ -115,6 +115,17 @@ class MacroControlActionsTest {
         override fun macrosJson() = "{\"macros\":[{\"id\":\"x\"}]}"
 
         override fun importMacros(json: String): Int = importCount
+
+        val dispatched = ArrayList<TriggerContextInfo>()
+        var logLevel: String? = null
+
+        override fun dispatchEvent(event: TriggerContextInfo) {
+            dispatched += event
+        }
+
+        override fun setMinLogLevel(level: String) {
+            logLevel = level
+        }
     }
 
     private class Fixture {

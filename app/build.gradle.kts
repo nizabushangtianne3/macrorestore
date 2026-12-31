@@ -70,6 +70,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.zxing.core)
+    implementation(libs.mlkit.text.chinese)
     debugImplementation("androidx.compose.ui:ui-tooling")
 
     testImplementation(libs.junit)

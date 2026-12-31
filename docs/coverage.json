@@ -9,8 +9,8 @@
     },
     "action": {
       "total": 236,
-      "done": 171,
-      "pending": 65
+      "done": 217,
+      "pending": 19
     },
     "constraint": {
       "total": 89,
@@ -934,14 +934,14 @@
     {
       "kind": "action",
       "class": "AiLlmQueryAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ai_text"
     },
     {
       "kind": "action",
       "class": "AllowLEDNotificationLightAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "allow_led_light"
     },
     {
       "kind": "action",
@@ -952,8 +952,8 @@
     {
       "kind": "action",
       "class": "AndroidShortcutsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "launch_shortcut"
     },
     {
       "kind": "action",
@@ -964,8 +964,8 @@
     {
       "kind": "action",
       "class": "AnimationOverlayAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_animation"
     },
     {
       "kind": "action",
@@ -982,8 +982,8 @@
     {
       "kind": "action",
       "class": "AuthenticateUserAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "authenticate_user"
     },
     {
       "kind": "action",
@@ -994,8 +994,8 @@
     {
       "kind": "action",
       "class": "BlockTouchesAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_block_touches"
     },
     {
       "kind": "action",
@@ -1012,8 +1012,8 @@
     {
       "kind": "action",
       "class": "BubbleNotificationAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_bubble"
     },
     {
       "kind": "action",
@@ -1036,8 +1036,8 @@
     {
       "kind": "action",
       "class": "CaptureNextClickXYAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "capture_next_click_xy"
     },
     {
       "kind": "action",
@@ -1060,14 +1060,14 @@
     {
       "kind": "action",
       "class": "CheckPixelColorAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "check_pixel_color"
     },
     {
       "kind": "action",
       "class": "CheckTextInScreenshotAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ocr"
     },
     {
       "kind": "action",
@@ -1090,8 +1090,8 @@
     {
       "kind": "action",
       "class": "ClearDialogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_clear_dialog"
     },
     {
       "kind": "action",
@@ -1186,8 +1186,8 @@
     {
       "kind": "action",
       "class": "CustomSceneAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_scene"
     },
     {
       "kind": "action",
@@ -1228,8 +1228,8 @@
     {
       "kind": "action",
       "class": "DimScreenAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_dim"
     },
     {
       "kind": "action",
@@ -1276,8 +1276,8 @@
     {
       "kind": "action",
       "class": "EdgeLightingAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_edge_lighting"
     },
     {
       "kind": "action",
@@ -1378,20 +1378,20 @@
     {
       "kind": "action",
       "class": "FileSelectionAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "file_selection"
     },
     {
       "kind": "action",
       "class": "FloatingButtonConfigureAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_floating_button"
     },
     {
       "kind": "action",
       "class": "FloatingTextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_floating_text"
     },
     {
       "kind": "action",
@@ -1426,8 +1426,8 @@
     {
       "kind": "action",
       "class": "GenerateQRCodeAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "generate_qr_code"
     },
     {
       "kind": "action",
@@ -1486,8 +1486,8 @@
     {
       "kind": "action",
       "class": "HideSceneAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_scene"
     },
     {
       "kind": "action",
@@ -1516,8 +1516,8 @@
     {
       "kind": "action",
       "class": "ImageDescriptionAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ai_text"
     },
     {
       "kind": "action",
@@ -1534,8 +1534,8 @@
     {
       "kind": "action",
       "class": "InputKeyEventAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "input_key_event"
     },
     {
       "kind": "action",
@@ -1558,8 +1558,8 @@
     {
       "kind": "action",
       "class": "JavaScriptAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "javascript"
     },
     {
       "kind": "action",
@@ -1612,14 +1612,14 @@
     {
       "kind": "action",
       "class": "LaunchShortcutAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "launch_shortcut"
     },
     {
       "kind": "action",
       "class": "LocalePluginAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "locale_plugin"
     },
     {
       "kind": "action",
@@ -1642,14 +1642,14 @@
     {
       "kind": "action",
       "class": "MacroDroidNotificationTextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_app_setting"
     },
     {
       "kind": "action",
       "class": "MacroDroidSettingAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_app_setting"
     },
     {
       "kind": "action",
@@ -1708,8 +1708,8 @@
     {
       "kind": "action",
       "class": "OCRAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ocr"
     },
     {
       "kind": "action",
@@ -1750,8 +1750,8 @@
     {
       "kind": "action",
       "class": "OverlayDialogAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_dialog"
     },
     {
       "kind": "action",
@@ -1792,8 +1792,8 @@
     {
       "kind": "action",
       "class": "ProofreadingAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ai_text"
     },
     {
       "kind": "action",
@@ -1804,8 +1804,8 @@
     {
       "kind": "action",
       "class": "ReadQRCodeAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "read_qr_code"
     },
     {
       "kind": "action",
@@ -1816,8 +1816,8 @@
     {
       "kind": "action",
       "class": "ReadScreenshotContentsAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ocr"
     },
     {
       "kind": "action",
@@ -1840,8 +1840,8 @@
     {
       "kind": "action",
       "class": "RecordVideoAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "record_video"
     },
     {
       "kind": "action",
@@ -1864,8 +1864,8 @@
     {
       "kind": "action",
       "class": "RewriteTextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ai_text"
     },
     {
       "kind": "action",
@@ -1978,8 +1978,8 @@
     {
       "kind": "action",
       "class": "SetDigitalAssistantAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_digital_assistant"
     },
     {
       "kind": "action",
@@ -2020,20 +2020,20 @@
     {
       "kind": "action",
       "class": "SetLocationUpdateRateAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_location_update_rate"
     },
     {
       "kind": "action",
       "class": "SetMacroDroidIconAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_app_icon"
     },
     {
       "kind": "action",
       "class": "SetModeAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_mode"
     },
     {
       "kind": "action",
@@ -2044,8 +2044,8 @@
     {
       "kind": "action",
       "class": "SetNotificationBarIconAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "set_status_bar_icon"
     },
     {
       "kind": "action",
@@ -2110,8 +2110,8 @@
     {
       "kind": "action",
       "class": "ShareLocationAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "share_location"
     },
     {
       "kind": "action",
@@ -2122,8 +2122,8 @@
     {
       "kind": "action",
       "class": "ShellScriptAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "shell_script"
     },
     {
       "kind": "action",
@@ -2158,14 +2158,14 @@
     {
       "kind": "action",
       "class": "SummariseMacrosAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ai_text"
     },
     {
       "kind": "action",
       "class": "SummariseTextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ai_text"
     },
     {
       "kind": "action",
@@ -2188,8 +2188,8 @@
     {
       "kind": "action",
       "class": "TakeScreenshotAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "take_screenshot"
     },
     {
       "kind": "action",
@@ -2224,8 +2224,8 @@
     {
       "kind": "action",
       "class": "TranslateTextAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ai_text"
     },
     {
       "kind": "action",
@@ -2266,14 +2266,14 @@
     {
       "kind": "action",
       "class": "VoiceInputAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "voice_input"
     },
     {
       "kind": "action",
       "class": "VoiceSearchAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "voice_search"
     },
     {
       "kind": "action",

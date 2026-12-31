@@ -19,13 +19,15 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 object MediatorBus {
     private val intents = ConcurrentHashMap<Int, Intent>()
-    private val results = ConcurrentHashMap<Int, CompletableDeferred<Int>>()
+    private val results = ConcurrentHashMap<Int, CompletableDeferred<Result>>()
     private val attached = ConcurrentHashMap<Int, CompletableDeferred<Boolean>>()
     private val nextId = AtomicInteger()
 
-    suspend fun launch(context: Context, intent: Intent, timeoutMs: Long = 180_000): Int? = withContext(Dispatchers.Main) {
+    class Result(val code: Int, val data: Intent?)
+
+    suspend fun launch(context: Context, intent: Intent, timeoutMs: Long = 180_000): Result? = withContext(Dispatchers.Main) {
         val id = nextId.incrementAndGet()
-        val result = CompletableDeferred<Int>()
+        val result = CompletableDeferred<Result>()
         val shown = CompletableDeferred<Boolean>()
         intents[id] = intent
         results[id] = result
@@ -53,9 +55,9 @@ object MediatorBus {
         attached.remove(id)?.complete(true)
     }
 
-    fun complete(id: Int, resultCode: Int) {
+    fun complete(id: Int, resultCode: Int, data: Intent? = null) {
         intents.remove(id)
-        results.remove(id)?.complete(resultCode)
+        results.remove(id)?.complete(Result(resultCode, data))
     }
 
     private fun cleanup(id: Int) {
@@ -70,7 +72,7 @@ class MediatorActivity : ComponentActivity() {
     private var requestId = -1
 
     private val launcher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        MediatorBus.complete(requestId, result.resultCode)
+        MediatorBus.complete(requestId, result.resultCode, result.data)
         finish()
     }
 

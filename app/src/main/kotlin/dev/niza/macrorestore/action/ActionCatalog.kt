@@ -152,7 +152,103 @@ object ActionCatalog {
             searchTerms = listOf("变量", "variable", "赋值"),
         ),
     ) + settingActions() + extraActions() + macroControlActions() + dialogActions() + fileActions() + networkActions() + mediaActions() + systemActions() + uiActions() +
-        flowActions() + dataActions() + deviceActions()
+        flowActions() + dataActions() + deviceActions() + overlayActions() + visionActions() + speechActions() + aiActions() + miscActions()
+
+    /** 第五批其余：模式、生物识别、按键事件、数字助手、应用图标/状态栏图标、应用设置、分享位置、定位频率、呼吸灯、选文件、快捷方式、脚本。 */
+    private fun miscActions() = listOf(
+        ActionInfo(typeId = "set_mode", name = "设置模式", category = "variables", icon = "🔄", fields = listOf(FieldSpec("mode", "模式名（如 工作/睡眠/外出）", FieldType.Text, required = true)), searchTerms = listOf("模式", "mode")),
+        ActionInfo(typeId = "authenticate_user", name = "生物识别/锁屏凭据确认", category = "device", icon = "🔐", fields = listOf(FieldSpec("title", "提示", FieldType.Text, default = "确认是你本人"), FieldSpec("variable", "结果变量（true/false）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"), FieldSpec("timeout", "超时（秒）", FieldType.Number, default = "30")), searchTerms = listOf("生物", "指纹", "人脸", "biometric", "认证")),
+        ActionInfo(typeId = "input_key_event", name = "发送按键事件", category = "device", icon = "⌨️", fields = listOf(FieldSpec("key", "按键（back/home/recents/notifications/volume_up/volume_down/数字键码）", FieldType.Text, required = true)), searchTerms = listOf("按键", "key", "back")),
+        ActionInfo(typeId = "set_digital_assistant", name = "切换数字助手", category = "device", icon = "🧠", fields = listOf(FieldSpec("component", "助手服务组件（包名/类名）", FieldType.Text, required = true, help = "如 com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService")), searchTerms = listOf("助手", "assistant", "语音助手")),
+        ActionInfo(typeId = "set_app_icon", name = "切换桌面图标", category = "app", icon = "🎨", fields = listOf(FieldSpec("icon", "图标", FieldType.Choice(listOf(ChoiceOption("default", "默认（靛蓝）"), ChoiceOption("amber", "琥珀"))), default = "default")), searchTerms = listOf("图标", "icon", "桌面")),
+        ActionInfo(typeId = "set_status_bar_icon", name = "切换常驻通知图标", category = "notification", icon = "🔖", fields = listOf(FieldSpec("icon", "图标", FieldType.Choice(listOf(ChoiceOption("default", "默认"), ChoiceOption("alt", "备用"))), default = "default")), searchTerms = listOf("状态栏", "图标", "status bar")),
+        ActionInfo(typeId = "set_app_setting", name = "修改应用设置", category = "app", icon = "⚙️", fields = listOf(FieldSpec("setting", "设置项", FieldType.Choice(listOf(ChoiceOption("min_log_level", "最低日志级别"), ChoiceOption("service_notification_text", "常驻通知文字"), ChoiceOption("location_interval", "后台定位间隔（分钟）"))), default = "min_log_level"), FieldSpec("value", "值", FieldType.Text, required = true)), searchTerms = listOf("设置", "应用", "setting")),
+        ActionInfo(typeId = "share_location", name = "分享当前位置", category = "app", icon = "📍", searchTerms = listOf("位置", "分享", "location", "share")),
+        ActionInfo(typeId = "set_location_update_rate", name = "设置后台定位间隔", category = "device", icon = "📍", fields = listOf(FieldSpec("minutes", "间隔（分钟，0=关闭）", FieldType.Number, default = "5", required = true)), searchTerms = listOf("定位", "间隔", "location", "rate")),
+        ActionInfo(typeId = "allow_led_light", name = "开关通知呼吸灯", category = "notification", icon = "💡", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("呼吸灯", "LED", "通知灯")),
+        ActionInfo(typeId = "file_selection", name = "选择文件到变量", category = "app", icon = "📂", fields = listOf(FieldSpec("mime", "MIME 类型（如 image/*、*/*）", FieldType.Text, default = "*/*"), FieldSpec("variable", "结果变量（content:// URI）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("文件", "选择", "picker", "file")),
+        ActionInfo(typeId = "launch_shortcut", name = "启动应用快捷方式", category = "app", icon = "🔗", fields = listOf(FieldSpec("package", "应用包名", FieldType.Text, required = true), FieldSpec("shortcut_id", "快捷方式 ID", FieldType.Text, required = true, help = "长按应用图标拖出的快捷方式；ID 由目标应用定义")), searchTerms = listOf("快捷方式", "shortcut", "启动")),
+        ActionInfo(typeId = "javascript", name = "运行 JavaScript", category = "variables", icon = "🟨", fields = listOf(FieldSpec("script", "脚本（可用 vars.变量名、input；最后一行表达式作为结果）", FieldType.Text, required = true), FieldSpec("input", "输入文本（脚本里用 input）", FieldType.Text), FieldSpec("variable", "结果变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("脚本", "javascript", "js")),
+        ActionInfo(typeId = "shell_script", name = "执行 Shell 命令（需 root）", category = "app", icon = "💻", fields = listOf(FieldSpec("command", "命令", FieldType.Text, required = true), FieldSpec("variable", "输出变量", FieldType.Text), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("shell", "命令", "脚本", "root", "su")),
+        ActionInfo(typeId = "locale_plugin", name = "触发 Locale/Tasker 插件", category = "app", icon = "🧩", fields = listOf(FieldSpec("component", "插件组件（包名/类名）", FieldType.Text, required = true), FieldSpec("bundle", "参数（每行 键=值）", FieldType.Text)), searchTerms = listOf("插件", "tasker", "locale", "plugin")),
+    )
+
+    /** 第五批：悬浮层（需要「显示在其他应用上层」）。 */
+    private fun overlayActions() = listOf(
+        ActionInfo(
+            typeId = "overlay_scene", name = "场景（悬浮按钮组）", category = "app", icon = "▦",
+            fields = listOf(
+                FieldSpec("name", "场景名（同名覆盖）", FieldType.Text, default = "default"),
+                FieldSpec("buttons", "按钮（每行 标签=宏 ID）", FieldType.Text, required = true),
+                FieldSpec("orientation", "排列", FieldType.Choice(listOf(ChoiceOption("vertical", "竖排"), ChoiceOption("horizontal", "横排"))), default = "vertical"),
+                FieldSpec("position", "位置", FieldType.Choice(POSITIONS), default = "bottom_right"),
+                FieldSpec("size", "按钮大小", FieldType.Choice(listOf(ChoiceOption("medium", "中"), ChoiceOption("large", "大"))), default = "medium"),
+                FieldSpec.onOffToggle,
+            ),
+            searchTerms = listOf("场景", "悬浮", "按钮", "scene"),
+        ),
+        ActionInfo(
+            typeId = "overlay_floating_text", name = "悬浮文字", category = "app", icon = "🗨",
+            fields = listOf(FieldSpec("text", "文字", FieldType.Text, required = true), FieldSpec("duration", "显示秒数（0=直到清除）", FieldType.Number, default = "10"), FieldSpec("color", "背景颜色（#AARRGGBB）", FieldType.Text, default = "#CC222233"), FieldSpec("size", "字号", FieldType.Choice(listOf(ChoiceOption("small", "小"), ChoiceOption("medium", "中"), ChoiceOption("large", "大"))), default = "medium"), FieldSpec("position", "位置", FieldType.Choice(POSITIONS), default = "top"), FieldSpec("tag", "标识（同名覆盖）", FieldType.Text, default = "default"), FieldSpec.onOffToggle),
+            searchTerms = listOf("悬浮", "文字", "floating", "text"),
+        ),
+        ActionInfo(
+            typeId = "overlay_bubble", name = "气泡通知", category = "notification", icon = "🫧",
+            fields = listOf(FieldSpec("text", "内容", FieldType.Text, required = true), FieldSpec("duration", "秒数（0=直到点击）", FieldType.Number, default = "15"), FieldSpec("macro_id", "点击时运行的宏（可选）", FieldType.Macro), FieldSpec("position", "位置", FieldType.Choice(POSITIONS), default = "top_right"), FieldSpec("tag", "标识", FieldType.Text, default = "default"), FieldSpec.onOffToggle),
+            searchTerms = listOf("气泡", "bubble", "悬浮"),
+        ),
+        ActionInfo(
+            typeId = "overlay_dialog", name = "叠层对话框（阻塞）", category = "notification", icon = "🗨️",
+            fields = listOf(FieldSpec("title", "标题", FieldType.Text, default = "MacroRestore"), FieldSpec("text", "内容", FieldType.Text), FieldSpec("buttons", "按钮（每行 标签=结果值）", FieldType.Text, default = "确定=ok"), FieldSpec("variable", "结果变量", FieldType.Text, default = "dialog_result"), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"), FieldSpec("timeout", "超时（秒，0=一直等）", FieldType.Number, default = "60"), FieldSpec("tag", "标识", FieldType.Text, default = "default")),
+            searchTerms = listOf("叠层", "对话框", "overlay", "dialog"),
+        ),
+        ActionInfo(typeId = "overlay_clear_dialog", name = "关闭叠层对话框", category = "notification", icon = "🧹", searchTerms = listOf("叠层", "关闭", "clear")),
+        ActionInfo(typeId = "overlay_dim", name = "屏幕遮罩（调暗）", category = "device", icon = "🌑", fields = listOf(FieldSpec("level", "暗度 %", FieldType.Number, default = "50"), FieldSpec.onOffToggle), searchTerms = listOf("遮罩", "调暗", "dim")),
+        ActionInfo(typeId = "overlay_block_touches", name = "拦截屏幕触摸", category = "device", icon = "✋", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("拦截", "触摸", "block", "touch")),
+        ActionInfo(typeId = "overlay_floating_button", name = "悬浮按钮", category = "app", icon = "🔵", fields = listOf(FieldSpec("macro_id", "点击运行的宏", FieldType.Macro), FieldSpec("label", "按钮文字/表情", FieldType.Text, default = "⚡"), FieldSpec("position", "位置", FieldType.Choice(POSITIONS), default = "bottom_right"), FieldSpec.onOffToggle), searchTerms = listOf("悬浮", "按钮", "floating", "button")),
+        ActionInfo(typeId = "overlay_edge_lighting", name = "边缘光", category = "device", icon = "🌈", fields = listOf(FieldSpec("color", "颜色", FieldType.Text, default = "#3F51B5"), FieldSpec("width", "宽度（像素）", FieldType.Number, default = "12"), FieldSpec.onOffToggle), searchTerms = listOf("边缘", "光", "edge", "lighting")),
+        ActionInfo(typeId = "overlay_animation", name = "动画/图片叠层", category = "app", icon = "🎞", fields = listOf(FieldSpec("path", "GIF/WebP/图片路径", FieldType.Text, required = true), FieldSpec("duration", "秒数", FieldType.Number, default = "5"), FieldSpec.onOffToggle), searchTerms = listOf("动画", "图片", "gif", "overlay")),
+        ActionInfo(typeId = "capture_next_click_xy", name = "捕获下一次点击坐标", category = "app", icon = "👆", fields = listOf(FieldSpec("x_variable", "X 变量", FieldType.Text, default = "click_x"), FieldSpec("y_variable", "Y 变量", FieldType.Text, default = "click_y"), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"), FieldSpec("timeout", "超时（秒）", FieldType.Number, default = "60")), searchTerms = listOf("捕获", "点击", "坐标", "capture", "xy")),
+    )
+
+    /** 第五批：截图/录屏/像素/二维码/OCR（截图走无障碍 takeScreenshot，Android 11+）。 */
+    private fun visionActions() = listOf(
+        ActionInfo(typeId = "take_screenshot", name = "截图保存到文件", category = "media", icon = "📸", fields = listOf(FieldSpec("variable", "路径变量", FieldType.Text, default = "screenshot_path"), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("截图", "screenshot")),
+        ActionInfo(typeId = "record_video", name = "录像", category = "media", icon = "🎥", fields = listOf(FieldSpec("variable", "路径变量", FieldType.Text, default = "video_path"), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"), FieldSpec("max_seconds", "最长秒数", FieldType.Number, default = "60")), searchTerms = listOf("录像", "video", "camera")),
+        ActionInfo(typeId = "check_pixel_color", name = "检查屏幕像素颜色", category = "app", icon = "🎨", fields = listOf(FieldSpec("x", "X", FieldType.Number, default = "100", required = true), FieldSpec("y", "Y", FieldType.Number, default = "100", required = true), FieldSpec("color", "颜色（#RRGGBB）", FieldType.Text, required = true), FieldSpec("tolerance", "容差（0-255）", FieldType.Number, default = "20"), FieldSpec("variable", "结果变量（true/false）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("像素", "颜色", "pixel", "color")),
+        ActionInfo(typeId = "read_qr_code", name = "识别二维码/条形码", category = "app", icon = "🔳", fields = listOf(FieldSpec("source", "来源", FieldType.Choice(listOf(ChoiceOption("screen", "当前屏幕截图"), ChoiceOption("file", "图片文件"))), default = "screen"), FieldSpec("path", "图片路径（file 时）", FieldType.Text), FieldSpec("variable", "结果变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("二维码", "条形码", "qr", "barcode", "scan")),
+        ActionInfo(typeId = "generate_qr_code", name = "生成二维码图片", category = "app", icon = "🔳", fields = listOf(FieldSpec("text", "内容", FieldType.Text, required = true), FieldSpec("size", "边长（像素）", FieldType.Number, default = "512"), FieldSpec("variable", "路径变量", FieldType.Text, default = "qr_path"), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("二维码", "生成", "qr", "generate")),
+        ActionInfo(typeId = "ocr", name = "图片文字识别（OCR）", category = "app", icon = "🔤", fields = listOf(FieldSpec("source", "来源", FieldType.Choice(listOf(ChoiceOption("screen", "当前屏幕截图"), ChoiceOption("file", "图片文件"))), default = "screen"), FieldSpec("path", "图片路径（file 时）", FieldType.Text), FieldSpec("contains", "只检查是否包含这段文字（留空=输出全文）", FieldType.Text), FieldSpec("variable", "结果变量（全文或 true/false）", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local")), searchTerms = listOf("OCR", "文字识别", "识别", "recognize")),
+    )
+
+    private fun speechActions() = listOf(
+        ActionInfo(typeId = "voice_input", name = "语音识别到变量", category = "media", icon = "🎙️", fields = listOf(FieldSpec("variable", "结果变量", FieldType.Text, required = true), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"), FieldSpec("timeout", "最长（秒）", FieldType.Number, default = "30")), searchTerms = listOf("语音", "识别", "speech", "voice")),
+        ActionInfo(typeId = "voice_search", name = "语音搜索", category = "app", icon = "🔎", searchTerms = listOf("语音", "搜索", "voice", "search")),
+    )
+
+    private fun aiActions() = listOf(
+        ActionInfo(
+            typeId = "ai_text", name = "AI 文本处理（OpenAI 兼容接口）", category = "app", icon = "🤖",
+            fields = listOf(
+                FieldSpec("mode", "任务", FieldType.Choice(listOf(ChoiceOption("custom", "自定义提示词"), ChoiceOption("rewrite", "改写"), ChoiceOption("proofread", "校对"), ChoiceOption("translate", "翻译"), ChoiceOption("summarise", "总结"), ChoiceOption("describe_image", "描述图片（视觉模型）"), ChoiceOption("summarise_macros", "总结全部宏"), ChoiceOption("query", "自由提问"))), default = "query"),
+                FieldSpec("input", "输入文本（支持 {变量}）", FieldType.Text, required = true),
+                FieldSpec("path", "图片路径（describe_image 用）", FieldType.Text),
+                FieldSpec("endpoint", "接口地址（默认 OpenAI 兼容 /chat/completions）", FieldType.Text, default = "https://api.openai.com/v1/chat/completions"),
+                FieldSpec("key", "API Key（Bearer）", FieldType.Text, required = true),
+                FieldSpec("model", "模型", FieldType.Text, default = "gpt-4o-mini", required = true),
+                FieldSpec("temperature", "温度（0-2）", FieldType.Text, default = "0.3"),
+                FieldSpec("variable", "结果变量", FieldType.Text, required = true),
+                FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"),
+                FieldSpec("timeout", "超时（秒）", FieldType.Number, default = "60"),
+            ),
+            searchTerms = listOf("AI", "大模型", "LLM", "改写", "翻译", "总结", "校对", "GPT", "openai"),
+        ),
+    )
+
+    val POSITIONS = listOf(
+        ChoiceOption("top", "顶部居中"), ChoiceOption("bottom", "底部居中"), ChoiceOption("top_left", "左上"), ChoiceOption("top_right", "右上"),
+        ChoiceOption("bottom_left", "左下"), ChoiceOption("bottom_right", "右下"), ChoiceOption("center", "屏幕中央"),
+    )
 
     /** 第四批：需要特殊权限或走系统界面/广播的设备动作，以及通知交互与邮件/分享类动作。做不了的如实报错。 */
     private fun deviceActions() = listOf(

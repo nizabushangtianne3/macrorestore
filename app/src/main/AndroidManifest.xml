@@ -79,11 +79,36 @@
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustResize">
+        </activity>
+
+        <!-- 桌面图标走别名：「切换桌面图标」动作按需启用一个别名 -->
+        <activity-alias
+            android:name=".ui.LauncherDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".ui.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".ui.LauncherAmber"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_amber"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_amber"
+            android:targetActivity=".ui.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <!-- 对话框宿主与第三方界面中转：透明、不进后台卡片、独立任务，关闭后直接回到之前的应用 -->
         <activity
@@ -95,6 +120,13 @@
 
         <activity
             android:name=".ui.MediatorActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MacroRestore.Translucent" />
+
+        <activity
+            android:name=".ui.BiometricHostActivity"
             android:excludeFromRecents="true"
             android:exported="false"
             android:taskAffinity=""

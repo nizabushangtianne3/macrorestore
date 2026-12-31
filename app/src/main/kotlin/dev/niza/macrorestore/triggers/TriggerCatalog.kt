@@ -280,6 +280,13 @@ object TriggerCatalog {
             searchTerms = listOf("调用", "运行宏", "invoked", "run macro"),
         ),
         TriggerInfo(
+            typeId = "mode_change", name = "模式切换", category = "app", icon = "🔄",
+            fields = listOf(FieldSpec("mode", "模式名（留空=任何模式）", FieldType.Text)),
+            eventTypes = setOf("mode_changed"),
+            matcher = { trigger, ctx, _ -> trigger.string("mode").isBlank() || trigger.string("mode").equals(ctx["mode"], ignoreCase = true) },
+            searchTerms = listOf("模式", "mode", "切换"),
+        ),
+        TriggerInfo(
             typeId = "app_started", name = "应用启动完成", category = "app", icon = "🚀",
             eventTypes = setOf("app_started"),
             matcher = { _, _, _ -> true },

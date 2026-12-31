@@ -48,7 +48,7 @@ class MediaActions(private val ctx: ActionContext) : ActionHandler {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         capture.clipData = ClipData.newRawUri("photo", uri)
         if (capture.resolveActivity(ctx.context.packageManager) == null) return ActionOutcome.failure("没有相机应用")
-        val code = MediatorBus.launch(ctx.context, capture)
+        val code = MediatorBus.launch(ctx.context, capture)?.code
             ?: return ActionOutcome.failure("无法启动相机：后台启动界面需要「显示在其他应用上层」权限")
         if (code != Activity.RESULT_OK) {
             file.delete()

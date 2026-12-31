@@ -46,6 +46,11 @@ interface EngineConnector {
     fun macrosJson(): String
 
     fun importMacros(json: String): Int
+
+    /** 直接派发一个事件（「设置模式」等动作要触发对应触发器）。 */
+    fun dispatchEvent(event: TriggerContextInfo)
+
+    fun setMinLogLevel(level: String)
 }
 
 /** 用真实 [MacroEngine] 实现 [EngineConnector]；AppGraph 装配时把它交给执行器。 */
@@ -87,4 +92,10 @@ class EngineBridge(
     override fun macrosJson() = encode()
 
     override fun importMacros(json: String) = import(json)
+
+    override fun dispatchEvent(event: TriggerContextInfo) = engine.onEvent(event)
+
+    override fun setMinLogLevel(level: String) {
+        runCatching { engine.minLogLevel = dev.niza.macrorestore.macro.LogLevel.valueOf(level.uppercase()) }
+    }
 }

@@ -55,6 +55,8 @@ class MacroService : android.app.Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        // 再次 start 用于刷新常驻通知（「修改应用设置」改了文字/图标）
+        startForegroundNotification()
         return START_STICKY
     }
 
@@ -74,10 +76,13 @@ class MacroService : android.app.Service() {
             this, 1, Intent(this, MacroService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
+        val prefs = getSharedPreferences("app_settings", MODE_PRIVATE)
+        val text = prefs.getString("service_notification_text", null) ?: getString(R.string.service_notification_text)
+        val icon = if (prefs.getString("status_bar_icon", "default") == "alt") R.drawable.ic_stat_macro_alt else R.drawable.ic_stat_macro
         val notification = NotificationCompat.Builder(this, NotificationChannels.SERVICE)
-            .setSmallIcon(R.drawable.ic_stat_macro)
+            .setSmallIcon(icon)
             .setContentTitle(getString(R.string.service_notification_title))
-            .setContentText(getString(R.string.service_notification_text))
+            .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setContentIntent(open)

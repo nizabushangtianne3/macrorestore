@@ -351,4 +351,21 @@ object Shell {
             null
         }
     }
+
+    /** 执行并带回标准输出；没有 su 时返回 null。 */
+    suspend fun runWithOutput(command: String, asRoot: Boolean): Pair<Int, String>? = withContext(Dispatchers.IO) {
+        try {
+            val process = if (asRoot) ProcessBuilder("su", "-c", command).redirectErrorStream(true).start() else ProcessBuilder("sh", "-c", command).start()
+            process.outputStream.close()
+            val exited = process.waitFor(30, TimeUnit.SECONDS)
+            if (!exited) {
+                process.destroyForcibly()
+                return@withContext -1 to "超时"
+            }
+            val output = process.inputStream.bufferedReader().use { it.readText() }
+            process.exitValue() to output
+        } catch (e: Exception) {
+            null
+        }
+    }
 }

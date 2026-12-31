@@ -44,6 +44,7 @@ class AppGraph(private val context: Context) {
         if (started) return
         started = true
         NotificationChannels.ensure(context)
+        prefs.getString("min_log_level", null)?.let { level -> runCatching { engine.minLogLevel = dev.niza.macrorestore.macro.LogLevel.valueOf(level.uppercase()) } }
         // 宏列表一变（加载、保存、导入）就重新对齐闹钟：定时触发器的下一次时刻由 core 算，这里只交给系统。
         scope.launch { engine.macros.collect { scheduler.reconcile(it) } }
         state.macrosProvider = { engine.macros.value }
@@ -63,6 +64,8 @@ class AppGraph(private val context: Context) {
         store.save(stamped)
         engine.submit(stamped)
     }
+
+    private val prefs get() = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE)
 
     fun dispatch(event: TriggerContextInfo) = engine.onEvent(event)
 

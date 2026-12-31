@@ -55,6 +55,15 @@ $done = @{
     SetNFCAction='toggle_nfc'; SetDataAction='set_mobile_data'; USBTetheringAction='usb_tethering'; BluetoothTetheringAction='bluetooth_tethering'; AccessibilityServiceAction='accessibility_service_toggle'
     CarModeAction='car_mode'; ClearAppDataAction='clear_app_data'; DisableAppAction='disable_app'; DisableCameraAction='disable_camera'; RebootAction='reboot'; DeleteSMSAction='delete_sms'; SetKeyguardAction='screen_off'
     NotificationReplyAction='notification_reply'; NotificationInteractionAction='notification_action'; ClearNotificationsAction='clear_notifications'; SendEmailAction='send_email'; ContactViaAppAction='contact_via_app'; WhatsAppAction='whatsapp'
+    # 第五批：悬浮层、截图/录屏/像素/二维码/OCR、语音、AI 文本（OpenAI 兼容接口）、生物识别、按键、数字助手、图标切换、应用设置、分享位置、定位间隔、呼吸灯、选文件、快捷方式、JS/Shell/Locale 插件。
+    CustomSceneAction='overlay_scene'; HideSceneAction='overlay_scene'; FloatingTextAction='overlay_floating_text'; BubbleNotificationAction='overlay_bubble'; OverlayDialogAction='overlay_dialog'; ClearDialogAction='overlay_clear_dialog'
+    DimScreenAction='overlay_dim'; BlockTouchesAction='overlay_block_touches'; FloatingButtonConfigureAction='overlay_floating_button'; EdgeLightingAction='overlay_edge_lighting'; AnimationOverlayAction='overlay_animation'; CaptureNextClickXYAction='capture_next_click_xy'
+    TakeScreenshotAction='take_screenshot'; RecordVideoAction='record_video'; CheckPixelColorAction='check_pixel_color'; ReadScreenshotContentsAction='ocr'; OCRAction='ocr'; CheckTextInScreenshotAction='ocr'; ReadQRCodeAction='read_qr_code'; GenerateQRCodeAction='generate_qr_code'
+    VoiceInputAction='voice_input'; VoiceSearchAction='voice_search'
+    RewriteTextAction='ai_text'; ProofreadingAction='ai_text'; TranslateTextAction='ai_text'; SummariseTextAction='ai_text'; ImageDescriptionAction='ai_text'; AiLlmQueryAction='ai_text'; SummariseMacrosAction='ai_text'
+    AuthenticateUserAction='authenticate_user'; InputKeyEventAction='input_key_event'; SetDigitalAssistantAction='set_digital_assistant'; SetMacroDroidIconAction='set_app_icon'; SetNotificationBarIconAction='set_status_bar_icon'
+    MacroDroidSettingAction='set_app_setting'; MacroDroidNotificationTextAction='set_app_setting'; ShareLocationAction='share_location'; SetLocationUpdateRateAction='set_location_update_rate'; AllowLEDNotificationLightAction='allow_led_light'
+    FileSelectionAction='file_selection'; LaunchShortcutAction='launch_shortcut'; AndroidShortcutsAction='launch_shortcut'; JavaScriptAction='javascript'; ShellScriptAction='shell_script'; LocalePluginAction='locale_plugin'; SetModeAction='set_mode'
   }
   constraint = @{
     AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'
