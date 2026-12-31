@@ -80,7 +80,7 @@ class AndroidActionExecutor(private val context: Context, state: AndroidSystemSt
         try {
             when (action.typeId) {
                 "toast" -> toast(exec.magic(action.string("message")), action.string("duration", "short"))
-                "notification" -> notification(exec.magic(action.string("title", "MacroRestore")), exec.magic(action.string("text")), action.int("id", 1001))
+                "notification" -> notification(exec.magic(action.string("title", "MacroRestore")), exec.magic(action.string("text")), action.int("id", 1001), action.string("macro_id").takeIf { it.isNotBlank() })
                 "vibrate" -> vibrate(action.int("duration", 500))
                 "wait" -> {
                     delay(ScheduleCalc.waitMillis(action.int("duration", 1), action.string("unit", "seconds")))
@@ -204,8 +204,8 @@ class AndroidActionExecutor(private val context: Context, state: AndroidSystemSt
         return ActionOutcome.OK
     }
 
-    private fun notification(title: String, text: String, id: Int): ActionOutcome {
-        return if (Notifier.post(context, title, text, id)) ActionOutcome.OK else ActionOutcome.failure("通知权限未开启")
+    private fun notification(title: String, text: String, id: Int, macroId: String?): ActionOutcome {
+        return if (Notifier.post(context, title, text, id, macroId)) ActionOutcome.OK else ActionOutcome.failure("通知权限未开启")
     }
 
     private fun vibrate(durationMs: Int): ActionOutcome {

@@ -38,6 +38,22 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
                 if (state == BluetoothAdapter.STATE_ON || state == BluetoothAdapter.STATE_OFF) dispatch(TriggerContextInfo("bluetooth_state"))
             }
             Intent.ACTION_AIRPLANE_MODE_CHANGED -> dispatch(TriggerContextInfo("airplane_mode"))
+            Intent.ACTION_USER_PRESENT -> dispatch(TriggerContextInfo("device_unlocked"))
+            Intent.ACTION_PACKAGE_ADDED -> if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false).not()) packageEvent("app_installed", intent)
+            Intent.ACTION_PACKAGE_REMOVED -> if (intent.getBooleanExtra(Intent.EXTRA_REPLACING, false).not()) packageEvent("app_removed", intent)
+            Intent.ACTION_PACKAGE_CHANGED -> packageEvent("app_changed", intent, enabled = runCatching {
+                context.packageManager.getApplicationEnabledSetting(intent.data?.schemeSpecificPart.orEmpty()) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+            }.getOrDefault(true))
+            "android.nfc.action.ADAPTER_STATE_CHANGE" -> {
+                val state = intent.getIntExtra("android.nfc.extra.ADAPTER_STATE", 0)
+                if (state == 1 || state == 3) dispatch(TriggerContextInfo("nfc_state", variables = mapOf("nfc" to if (state == 3) "on" else "off")))
+            }
+            "android.net.conn.TETHER_STATE_CHANGED" -> {
+                val tethered = intent.getStringArrayExtra("tetherArray")?.toList().orEmpty()
+                val usb = tethered.any { it.startsWith("rndis") || it.startsWith("usb") || it.startsWith("ncm") }
+                dispatch(TriggerContextInfo("tethering_state", variables = mapOf("usb" to usb.toString(), "interfaces" to tethered.joinToString(","))))
+            }
+            "android.telephony.action.CARRIER_CONFIG_CHANGED" -> dispatch(TriggerContextInfo("sim_changed"))
             Intent.ACTION_BATTERY_CHANGED -> {
                 val raw = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
                 val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
@@ -57,6 +73,12 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
         }
     }
 
+    private fun packageEvent(type: String, intent: Intent, enabled: Boolean = true) {
+        val packageName = intent.data?.schemeSpecificPart ?: return
+        if (packageName == "android") return
+        dispatch(TriggerContextInfo(type, variables = mapOf("app_package" to packageName, "app_enabled" to enabled.toString())))
+    }
+
     companion object {
         private const val STICKY_GRACE_MS = 800L
 
@@ -69,6 +91,14 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
             addAction(BluetoothAdapter.ACTION_STATE_CHANGED)
             addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED)
             addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(Intent.ACTION_USER_PRESENT)
+            addAction(Intent.ACTION_PACKAGE_ADDED)
+            addAction(Intent.ACTION_PACKAGE_REMOVED)
+            addAction(Intent.ACTION_PACKAGE_CHANGED)
+            addDataScheme("package")
+            addAction("android.nfc.action.ADAPTER_STATE_CHANGE")
+            addAction("android.net.conn.TETHER_STATE_CHANGED")
+            addAction("android.telephony.action.CARRIER_CONFIG_CHANGED")
         }
     }
 }

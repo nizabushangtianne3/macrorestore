@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 长按桌面图标的静态快捷方式：交给 MainActivity 以 shortcut_pressed 事件派发；macro_id 留空时只打开应用 -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_stat_macro"
+        android:shortcutId="run_last_macro"
+        android:shortcutLongLabel="@string/shortcut_run_last"
+        android:shortcutShortLabel="@string/shortcut_run_last">
+        <intent
+            android:action="dev.niza.macrorestore.SHORTCUT"
+            android:targetClass="dev.niza.macrorestore.ui.MainActivity"
+            android:targetPackage="dev.niza.macrorestore">
+            <extra
+                android:name="shortcut"
+                android:value="run_last_macro" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_stat_macro"
+        android:shortcutId="open_log"
+        android:shortcutLongLabel="@string/shortcut_open_log"
+        android:shortcutShortLabel="@string/shortcut_open_log">
+        <intent
+            android:action="dev.niza.macrorestore.SHORTCUT"
+            android:targetClass="dev.niza.macrorestore.ui.MainActivity"
+            android:targetPackage="dev.niza.macrorestore">
+            <extra
+                android:name="shortcut"
+                android:value="open_log" />
+        </intent>
+    </shortcut>
+</shortcuts>

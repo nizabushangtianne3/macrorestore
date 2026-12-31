@@ -22,14 +22,26 @@ class AccessibilityMonitor : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        dispatchState(enabled = true)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
-        if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
+        if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) onWindowState(event) else onOtherEvent(event)
+    }
+
+    private fun onWindowState(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
         if (packageName == this.packageName) return
-        if (packageName in IGNORED_PACKAGES) return
-        if (!isLaunchable(packageName)) return
+        val className = event.className?.toString().orEmpty()
+        if (isInputMethod(packageName)) {
+            val open = className.contains("InputMethod", ignoreCase = true) || event.isEnabled
+            if (open != keyboardVisible) {
+                keyboardVisible = open
+                AppGraph.graph(this).dispatch(TriggerContextInfo("keyboard_state", variables = mapOf("keyboard" to if (open) "open" else "closed")))
+            }
+            return
+        }
+        if (packageName in IGNORED_PACKAGES || !isLaunchable(packageName)) return
         val previous = lastForegroundPackage
         if (packageName == previous) return
         lastForegroundPackage = packageName
@@ -37,24 +49,83 @@ class AccessibilityMonitor : AccessibilityService() {
         graph.dispatch(
             TriggerContextInfo(
                 "foreground_app",
-                variables = mapOf("app_event" to "opened", "app_package" to packageName, "previous_package" to previous.orEmpty()),
+                variables = mapOf("app_event" to "opened", "app_package" to packageName, "previous_package" to previous.orEmpty(), "activity_class" to className),
             ),
         )
         if (previous != null) {
             graph.dispatch(
                 TriggerContextInfo(
                     "foreground_app",
-                    variables = mapOf("app_event" to "closed", "app_package" to packageName, "previous_package" to previous),
+                    variables = mapOf("app_event" to "closed", "app_package" to previous, "previous_package" to packageName, "activity_class" to ""),
                 ),
             )
         }
     }
 
+    private fun onOtherEvent(event: AccessibilityEvent) {
+        val packageName = event.packageName?.toString() ?: return
+        if (packageName == this.packageName) return
+        when (event.eventType) {
+            AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED -> {
+                val text = event.text?.joinToString(" ") { it.toString() }.orEmpty()
+                if (text.isNotBlank() && classNameOf(event) != "android.app.Notification") {
+                    AppGraph.graph(this).dispatch(TriggerContextInfo("toast_posted", variables = mapOf("toast_text" to text, "toast_package" to packageName)))
+                }
+            }
+            AccessibilityEvent.TYPE_VIEW_CLICKED -> {
+                val text = event.text?.joinToString(" ") { it.toString() }.orEmpty()
+                AppGraph.graph(this).dispatch(TriggerContextInfo("ui_click", variables = mapOf("click_text" to text, "click_package" to packageName, "click_class" to classNameOf(event))))
+            }
+            AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED -> {
+                val now = System.currentTimeMillis()
+                if (now - lastContentDispatch < 1_500) return
+                lastContentDispatch = now
+                AppGraph.graph(this).dispatch(TriggerContextInfo("window_content", variables = mapOf("content_package" to packageName)))
+            }
+        }
+    }
+
+    private fun classNameOf(event: AccessibilityEvent): String = event.className?.toString().orEmpty()
+
+    private fun isInputMethod(packageName: String): Boolean {
+        val default = android.provider.Settings.Secure.getString(contentResolver, android.provider.Settings.Secure.DEFAULT_INPUT_METHOD) ?: return false
+        return default.substringBefore('/').ifEmpty { default } == packageName
+    }
+
+    /** 拦截到的按键（配置里 flagRequestFilterKeyEvents）：音量/媒体键派发给触发器；其余放行。 */
+    override fun onKeyEvent(event: android.view.KeyEvent): Boolean {
+        val name = when (event.keyCode) {
+            android.view.KeyEvent.KEYCODE_VOLUME_UP -> "volume_up"
+            android.view.KeyEvent.KEYCODE_VOLUME_DOWN -> "volume_down"
+            android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "media_play_pause"
+            android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> "media_next"
+            android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "media_previous"
+            else -> return false
+        }
+        if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            keyRepeat = 0
+        } else if (event.action == android.view.KeyEvent.ACTION_DOWN) {
+            keyRepeat = event.repeatCount
+        } else {
+            return false
+        }
+        AppGraph.graph(this).dispatch(TriggerContextInfo("key_pressed", variables = mapOf("key" to name, "repeat" to keyRepeat.toString())))
+        return false
+    }
+
+    private var keyRepeat = 0
+    private var lastContentDispatch = 0L
+
     override fun onInterrupt() = Unit
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         if (instance === this) instance = null
+        dispatchState(enabled = false)
         return super.onUnbind(intent)
+    }
+
+    private fun dispatchState(enabled: Boolean) {
+        runCatching { AppGraph.graph(this).dispatch(TriggerContextInfo("accessibility_state", variables = mapOf("enabled" to enabled.toString()))) }
     }
 
     /** 锁屏走系统全局动作；Android 9 以下没有这个动作。 */
@@ -157,6 +228,11 @@ class AccessibilityMonitor : AccessibilityService() {
     companion object {
         @Volatile
         var instance: AccessibilityMonitor? = null
+            private set
+
+        /** 输入法窗口是否在前台（键盘弹出/收起触发器与约束用）。 */
+        @Volatile
+        var keyboardVisible: Boolean = false
             private set
 
         @Volatile

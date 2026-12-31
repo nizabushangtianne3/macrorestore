@@ -3,6 +3,7 @@ import dev.niza.macrorestore.common.Catalogs
 import dev.niza.macrorestore.common.ChoiceOption
 import dev.niza.macrorestore.common.FieldSpec
 import dev.niza.macrorestore.common.FieldType
+import dev.niza.macrorestore.common.ScheduleCalc
 import dev.niza.macrorestore.common.SystemState
 import dev.niza.macrorestore.common.SettingKind
 import dev.niza.macrorestore.common.SettingSpec
@@ -195,7 +196,75 @@ object TriggerCatalog {
             matcher = { trigger, context, _ -> context["app_event"] == "closed" && context["previous_package"] == trigger.string("app") },
             searchTerms = listOf("后台", "关闭应用", "app", "应用切换"),
         ),
-    ) + stateTriggers() + macroTriggers() + timeTriggers()
+    ) + stateTriggers() + macroTriggers() + timeTriggers() + environmentTriggers()
+
+    private fun environmentTriggers(): List<TriggerInfo> {
+        val app = FieldSpec("app", "应用包名（包含，留空任意）", FieldType.Text)
+        val contains = { key: String, label: String -> FieldSpec(key, label, FieldType.Text) }
+        val onOff = listOf(ChoiceOption("on", "开启"), ChoiceOption("off", "关闭"))
+        fun simple(id: String, name: String, category: String, icon: String, eventType: String, fields: List<FieldSpec> = emptyList(), edge: Boolean = false, matcher: (Trigger, TriggerContextInfo, SystemState) -> Boolean = { _, _, _ -> true }, terms: List<String>) =
+            TriggerInfo(typeId = id, name = name, category = category, icon = icon, fields = fields, eventTypes = setOf(eventType), edgeTriggered = { edge }, matcher = matcher, searchTerms = terms)
+        return listOf(
+            simple("accessibility_enabled", "无障碍服务已启用", "device", "♿", "accessibility_state", edge = true, matcher = { _, ctx, _ -> ctx["enabled"] == "true" }, terms = listOf("无障碍", "accessibility")),
+            simple("accessibility_disabled", "无障碍服务已关闭", "device", "♿", "accessibility_state", edge = true, matcher = { _, ctx, _ -> ctx["enabled"] == "false" }, terms = listOf("无障碍", "accessibility")),
+            simple("app_installed", "应用已安装", "app", "📥", "app_installed", listOf(app), matcher = { t, ctx, _ -> contains(ctx["app_package"], t.string("app")) }, terms = listOf("安装", "应用", "install")),
+            simple("app_removed", "应用已卸载", "app", "📤", "app_removed", listOf(app), matcher = { t, ctx, _ -> contains(ctx["app_package"], t.string("app")) }, terms = listOf("卸载", "应用", "remove", "uninstall")),
+            simple("app_enabled_changed", "应用被启用/禁用", "app", "🚫", "app_changed", listOf(app, FieldSpec("mode", "状态", FieldType.Choice(listOf(ChoiceOption("enabled", "已启用"), ChoiceOption("disabled", "已禁用"))), default = "enabled")), matcher = { t, ctx, _ -> contains(ctx["app_package"], t.string("app")) && (ctx["app_enabled"] == "true") == (t.string("mode") == "enabled") }, terms = listOf("启用", "禁用", "应用", "enable")),
+            simple("call_active", "通话接通（摘机）", "call_sms", "📞", "call_state", matcher = { _, ctx, _ -> ctx["call_state"] == "active" }, terms = listOf("通话", "接通", "active", "offhook")),
+            simple("dial_number", "拨打电话（号码匹配）", "call_sms", "📞", "call_outgoing", listOf(FieldSpec("number", "号码（包含，留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["call_number"], t.string("number")) }, terms = listOf("拨号", "去电", "dial")),
+            simple("device_unlocked", "设备解锁", "device", "🔓", "device_unlocked", terms = listOf("解锁", "unlock", "user_present")),
+            simple("keyboard_open", "键盘弹出", "device", "⌨️", "keyboard_state", matcher = { _, ctx, _ -> ctx["keyboard"] == "open" }, terms = listOf("键盘", "弹出", "keyboard")),
+            simple("keyboard_close", "键盘收起", "device", "⌨️", "keyboard_state", matcher = { _, ctx, _ -> ctx["keyboard"] == "closed" }, terms = listOf("键盘", "收起", "keyboard")),
+            simple("nfc_on", "NFC 已开启", "connectivity", "📶", "nfc_state", edge = true, matcher = { _, ctx, _ -> ctx["nfc"] == "on" }, terms = listOf("NFC")),
+            simple("nfc_off", "NFC 已关闭", "connectivity", "📶", "nfc_state", edge = true, matcher = { _, ctx, _ -> ctx["nfc"] == "off" }, terms = listOf("NFC")),
+            simple("photo_taken", "拍了新照片", "media", "🖼️", "photo_taken", terms = listOf("照片", "拍照", "photo", "camera")),
+            simple("quick_tile", "快捷设置磁贴被点击", "user_input", "🔲", "quick_tile", terms = listOf("磁贴", "快捷设置", "tile")),
+            simple("screen_content", "屏幕出现文字", "app", "🔍", "window_content", listOf(FieldSpec("text", "文字", FieldType.Text, required = true)), edge = true, matcher = { t, _, state -> state.screenTextContains(t.string("text")) == true }, terms = listOf("屏幕", "文字", "内容", "screen", "content")),
+            simple("sensor_shake", "摇晃设备", "sensor", "📳", "shake", terms = listOf("摇晃", "shake")),
+            simple("significant_motion", "显著运动", "sensor", "🚶", "significant_motion", terms = listOf("运动", "motion")),
+            simple("sensor_threshold", "传感器高于/低于", "sensor", "🌡️", "sensor_changed", listOf(FieldSpec("sensor", "传感器", FieldType.Choice(listOf(ChoiceOption("light_level", "环境光（lux）"), ChoiceOption("proximity", "距离（cm）"), ChoiceOption("acceleration", "加速度模长（m/s²）"))), default = "light_level"), FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "高于"), ChoiceOption("below", "低于"))), default = "above"), FieldSpec("value", "阈值", FieldType.Number, default = "100", required = true)), edge = true, matcher = { t, _, state ->
+                val raw = state.settingValue(if (t.string("sensor") == "acceleration") "acceleration" else t.string("sensor"))?.toDoubleOrNull() ?: return@simple false
+                val target = t.string("value").toDoubleOrNull() ?: 0.0
+                if (t.string("mode") == "above") raw > target else raw < target
+            }, terms = listOf("传感器", "光照", "距离", "sensor")),
+            simple("share_received", "收到分享（文本/文件）", "app", "🔁", "share_received", listOf(FieldSpec("type", "类型", FieldType.Choice(listOf(ChoiceOption("any", "任意"), ChoiceOption("text", "文本"), ChoiceOption("file", "文件"))), default = "any"), contains("contains", "内容包含")), matcher = { t, ctx, _ -> (t.string("type") == "any" || t.string("type") == ctx["share_type"]) && contains(ctx["share_text"], t.string("contains")) }, terms = listOf("分享", "接收", "share", "接收分享")),
+            simple("sms_sent", "短信已发送", "call_sms", "💬", "sms_sent", listOf(FieldSpec("number", "号码（包含，留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["sms_sender"], t.string("number")) }, terms = listOf("短信", "发送", "sent")),
+            simple("system_setting_changed", "系统设置项被修改", "device", "⚙️", "system_setting_changed", listOf(FieldSpec("namespace", "命名空间", FieldType.Choice(listOf(ChoiceOption("system", "System"), ChoiceOption("secure", "Secure"), ChoiceOption("global", "Global"), ChoiceOption("any", "任意"))), default = "system"), FieldSpec("key", "键（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> (t.string("namespace") == "any" || t.string("namespace") == ctx["namespace"]) && contains(ctx["key"], t.string("key")) }, terms = listOf("设置", "变化", "setting")),
+            simple("toast_posted", "出现 Toast 提示", "app", "💬", "toast_posted", listOf(app, contains("text", "文字包含")), matcher = { t, ctx, _ -> contains(ctx["toast_package"], t.string("app")) && contains(ctx["toast_text"], t.string("text")) }, terms = listOf("toast", "提示")),
+            simple("ui_click", "界面控件被点击", "app", "👆", "ui_click", listOf(app, contains("text", "控件文字包含")), matcher = { t, ctx, _ -> contains(ctx["click_package"], t.string("app")) && contains(ctx["click_text"], t.string("text")) }, terms = listOf("点击", "控件", "click")),
+            simple("usb_tethering_on", "USB 网络共享已开启", "connectivity", "🔌", "tethering_state", edge = true, matcher = { _, ctx, _ -> ctx["usb"] == "true" }, terms = listOf("USB", "共享", "tethering")),
+            simple("usb_tethering_off", "USB 网络共享已关闭", "connectivity", "🔌", "tethering_state", edge = true, matcher = { _, ctx, _ -> ctx["usb"] == "false" }, terms = listOf("USB", "共享", "tethering")),
+            simple("key_pressed", "按键被按下", "user_input", "🎹", "key_pressed", listOf(FieldSpec("key", "按键", FieldType.Choice(listOf(ChoiceOption("volume_up", "音量+"), ChoiceOption("volume_down", "音量−"), ChoiceOption("media_play_pause", "播放/暂停"), ChoiceOption("media_next", "下一曲"), ChoiceOption("media_previous", "上一曲"), ChoiceOption("back", "返回"), ChoiceOption("any", "任意"))), default = "volume_up"), FieldSpec("long_press", "长按（连续按下≥3 次才算）", FieldType.Choice(listOf(ChoiceOption("false", "否"), ChoiceOption("true", "是"))), default = "false")), matcher = { t, ctx, _ -> (t.string("key") == "any" || t.string("key") == ctx["key"]) && (t.string("long_press") != "true" || (ctx["repeat"]?.toIntOrNull() ?: 0) >= 2) }, terms = listOf("按键", "音量", "volume", "key")),
+            simple("webhook_received", "收到 Webhook（本机 HTTP）", "connectivity", "🌐", "webhook_received", listOf(FieldSpec("path", "路径包含（如 /api/xx，留空任意）", FieldType.Text), FieldSpec("secret", "密钥（请求头 X-Secret 或 ?secret=，留空不校验；触发器自己的密钥优先）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["webhook_path"], t.string("path")) }, terms = listOf("webhook", "http", "服务器", "api")),
+            simple("weather", "天气指标高于/低于", "sensor", "🌤️", "weather_check", listOf(FieldSpec("metric", "指标", FieldType.Choice(listOf(ChoiceOption("temperature", "温度（℃）"), ChoiceOption("humidity", "湿度（%）"), ChoiceOption("wind_speed", "风速（km/h）"), ChoiceOption("precipitation", "降水量（mm）"), ChoiceOption("weather_code", "天气代码（WMO）"))), default = "temperature"), FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "高于"), ChoiceOption("below", "低于"), ChoiceOption("equals", "等于"))), default = "below"), FieldSpec("value", "阈值", FieldType.Number, default = "0", required = true)), edge = true, matcher = { t, _, state -> state.weatherValue(t.string("metric"))?.toDoubleOrNull()?.let { v -> val target = t.string("value").toDoubleOrNull() ?: 0.0; when (t.string("mode")) { "above" -> v > target; "below" -> v < target; else -> v == target } } == true }, terms = listOf("天气", "温度", "weather")),
+            simple("location", "进入/离开位置", "device", "📍", "location_update", listOf(FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("enter", "进入"), ChoiceOption("exit", "离开"))), default = "enter"), FieldSpec("latitude", "纬度", FieldType.Text, default = "39.9", required = true), FieldSpec("longitude", "经度", FieldType.Text, default = "116.4", required = true), FieldSpec("radius", "半径（米）", FieldType.Number, default = "200", required = true)), edge = true, matcher = { t, ctx, _ ->
+                val lat = ctx["latitude"]?.toDoubleOrNull() ?: return@simple false
+                val lon = ctx["longitude"]?.toDoubleOrNull() ?: return@simple false
+                val distance = ScheduleCalc.distanceMeters(lat, lon, t.string("latitude").toDoubleOrNull() ?: 0.0, t.string("longitude").toDoubleOrNull() ?: 0.0)
+                val inside = distance <= (t.string("radius").toDoubleOrNull() ?: 200.0)
+                inside == (t.string("mode") == "enter")
+            }, terms = listOf("位置", "地理围栏", "经纬度", "location", "geofence")),
+            simple("cell_tower", "连接到指定基站", "connectivity", "🗼", "cell_tower", listOf(FieldSpec("ids", "基站 ID（逗号分隔）", FieldType.Text, required = true)), edge = true, matcher = { t, ctx, _ -> ctx["cell_id"]?.let { id -> t.string("ids").split(',').any { it.trim() == id } } == true }, terms = listOf("基站", "cell", "tower")),
+            simple("clipboard_changed", "剪贴板内容变化", "device", "📋", "clipboard_changed", listOf(contains("contains", "内容包含")), matcher = { t, ctx, _ -> contains(ctx["clipboard_text"], t.string("contains")) }, terms = listOf("剪贴板", "clipboard")),
+            simple("file_changed", "文件/目录被修改", "app", "📄", "file_changed", listOf(FieldSpec("path", "路径（相对=应用外部文件目录）", FieldType.Text, required = true)), matcher = { t, ctx, _ -> contains(ctx["file_path"], t.string("path")) }, terms = listOf("文件", "变化", "file", "watch")),
+            simple("fingerprint_gesture", "指纹手势", "user_input", "👆", "fingerprint_gesture", listOf(FieldSpec("gesture", "手势", FieldType.Choice(listOf(ChoiceOption("any", "任意"), ChoiceOption("swipe_up", "上滑"), ChoiceOption("swipe_down", "下滑"), ChoiceOption("swipe_left", "左滑"), ChoiceOption("swipe_right", "右滑"))), default = "any")), matcher = { t, ctx, _ -> t.string("gesture") == "any" || t.string("gesture") == ctx["gesture"] }, terms = listOf("指纹", "手势", "fingerprint")),
+            simple("calendar_event", "日历事件即将/正在开始", "time", "📅", "calendar_event", listOf(contains("title", "标题包含")), matcher = { t, ctx, _ -> contains(ctx["event_title"], t.string("title")) }, terms = listOf("日历", "事件", "calendar")),
+            simple("intent_received", "收到指定 Intent 广播", "app", "📨", "intent_received", listOf(FieldSpec("action", "Action（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["intent_action"], t.string("action")) }, terms = listOf("intent", "广播", "broadcast")),
+            simple("locale_plugin", "Locale/Tasker 插件触发", "app", "🧩", "locale_plugin", terms = listOf("插件", "tasker", "locale")),
+            simple("invoked_by", "被指定方式调用", "app", "▶️", "invoked", listOf(FieldSpec("source", "来源", FieldType.Choice(listOf(ChoiceOption("any", "任意"), ChoiceOption("scene", "场景按钮"), ChoiceOption("floating_button", "悬浮按钮"), ChoiceOption("floating_text", "悬浮文字点击"), ChoiceOption("floating_text_long_click", "悬浮文字长按"), ChoiceOption("bubble", "气泡"), ChoiceOption("option_dialog", "选择对话框"), ChoiceOption("overlay_dialog", "叠层对话框"), ChoiceOption("notification", "通知按钮"), ChoiceOption("animation_overlay", "动画叠层点击"), ChoiceOption("test_run", "试运行"), ChoiceOption("widget", "小部件按钮"))), default = "any")), matcher = { t, ctx, _ -> t.string("source") == "any" || t.string("source") == ctx["invoked_by"] }, terms = listOf("调用", "invoked", "来源")),
+            simple("shortcut_pressed", "桌面快捷方式被点击", "user_input", "🔗", "shortcut_pressed", listOf(FieldSpec("shortcut", "快捷方式 ID（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["shortcut"], t.string("shortcut")) }, terms = listOf("快捷方式", "shortcut")),
+            simple("media_track_changed", "播放的曲目变化", "media", "🎵", "media_track_changed", listOf(contains("contains", "曲目包含")), matcher = { t, ctx, _ -> contains(ctx["track"], t.string("contains")) }, terms = listOf("音乐", "曲目", "track", "spotify")),
+            simple("music_playing", "音乐正在播放", "media", "🎵", "music_active", edge = true, matcher = { _, ctx, _ -> ctx["music_active"] == "true" }, terms = listOf("音乐", "播放", "music")),
+            simple("music_stopped", "音乐停止播放", "media", "🎵", "music_active", edge = true, matcher = { _, ctx, _ -> ctx["music_active"] == "false" }, terms = listOf("音乐", "停止", "music")),
+            simple("microphone_recording", "麦克风开始录音", "media", "🎙️", "microphone_recording", matcher = { _, ctx, _ -> ctx["recording"] == "true" }, terms = listOf("麦克风", "录音", "microphone")),
+            simple("microphone_idle", "麦克风录音结束", "media", "🎙️", "microphone_recording", matcher = { _, ctx, _ -> ctx["recording"] == "false" }, terms = listOf("麦克风", "录音", "microphone")),
+            simple("variable_changed", "全局变量变化", "variables", "📝", "variable_changed", listOf(FieldSpec("name", "变量名（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["variable_name"], t.string("name")) }, terms = listOf("变量", "变化", "variable")),
+            simple("sim_changed", "SIM 卡变化", "connectivity", "SIM", "sim_changed", terms = listOf("SIM", "卡")),
+            simple("overlay_shown", "场景/悬浮文字显示或隐藏", "app", "🗨", "overlay_shown", listOf(FieldSpec("kind", "类型", FieldType.Choice(listOf(ChoiceOption("scene", "场景"), ChoiceOption("floating_text", "悬浮文字"))), default = "scene"), FieldSpec("state", "状态", FieldType.Choice(onOff.map { ChoiceOption(it.id, if (it.id == "on") "显示" else "隐藏") }), default = "on")), matcher = { t, ctx, _ -> t.string("kind") == ctx["kind"] && (t.string("state") == "on") == (ctx["shown"] == "true") }, terms = listOf("场景", "悬浮", "显示")),
+            simple("app_activity_launched", "打开指定 Activity", "app", "📱", "foreground_app", listOf(FieldSpec("activity", "Activity 类名（包含）", FieldType.Text, required = true)), matcher = { t, ctx, _ -> contains(ctx["activity_class"], t.string("activity")) && ctx["app_event"] == "opened" }, terms = listOf("activity", "界面", "打开")),
+            simple("data_sms_received", "收到数据短信（端口）", "call_sms", "💬", "data_sms_received", listOf(FieldSpec("port", "端口", FieldType.Number, default = "1600", required = true), FieldSpec("number", "号码（包含，留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> ctx["port"] == t.string("port") && contains(ctx["sms_sender"], t.string("number")) }, terms = listOf("数据短信", "data sms", "端口")),
+        )
+    }
 
     /** 由 [SettingSpecs] 生成：开关类（开启/关闭/任意变化）、多值类（变为某值）、数值类（高于/低于/等于）。 */
     private fun stateTriggers(): List<TriggerInfo> = SettingSpecs.all.map { spec ->

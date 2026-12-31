@@ -37,6 +37,9 @@ class ExecutionContext(
     /** 宏结束（正常、停止或取消）时必须执行清理的动作登记在这里，例如释放持有的互斥锁。 */
     val onFinish = ArrayList<() -> Unit>()
 
+    /** 全局变量被本宏改写时的回调（引擎用它派发 variable_changed 事件）。 */
+    var onGlobalVariableChanged: ((String, String) -> Unit)? = null
+
     fun now(): ZonedDateTime = Instant.ofEpochMilli(startedAt).atZone(zone)
 
     fun resolve(name: String): String? = when {
@@ -69,6 +72,11 @@ class ExecutionContext(
     fun evaluate(expression: String): Boolean = Expression.evaluate(expression, ::resolve)
 
     fun setVariable(scope: String, name: String, value: String) {
-        if (scope == "global") global.set(name, value) else local[name] = value
+        if (scope == "global") {
+            global.set(name, value)
+            onGlobalVariableChanged?.invoke(name, value)
+        } else {
+            local[name] = value
+        }
     }
 }

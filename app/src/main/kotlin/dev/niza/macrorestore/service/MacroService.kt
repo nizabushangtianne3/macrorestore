@@ -2,7 +2,10 @@ package dev.niza.macrorestore.service
 
 import android.Manifest
 import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.IntentFilter
+import android.media.AudioManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
@@ -36,6 +39,9 @@ class MacroService : android.app.Service() {
     private var callMonitor: CallMonitor? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var stateMonitor: dev.niza.macrorestore.triggers.StateMonitor? = null
+    private var extraMonitors: dev.niza.macrorestore.triggers.ExtraMonitors? = null
+    private var recordingCallback: AudioManager.AudioRecordingCallback? = null
+    private val dataSmsReceivers = ArrayList<BroadcastReceiver>()
     private val mainHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate() {
@@ -48,6 +54,10 @@ class MacroService : android.app.Service() {
         }
         registerWifiCallback(graph)
         stateMonitor = dev.niza.macrorestore.triggers.StateMonitor(this, graph::dispatch).also { it.start() }
+        startExtraMonitors(graph)
+        startRecordingCallback(graph)
+        startWebhookServer()
+        registerDataSmsReceivers(graph)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -67,7 +77,55 @@ class MacroService : android.app.Service() {
         callMonitor?.stop()
         networkCallback?.let { runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) } }
         stateMonitor?.stop()
+        extraMonitors?.stop()
+        recordingCallback?.let { runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(it) } }
+        dataSmsReceivers.forEach { runCatching { unregisterReceiver(it) } }
         super.onDestroy()
+    }
+
+    /** 摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气/指纹手势监听。 */
+    private fun startExtraMonitors(graph: AppGraph) {
+        extraMonitors = dev.niza.macrorestore.triggers.ExtraMonitors(this, graph::dispatch).also { monitors ->
+            monitors.macrosProvider = { graph.engine.macros.value }
+            monitors.start()
+        }
+    }
+
+    /** 任何应用开始/停止用麦克风（系统回调，不需要权限）。 */
+    private fun startRecordingCallback(graph: AppGraph) {
+        val audio = getSystemService(AudioManager::class.java)
+        val callback = object : AudioManager.AudioRecordingCallback() {
+            override fun onRecordingConfigChanged(configs: MutableList<android.media.AudioRecordingConfiguration>?) {
+                val active = !configs.isNullOrEmpty()
+                graph.dispatch(TriggerContextInfo("microphone_recording", variables = mapOf("recording" to active.toString())))
+            }
+        }
+        runCatching { audio.registerAudioRecordingCallback(callback, mainHandler) }
+        recordingCallback = callback
+    }
+
+    /** Webhook 服务器：宏里有 webhook_received 触发器时才监听（默认 8089，可在应用设置里改端口 webhook_port）。 */
+    private fun startWebhookServer() {
+        val port = getSharedPreferences("app_settings", MODE_PRIVATE).getInt("webhook_port", 8089)
+        WebhookServer.start(this, port)
+    }
+
+    /** 数据短信接收器按端口动态注册：宏里的 data_sms_received 触发器各对应一个端口。 */
+    private fun registerDataSmsReceivers(graph: AppGraph) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED) return
+        dataSmsReceivers.forEach { runCatching { unregisterReceiver(it) } }
+        dataSmsReceivers.clear()
+        val ports = graph.engine.macros.value.flatMap { it.triggers }.filter { it.enabled && it.typeId == "data_sms_received" }
+            .mapNotNull { it.config["port"]?.toIntOrNull() }.distinct()
+        ports.forEach { port ->
+            val receiver = dev.niza.macrorestore.triggers.DataSmsReceiver()
+            runCatching {
+                registerReceiver(receiver, IntentFilter("android.intent.action.DATA_SMS_RECEIVED").apply {
+                    addDataScheme("sms")
+                })
+                dataSmsReceivers += receiver
+            }
+        }
     }
 
     private fun startForegroundNotification() {

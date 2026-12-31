@@ -37,6 +37,8 @@ class CallMonitor(private val telephony: TelephonyManager, private val dispatch:
                     dispatch(TriggerContextInfo("call_state", variables = mapOf("call_state" to "missed", "call_number" to number)))
                 state == TelephonyManager.CALL_STATE_IDLE && lastState != TelephonyManager.CALL_STATE_IDLE ->
                     dispatch(TriggerContextInfo("call_state", variables = mapOf("call_state" to "ended", "call_number" to number)))
+                state == TelephonyManager.CALL_STATE_OFFHOOK && lastState != TelephonyManager.CALL_STATE_OFFHOOK ->
+                    dispatch(TriggerContextInfo("call_state", variables = mapOf("call_state" to "active", "call_number" to number)))
             }
             if (number.isNotBlank()) CallState.lastNumber = number
             lastState = state

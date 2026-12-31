@@ -112,6 +112,7 @@ object SettingIO {
             "volume_notification" -> audio.percent(AudioManager.STREAM_NOTIFICATION)
             "volume_alarm" -> audio.percent(AudioManager.STREAM_ALARM)
             "light_level" -> StateMonitor.lightLux?.roundTo10()?.toString()
+            "acceleration" -> StateMonitor.acceleration?.let { "%.1f".format(it) }
             "proximity" -> StateMonitor.proximityNear?.let { if (it) "near" else "far" }
             "orientation" -> StateMonitor.landscape?.let { if (it) "landscape" else "portrait" }
             "face" -> StateMonitor.faceUp?.let { if (it) "up" else "down" }

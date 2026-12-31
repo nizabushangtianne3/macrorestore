@@ -84,6 +84,6 @@ class CatalogTest {
             "sms",
         )
         assertEquals(listOf("call_sms"), groups.map { it.first.id })
-        assertEquals(listOf("sms_received"), groups.single().second.map { it.typeId })
+        assertEquals(listOf("sms_received", "data_sms_received"), groups.single().second.map { it.typeId })
     }
 }

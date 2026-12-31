@@ -710,4 +710,53 @@ class MacroEngineTest {
         assertEquals(listOf("c"), engine.macros.value.filter { it.triggers.any { t -> !t.enabled } }.map { it.id })
         assertEquals(2, saved.size)
     }
+
+    @Test
+    fun globalVariableWritesDispatchVariableChanged() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val watcher = Macro(
+            id = "watcher",
+            triggers = listOf(Trigger(typeId = "variable_changed", config = mapOf("name" to "counter"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "counter={variable_value}"))),
+        )
+        val writer = Macro(id = "writer", actions = listOf(Action(typeId = "set_variable", config = mapOf("name" to "counter", "value" to "7", "scope" to "global")), Action(typeId = "set_variable", config = mapOf("name" to "other", "value" to "x", "scope" to "global"))))
+        engine.submit(listOf(watcher, writer))
+        engine.runNow(writer)
+        advanceUntilIdle()
+        assertEquals(listOf("counter=7"), executor.resolvedMessages, "只对名字匹配的全局变量触发，局部变量不触发")
+    }
+
+    @Test
+    fun invokedBySourceIsPassedThroughAndMatched() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val fromScene = Macro(
+            id = "scene_macro",
+            triggers = listOf(Trigger(typeId = "invoked_by", config = mapOf("source" to "scene"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "scene!"))),
+        )
+        val fromAny = Macro(
+            id = "any_macro",
+            triggers = listOf(Trigger(typeId = "invoked_by", config = mapOf("source" to "any"))),
+            actions = listOf(Action(typeId = "toast", config = mapOf("message" to "any!"))),
+        )
+        engine.submit(listOf(fromScene, fromAny))
+        assertTrue(engine.launchMacroById("scene_macro", "floating_button"))
+        advanceUntilIdle()
+        assertEquals(listOf("scene!"), executor.resolvedMessages, "launchMacroById 直接运行目标宏，不经过 invoked_by 触发器匹配")
+        engine.onEvent(TriggerContextInfo("invoked", variables = mapOf("invoked_by" to "floating_button")))
+        advanceUntilIdle()
+        assertEquals(listOf("scene!", "any!"), executor.resolvedMessages, "invoked 事件按来源匹配触发器")
+        assertEquals("floating_button", executor.seenContexts.last().triggerContext["invoked_by"])
+    }
+
+    @Test
+    fun distanceMetersFollowsHaversine() {
+        val beijing = 39.9042 to 116.4074
+        val shanghai = 31.2304 to 121.4737
+        val distance = dev.niza.macrorestore.common.ScheduleCalc.distanceMeters(beijing.first, beijing.second, shanghai.first, shanghai.second)
+        assertTrue(distance in 1_060_000.0..1_080_000.0, "北京到上海约 1068 km，实际 $distance")
+        assertEquals(0.0, dev.niza.macrorestore.common.ScheduleCalc.distanceMeters(1.0, 1.0, 1.0, 1.0), 0.001)
+    }
 }

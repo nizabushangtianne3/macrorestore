@@ -21,6 +21,7 @@ import android.widget.TextView
 import dev.niza.macrorestore.common.ActionOutcome
 import dev.niza.macrorestore.macro.ExecutionContext
 import dev.niza.macrorestore.overlay.OverlayManager
+import dev.niza.macrorestore.triggers.TriggerContextInfo
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -100,10 +101,11 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
             layout.addView(Button(ctx.context).apply {
                 text = label
                 textSize = if (action.string("size", "medium") == "large") 20f else 15f
-                setOnClickListener { ctx.engine.launchMacro(macroId) }
+                setOnClickListener { ctx.engine.launchMacro(macroId, "scene") }
             })
         }
         OverlayManager.show(ctx.context, tag, layout, OverlayManager.edge(gravityOf(action.string("position", "bottom_right")), 32, 200))
+        ctx.engine.dispatchEvent(TriggerContextInfo("overlay_shown", variables = mapOf("kind" to "scene", "shown" to "true")) )
         return ActionOutcome(true, "场景已显示（${buttons.size} 个按钮）")
     }
 
@@ -115,7 +117,14 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
         val seconds = action.int("duration", 10).coerceIn(0, 86_400)
         val color = runCatching { Color.parseColor(exec.magic(action.string("color", "#CC222233"))) }.getOrDefault(Color.parseColor("#CC222233"))
         val view = pill(ctx.context, text, color, Color.WHITE, action.string("size", "medium").let { if (it == "large") 20f else if (it == "small") 12f else 15f })
+        val macroId = action.string("macro_id").takeIf { it.isNotBlank() }
+        view.setOnClickListener { macroId?.let { ctx.engine.launchMacro(it, "floating_text") } }
+        view.setOnLongClickListener {
+            macroId?.let { ctx.engine.launchMacro(it, "floating_text_long_click") }
+            true
+        }
         OverlayManager.show(ctx.context, tag, view, OverlayManager.edge(gravityOf(action.string("position", "top")), 0, 120))
+        ctx.engine.dispatchEvent(TriggerContextInfo("overlay_shown", variables = mapOf("kind" to "floating_text", "shown" to "true")))
         if (seconds > 0) mainHandler.postDelayed({ OverlayManager.dismiss(ctx.context, tag) }, seconds * 1000L)
         return ActionOutcome(true, if (seconds > 0) "显示 $seconds 秒" else "显示直到被清除")
     }
@@ -128,7 +137,7 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
         val view = pill(ctx.context, text, Color.parseColor("#E6317AE6"), Color.WHITE, 14f).apply {
             setOnClickListener {
                 OverlayManager.dismiss(ctx.context, tag)
-                action.string("macro_id").takeIf { it.isNotBlank() }?.let { ctx.engine.launchMacro(it) }
+                action.string("macro_id").takeIf { it.isNotBlank() }?.let { ctx.engine.launchMacro(it, "bubble") }
             }
         }
         OverlayManager.show(ctx.context, tag, view, OverlayManager.edge(gravityOf(action.string("position", "top_right")), 48, 300))
@@ -172,6 +181,7 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
                 setOnClickListener {
                     OverlayManager.dismiss(ctx.context, tag)
                     pendingDialogs.remove(tag)?.complete(value)
+                    action.string("macro_id").takeIf { it.isNotBlank() }?.let { ctx.engine.launchMacro(it, "overlay_dialog") }
                 }
             })
         }
@@ -224,7 +234,7 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(Color.parseColor("#E63F51B5")) }
-            setOnClickListener { if (macroId.isNotEmpty()) ctx.engine.launchMacro(macroId) }
+            setOnClickListener { if (macroId.isNotEmpty()) ctx.engine.launchMacro(macroId, "floating_button") }
         }
         OverlayManager.show(ctx.context, tag, view, OverlayManager.edge(gravityOf(action.string("position", "bottom_right")), 48, 320).apply { width = 200; height = 200 })
         return ActionOutcome(true, if (macroId.isEmpty()) "悬浮按钮已显示（未绑定宏）" else "悬浮按钮已显示，点击运行宏")
@@ -261,6 +271,8 @@ class OverlayActions(private val ctx: ActionContext) : ActionHandler {
             return ActionOutcome.failure("不是可解码的图片/GIF：${e.message}")
         }
         val view = ImageView(ctx.context).apply { setImageDrawable(drawable) }
+        val animationMacro = action.string("macro_id").takeIf { it.isNotBlank() }
+        view.setOnClickListener { animationMacro?.let { ctx.engine.launchMacro(it, "animation_overlay") } }
         OverlayManager.show(ctx.context, tag, view, OverlayManager.card(0f).apply { width = ViewGroup.LayoutParams.WRAP_CONTENT; height = ViewGroup.LayoutParams.WRAP_CONTENT })
         val seconds = action.int("duration", 5).coerceIn(1, 3_600)
         mainHandler.postDelayed({ OverlayManager.dismiss(ctx.context, tag) }, seconds * 1000L)

@@ -60,6 +60,7 @@ object ActionCatalog {
                 FieldSpec("title", "标题", FieldType.Text, default = "MacroRestore"),
                 FieldSpec("text", "内容", FieldType.Text, required = true),
                 FieldSpec("id", "通知 ID（同 ID 会覆盖）", FieldType.Number, default = "1001"),
+                FieldSpec("macro_id", "附「运行宏」按钮（可选，点击时以「通知按钮」方式调用）", FieldType.Macro),
             ),
             searchTerms = listOf("通知", "推送", "notification"),
         ),
@@ -189,7 +190,7 @@ object ActionCatalog {
         ),
         ActionInfo(
             typeId = "overlay_floating_text", name = "悬浮文字", category = "app", icon = "🗨",
-            fields = listOf(FieldSpec("text", "文字", FieldType.Text, required = true), FieldSpec("duration", "显示秒数（0=直到清除）", FieldType.Number, default = "10"), FieldSpec("color", "背景颜色（#AARRGGBB）", FieldType.Text, default = "#CC222233"), FieldSpec("size", "字号", FieldType.Choice(listOf(ChoiceOption("small", "小"), ChoiceOption("medium", "中"), ChoiceOption("large", "大"))), default = "medium"), FieldSpec("position", "位置", FieldType.Choice(POSITIONS), default = "top"), FieldSpec("tag", "标识（同名覆盖）", FieldType.Text, default = "default"), FieldSpec.onOffToggle),
+            fields = listOf(FieldSpec("text", "文字", FieldType.Text, required = true), FieldSpec("duration", "显示秒数（0=直到清除）", FieldType.Number, default = "10"), FieldSpec("color", "背景颜色（#AARRGGBB）", FieldType.Text, default = "#CC222233"), FieldSpec("size", "字号", FieldType.Choice(listOf(ChoiceOption("small", "小"), ChoiceOption("medium", "中"), ChoiceOption("large", "大"))), default = "medium"), FieldSpec("position", "位置", FieldType.Choice(POSITIONS), default = "top"), FieldSpec("tag", "标识（同名覆盖）", FieldType.Text, default = "default"), FieldSpec("macro_id", "点击运行的宏（长按调用同一宏，来源不同）", FieldType.Macro), FieldSpec.onOffToggle),
             searchTerms = listOf("悬浮", "文字", "floating", "text"),
         ),
         ActionInfo(
@@ -207,7 +208,7 @@ object ActionCatalog {
         ActionInfo(typeId = "overlay_block_touches", name = "拦截屏幕触摸", category = "device", icon = "✋", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("拦截", "触摸", "block", "touch")),
         ActionInfo(typeId = "overlay_floating_button", name = "悬浮按钮", category = "app", icon = "🔵", fields = listOf(FieldSpec("macro_id", "点击运行的宏", FieldType.Macro), FieldSpec("label", "按钮文字/表情", FieldType.Text, default = "⚡"), FieldSpec("position", "位置", FieldType.Choice(POSITIONS), default = "bottom_right"), FieldSpec.onOffToggle), searchTerms = listOf("悬浮", "按钮", "floating", "button")),
         ActionInfo(typeId = "overlay_edge_lighting", name = "边缘光", category = "device", icon = "🌈", fields = listOf(FieldSpec("color", "颜色", FieldType.Text, default = "#3F51B5"), FieldSpec("width", "宽度（像素）", FieldType.Number, default = "12"), FieldSpec.onOffToggle), searchTerms = listOf("边缘", "光", "edge", "lighting")),
-        ActionInfo(typeId = "overlay_animation", name = "动画/图片叠层", category = "app", icon = "🎞", fields = listOf(FieldSpec("path", "GIF/WebP/图片路径", FieldType.Text, required = true), FieldSpec("duration", "秒数", FieldType.Number, default = "5"), FieldSpec.onOffToggle), searchTerms = listOf("动画", "图片", "gif", "overlay")),
+        ActionInfo(typeId = "overlay_animation", name = "动画/图片叠层", category = "app", icon = "🎞", fields = listOf(FieldSpec("path", "GIF/WebP/图片路径", FieldType.Text, required = true), FieldSpec("duration", "秒数", FieldType.Number, default = "5"), FieldSpec("macro_id", "点击运行的宏", FieldType.Macro), FieldSpec.onOffToggle), searchTerms = listOf("动画", "图片", "gif", "overlay")),
         ActionInfo(typeId = "capture_next_click_xy", name = "捕获下一次点击坐标", category = "app", icon = "👆", fields = listOf(FieldSpec("x_variable", "X 变量", FieldType.Text, default = "click_x"), FieldSpec("y_variable", "Y 变量", FieldType.Text, default = "click_y"), FieldSpec("scope", "作用域", FieldType.Choice(SCOPE), default = "local"), FieldSpec("timeout", "超时（秒）", FieldType.Number, default = "60")), searchTerms = listOf("捕获", "点击", "坐标", "capture", "xy")),
     )
 
@@ -499,6 +500,7 @@ object ActionCatalog {
                 FieldSpec("variable", "结果变量", FieldType.Text, required = true),
                 FieldSpec("scope", "作用域", FieldType.Choice(listOf(ChoiceOption("local", "局部"), ChoiceOption("global", "全局"))), default = "local"),
                 FieldSpec("timeout", "超时（秒，超时结果为空）", FieldType.Number, default = "60"),
+                FieldSpec("macro_id", "选择后运行这个宏（以「选择对话框」方式调用）", FieldType.Macro),
             ),
             searchTerms = listOf("对话框", "选择", "菜单", "choice"),
         ),
@@ -583,6 +585,15 @@ object ActionCatalog {
             typeId = "udp_command", name = "发送 UDP 命令", category = "app", icon = "📡",
             fields = listOf(FieldSpec("host", "主机", FieldType.Text, required = true), FieldSpec("port", "端口", FieldType.Number, default = "8089", required = true), FieldSpec("message", "内容", FieldType.Text, required = true)),
             searchTerms = listOf("udp", "网络", "命令"),
+        ),
+        ActionInfo(
+            typeId = "http_server_response", name = "HTTP 应答（Webhook 双向）", category = "connectivity", icon = "🌐",
+            fields = listOf(
+                FieldSpec("status", "状态码", FieldType.Number, default = "200", required = true),
+                FieldSpec("content_type", "Content-Type", FieldType.Text, default = "application/json"),
+                FieldSpec("body", "响应体（支持 {变量}）", FieldType.Text, default = "{}"),
+            ),
+            searchTerms = listOf("http", "应答", "webhook", "server", "response"),
         ),
     )
 

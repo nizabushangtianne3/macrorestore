@@ -166,13 +166,13 @@ class MacroEngine(
     fun fireManual(macroId: String) {
         val macro = _macros.value.firstOrNull { it.id == macroId } ?: return
         val trigger = macro.triggers.firstOrNull { it.enabled && it.typeId == "manual" } ?: return
-        launch(macro, trigger, TriggerContextInfo("manual", triggerGuid = trigger.guid, macroId = macro.id, timestamp = state.now()))
+        launch(macro, trigger, TriggerContextInfo("manual", triggerGuid = trigger.guid, macroId = macro.id, variables = mapOf("invoked_by" to "manual"), timestamp = state.now()))
     }
 
     /** 强制运行：不管触发器是否匹配（用于「试运行」）；[checkConstraints] 为真时仍检查宏级约束。 */
     suspend fun runNow(macro: Macro, checkConstraints: Boolean = true): MacroRunResult {
         val trigger = macro.triggers.firstOrNull { it.enabled }
-        val context = TriggerContextInfo("manual", triggerGuid = trigger?.guid, macroId = macro.id, timestamp = state.now())
+        val context = TriggerContextInfo("manual", triggerGuid = trigger?.guid, macroId = macro.id, variables = mapOf("invoked_by" to "test_run"), timestamp = state.now())
         return executeMacro(macro, trigger, context, checkConstraints)
     }
 
@@ -198,23 +198,26 @@ class MacroEngine(
         val context = TriggerContextInfo(
             "invoked",
             macroId = macro.id,
-            variables = mapOf("macro_id" to macro.id, "macro_name" to macro.name),
+            variables = mapOf("macro_id" to macro.id, "macro_name" to macro.name, "invoked_by" to "run_macro"),
         )
         return executeMacro(macro, macro.triggers.firstOrNull { it.enabled }, context, true)
     }
 
-    /** 「运行宏（不等待）」：目标不存在或正在运行返回 false；否则排进调度立即返回。 */
-    fun launchMacroById(macroId: String): Boolean {
+    /** 「运行宏（不等待）」：目标不存在或正在运行返回 false；否则排进调度立即返回。[source] 记录调用来源（场景/悬浮按钮/通知按钮…）。 */
+    fun launchMacroById(macroId: String, source: String = "run_macro"): Boolean {
         val macro = _macros.value.firstOrNull { it.id == macroId } ?: return false
         if (macroId in _running.value) return false
         val context = TriggerContextInfo(
             "invoked",
             macroId = macro.id,
-            variables = mapOf("macro_id" to macro.id, "macro_name" to macro.name),
+            variables = mapOf("macro_id" to macro.id, "macro_name" to macro.name, "invoked_by" to source),
         )
         scope.launch { executeMacro(macro, macro.triggers.firstOrNull { it.enabled }, context, true) }
         return true
     }
+
+    /** 按触发器派发一次事件并立即运行目标宏（悬浮文字/场景等「被调用」入口；不检查宏的触发器是否匹配）。 */
+    fun invokeMacro(macroId: String, source: String): Boolean = launchMacroById(macroId, source)
 
     /** 启用/禁用一个宏；返回是否有变化。 */
     fun setMacroEnabled(macroId: String, enabled: Boolean): Boolean {
@@ -261,6 +264,9 @@ class MacroEngine(
         return mutex.withLock {
             _running.update { it + macro.id }
             val exec = ExecutionContext(macro, trigger, context, global, state, state.now(), state.zone())
+            exec.onGlobalVariableChanged = { name, value ->
+                scope.launch { dispatch(TriggerContextInfo("variable_changed", variables = mapOf("variable_name" to name, "variable_value" to value))) }
+            }
             try {
                 val started = exec.startedAt
                 val triggerName = trigger?.let { catalogs.trigger(it.typeId)?.name }

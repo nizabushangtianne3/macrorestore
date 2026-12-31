@@ -87,6 +87,103 @@ class AndroidSystemState(private val context: Context) : SystemState {
 
     override fun enginePaused(): Boolean = pausedProvider?.invoke() == true
 
+    @Volatile
+    var lastRunProvider: ((String) -> Long?)? = null
+
+
+    override fun accessibilityServiceEnabled(): Boolean = AccessibilityMonitor.instance != null
+
+    override fun appEnabled(packageName: String): Boolean? =
+        runCatching { context.packageManager.getApplicationEnabledSetting(packageName) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED }.getOrNull()
+
+    override fun appInstalled(packageName: String): Boolean? = runCatching { context.packageManager.getPackageInfo(packageName, 0); true }.getOrNull()
+
+    override fun calendarBusy(): Boolean? {
+        if (!has(android.Manifest.permission.READ_CALENDAR)) return null
+        val now = System.currentTimeMillis()
+        return runCatching {
+            val builder = android.provider.CalendarContract.Instances.CONTENT_URI.buildUpon()
+            android.content.ContentUris.appendId(builder, now - 60_000)
+            android.content.ContentUris.appendId(builder, now + 60_000)
+            context.contentResolver.query(builder.build(), arrayOf(android.provider.CalendarContract.Instances._ID), null, null, null)?.use { it.count > 0 }
+        }.getOrNull()
+    }
+
+    override fun categoryEnabled(category: String): Boolean? =
+        macrosProvider()?.filter { it.category == category }?.takeIf { it.isNotEmpty() }?.all { it.enabled }
+
+    override fun cellTowerId(): String? {
+        if (!has(android.Manifest.permission.ACCESS_FINE_LOCATION)) return null
+        val telephony = context.getSystemService(android.telephony.TelephonyManager::class.java) ?: return null
+        val info = runCatching { telephony.allCellInfo?.firstOrNull { it.isRegistered } }.getOrNull() ?: return null
+        return runCatching {
+            when (info) {
+                is android.telephony.CellInfoGsm -> info.cellIdentity.cid
+                is android.telephony.CellInfoLte -> info.cellIdentity.ci
+                is android.telephony.CellInfoWcdma -> info.cellIdentity.cid
+                else -> null
+            }?.toString()
+        }.getOrNull()
+    }
+
+    override fun clipboardText(): String? = runCatching {
+        (context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(context)?.toString()
+    }.getOrNull()
+
+    override fun lastLocation(): Pair<Double, Double>? {
+        if (!has(android.Manifest.permission.ACCESS_FINE_LOCATION)) return null
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as android.location.LocationManager
+        val best = manager.getProviders(true).mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time } ?: return null
+        return best.latitude to best.longitude
+    }
+
+    override fun isRooted(): Boolean? = java.io.File("/system/bin/su").exists() || java.io.File("/system/xbin/su").exists() || java.io.File("/sbin/su").exists()
+
+    override fun adbGranted(): Boolean = has(android.Manifest.permission.WRITE_SECURE_SETTINGS)
+
+    override fun keyboardVisible(): Boolean = AccessibilityMonitor.keyboardVisible
+
+    override fun lastRunTime(macroId: String): Long? = lastRunProvider?.invoke(macroId)
+
+    override fun launcherForeground(): Boolean {
+        val foreground = foregroundPackage() ?: return false
+        val home = context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
+        return home != null && home == foreground
+    }
+
+    override fun microphoneRecording(): Boolean = runCatching { audio.activeRecordingConfigurations.isNotEmpty() }.getOrDefault(false)
+
+    override fun musicActive(): Boolean = runCatching { audio.isMusicActive }.getOrDefault(false)
+
+    override fun triggerEnabled(macroId: String, triggerGuid: String): Boolean? =
+        macrosProvider()?.firstOrNull { it.id == macroId }?.triggers?.firstOrNull { it.guid == triggerGuid }?.enabled
+
+    override fun usbTethering(): Boolean? = runCatching {
+        val ifaces = ConnectivityManager::class.java.getMethod("getTetheredIfaces").invoke(connectivity) as? Array<*> ?: return@runCatching false
+        ifaces.isNotEmpty()
+    }.getOrNull()
+
+    override fun weatherValue(key: String): String? = dev.niza.macrorestore.triggers.WeatherCache.value(key)
+
+    override fun screenTextContains(text: String): Boolean? =
+        AccessibilityMonitor.instance?.screenText()?.any { it.contains(text, ignoreCase = true) }
+
+    override fun notificationPresent(packageOrTitle: String): Boolean? =
+        dev.niza.macrorestore.triggers.NotificationMonitor.instance?.snapshot(null)
+            ?.any { it.packageName.contains(packageOrTitle, ignoreCase = true) || it.title.contains(packageOrTitle, ignoreCase = true) }
+
+    override fun mediaTrack(): String? = dev.niza.macrorestore.triggers.NotificationMonitor.currentTrack
+
+    override fun rawSetting(namespace: String, key: String): String? = runCatching {
+        when (namespace) {
+            "secure" -> Settings.Secure.getString(context.contentResolver, key)
+            "global" -> Settings.Global.getString(context.contentResolver, key)
+            else -> Settings.System.getString(context.contentResolver, key)
+        }
+    }.getOrNull()
+
+    private fun has(permission: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, permission) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
     private fun recentPackageFromUsageStats(): String? {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
         val now = System.currentTimeMillis()

@@ -19,6 +19,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         openLog = intent?.getBooleanExtra(EXTRA_OPEN_LOG, false) == true
+        handleShortcut(intent)
         enableEdgeToEdge()
         setContent {
             MacroRestoreTheme { MacroRestoreApp(startOnLog = openLog) }
@@ -27,10 +28,25 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
+        handleShortcut(intent)
         if (intent.getBooleanExtra(EXTRA_OPEN_LOG, false)) {
             openLog = true
             setContent { MacroRestoreTheme { MacroRestoreApp(startOnLog = true) } }
         }
+    }
+
+    /** 桌面长按快捷方式：派发 shortcut_pressed 事件，宏里「快捷方式被点击」触发器据此运行。 */
+    private fun handleShortcut(intent: android.content.Intent?) {
+        if (intent?.action != ACTION_SHORTCUT) return
+        val shortcut = intent.getStringExtra("shortcut").orEmpty()
+        if (shortcut == "open_log") {
+            openLog = true
+            setContent { MacroRestoreTheme { MacroRestoreApp(startOnLog = true) } }
+            return
+        }
+        dev.niza.macrorestore.AppGraph.graph(this).dispatch(
+            dev.niza.macrorestore.triggers.TriggerContextInfo("shortcut_pressed", variables = mapOf("shortcut" to shortcut)),
+        )
     }
 
     override fun onStart() {
@@ -62,5 +78,6 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_LOG = "open_log"
+        const val ACTION_SHORTCUT = "dev.niza.macrorestore.SHORTCUT"
     }
 }

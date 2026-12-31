@@ -18,8 +18,17 @@ class NetworkActions(private val ctx: ActionContext) : ActionHandler {
         when (action.typeId) {
             "http_request" -> http(action, exec)
             "udp_command" -> udp(action, exec)
+            "http_server_response" -> serverResponse(action, exec)
             else -> null
         }
+
+    /** 对本次 webhook 请求写应答（双向 HTTP）：请求 id 来自触发上下文 {webhook_id}。 */
+    private fun serverResponse(action: Action, exec: ExecutionContext): ActionOutcome {
+        val id = exec.resolve("webhook_id")?.toIntOrNull() ?: return ActionOutcome.failure("本次运行不是由 Webhook 触发的，没有可应答的请求")
+        val server = dev.niza.macrorestore.service.WebhookServer.instance ?: return ActionOutcome.failure("Webhook 服务器没有运行")
+        server.respond(id, action.int("status", 200).coerceIn(100, 599), exec.magic(action.string("content_type", "application/json")), exec.magic(action.string("body", "{}")))
+        return ActionOutcome(true, "已应答 HTTP ${action.int("status", 200)}")
+    }
 
     private suspend fun http(action: Action, exec: ExecutionContext): ActionOutcome {
         val url = exec.magic(action.string("url")).trim()

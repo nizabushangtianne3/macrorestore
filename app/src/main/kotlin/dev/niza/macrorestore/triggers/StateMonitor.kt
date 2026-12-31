@@ -190,6 +190,9 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
         @Volatile var signalLevel = -1
         @Volatile var cellType = "unknown"
         @Volatile var lightLux: Int? = null
+
+        /** 加速度模长（m/s²），ExtraMonitors 持续更新；传感器触发器用。 */
+        @Volatile var acceleration: Double? = null
         @Volatile var proximityNear: Boolean? = null
         @Volatile var landscape: Boolean? = null
         @Volatile var faceUp: Boolean? = null

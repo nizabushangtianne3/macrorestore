@@ -18,6 +18,19 @@ $done = @{
     OrientationTrigger='state_orientation'; FlipDeviceTrigger='state_face'; FoldAngleTrigger='state_fold_angle'; SunriseSunsetTrigger='sunrise_sunset'; SleepTrigger='device_idle'
     MacroFinishedTrigger='macro_finished'; MacroEnabledTrigger='macro_enabled'; DataUsedTrigger='state_data_used'; UsbDeviceConnectionTrigger='state_usb_device'; DayTrigger='day_of_month'
     MacroDroidEnabledTrigger='engine_enabled'; InvokedByRunMacroTrigger='invoked_by_macro'
+    # 第六批：监听器补齐后的触发器。MacroDroidIconLongPressShortcutTrigger 对应静态快捷方式；NotificationButtonTrigger/InvokedBy* 统一为 invoked_by（按来源区分）。
+    AccessibilityServiceStateTrigger='accessibility_enabled|accessibility_disabled'; AppEnabledTrigger='app_enabled_changed'; ApplicationInstalledRemovedTrigger='app_installed|app_removed'; CallActiveTrigger='call_active'
+    DeviceUnlockedTrigger='device_unlocked'; DialNumberTrigger='dial_number'; KeyboardOpenCloseTrigger='keyboard_open|keyboard_close'; NFCTrigger='nfc_on|nfc_off'; PhotoTakenTrigger='photo_taken'
+    QuickSettingsTileTrigger='quick_tile'; ScreenContentTrigger='screen_content'; ShakeDeviceTrigger='sensor_shake'; SensorTrigger='sensor_threshold'; ShareFileTrigger='share_received'; ShareTextTrigger='share_received'
+    SMSSentTrigger='sms_sent'; SystemSettingTrigger='system_setting_changed'; ToastTrigger='toast_posted'; UIClickTrigger='ui_click'; USBTetheringTrigger='usb_tethering_on|usb_tethering_off'
+    VolumeButtonTrigger='key_pressed'; VolumeLongPressTrigger='key_pressed'; MediaButtonPressedTrigger='key_pressed'; MediaButtonV2Trigger='key_pressed'; PowerButtonToggleTrigger='screen_on|screen_off'
+    WebHookTrigger='webhook_received'; WebHook2wayTrigger='webhook_received'; HttpServerTrigger='webhook_received'; McpTrigger='webhook_received'; WeatherTrigger='weather'; GeofenceTrigger='location'; LocationTrigger='location'
+    CellTowerTrigger='cell_tower'; ClipboardChangeTrigger='clipboard_changed'; FileChangedTrigger='file_changed'; CalendarTrigger='calendar_event'; IntentReceivedTrigger='intent_received'; LocalePluginTrigger='locale_plugin'
+    ModeEnterExitTrigger='mode_change'; MicrophoneRecordingTrigger='microphone_recording|microphone_idle'; MusicPlayingTrigger='music_playing|music_stopped'; MediaTrackChangedTrigger='media_track_changed'; SpotifyTrigger='media_track_changed'
+    VariableTrigger='variable_changed'; SimChangeTrigger='sim_changed'; CustomSceneTrigger='overlay_shown'; FloatingTextShownHiddenTrigger='overlay_shown'; AppActivityLaunchedTrigger='app_activity_launched'
+    DataSMSReceivedTrigger='data_sms_received'; NotificationButtonTrigger='invoked_by'; MacroDroidIconLongPressShortcutTrigger='shortcut_pressed'; InvokedBySceneTrigger='invoked_by'; InvokedByOverlayBarTrigger='invoked_by'
+    InvokedByFloatingTextTrigger='invoked_by'; InvokedByFloatingTextLongClickTrigger='invoked_by'; InvokedByOptionDialogTrigger='invoked_by'; InvokedByNotificationTrigger='invoked_by'; InvokedByAnimationOverlayTrigger='invoked_by'
+    InvokedByTestMacroTrigger='invoked_by'; InvokedByTestActionsTrigger='invoked_by'; FloatingTextClickedTrigger='invoked_by'
   }
   action = @{
     ToastAction='toast'; NotificationAction='notification'; VibrateAction='vibrate'; SetVariableAction='set_variable'; IfConditionAction='if'; ElseAction='else'; EndIfAction='end_if'
@@ -64,6 +77,7 @@ $done = @{
     AuthenticateUserAction='authenticate_user'; InputKeyEventAction='input_key_event'; SetDigitalAssistantAction='set_digital_assistant'; SetMacroDroidIconAction='set_app_icon'; SetNotificationBarIconAction='set_status_bar_icon'
     MacroDroidSettingAction='set_app_setting'; MacroDroidNotificationTextAction='set_app_setting'; ShareLocationAction='share_location'; SetLocationUpdateRateAction='set_location_update_rate'; AllowLEDNotificationLightAction='allow_led_light'
     FileSelectionAction='file_selection'; LaunchShortcutAction='launch_shortcut'; AndroidShortcutsAction='launch_shortcut'; JavaScriptAction='javascript'; ShellScriptAction='shell_script'; LocalePluginAction='locale_plugin'; SetModeAction='set_mode'
+    HttpServerResponseAction='http_server_response'; WebHook2wayResponseAction='http_server_response'; McpResponseAction='http_server_response'
   }
   constraint = @{
     AirplaneModeConstraint='state_airplane_mode'; AutoRotateConstraint='state_auto_rotate'; AutoSyncConstraint='state_auto_sync'; BatteryLevelConstraint='battery_level'; BatterySaverStateConstraint='state_battery_saver'
@@ -76,6 +90,15 @@ $done = @{
     DeviceOrientationConstraint='state_orientation'; VolumeLevelConstraint='state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm'; VolumeConstraint='state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm'
     DataUsedConstraint='state_data_used'; IpAddressConstraint='ip_address'; CameraInUseConstraint='state_camera_in_use'; AmbientDisplayStateConstraint='state_ambient_display'; BatteryTemperatureConstraint='state_battery_temperature'
     MacroRunningConstraint='macro_running'; MacroEnabledConstraint='macro_enabled'
+    # 第六批约束
+    AccessibilityServiceStateConstraint='accessibility_service'; ActionBlockInvocationMethodConstraint='invocation_method'; ActiveApplicationConstraint='foreground_app'; AppEnabledConstraint='app_enabled'; ApplicationInstalledConstraint='app_installed'
+    CalendarConstraint='calendar_busy'; CategoryEnabledConstraint='category_enabled'; CellTowerConstraint='cell_tower'; ClipboardConstraint='clipboard_contains'; CompareValueConstraint='compare_value'
+    CustomSceneConstraint='overlay_visible'; EdgeLightShowingConstraint='overlay_visible'; FloatingButtonConstraint='overlay_visible'; FloatingTextConstraint='overlay_visible'; GeofenceConstraint='geofence'
+    InvocationMethodConstraint='invocation_method'; IsAdbHackedConstraint='adb_granted'; IsRootedConstraint='is_rooted'; KeyboardShowingConstraint='keyboard_showing'; LastRunTimeConstraint='last_run_time'
+    LauncherIsInForegroundConstraint='launcher_foreground'; MacroDroidVariableConstraint='compare_value'; MicrophoneRecordingConstraint='microphone_recording'; ModeConstraint='mode'; MusicActiveConstraint='music_active'
+    NotificationPresentConstraint='notification_present'; NotificationVolumeConstraint='state_volume_notification'; PhoneRingingConstraint='phone_ringing'; RoamingOnOffConstraint='state_roaming'; SensorValueConstraint='sensor_value'
+    SpeakerPhoneConstraint='state_speakerphone'; StopWatchConstraint='stopwatch'; SystemSettingConstraint='system_setting'; TriggerEnabledConstraint='trigger_enabled'; TriggerThatInvokedConstraint='trigger_that_invoked'
+    USBTetheringConstraint='usb_tethering'
   }
 }
 $skip = @{ trigger=@('a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','Trigger','TriggerContextInfo','CallBasedTrigger'); action=@('Action','ChartData','CustomEntry','HttpParam','HttpRequestConfig','IntentExtra','SoundLevelMeter','UiInteractionConfiguration'); constraint=@('a','Constraint','SeparatorConstraint') }

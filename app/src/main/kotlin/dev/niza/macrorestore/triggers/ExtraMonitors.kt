@@ -1,0 +1,316 @@
+package dev.niza.macrorestore.triggers
+
+import android.Manifest
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.pm.PackageManager
+import android.database.ContentObserver
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.FileObserver
+import android.hardware.TriggerEvent
+import android.os.SystemClock
+import android.provider.CalendarContract
+import android.provider.Settings
+import androidx.core.content.ContextCompat
+import dev.niza.macrorestore.macro.Macro
+import org.json.JSONObject
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.TimeUnit
+
+/** 天气缓存：ExtraMonitors 每小时刷新一次，触发器/约束只读缓存。键：temperature/humidity/wind_speed/precipitation/weather_code。 */
+object WeatherCache {
+    @Volatile
+    var values: Map<String, String> = emptyMap()
+        private set
+
+    @Volatile
+    var updatedAt: Long = 0
+
+    fun value(key: String): String? = values[key]
+
+    fun update(map: Map<String, String>) {
+        values = map
+        updatedAt = System.currentTimeMillis()
+    }
+}
+
+/**
+ * 第六批事件的监听集合，由 MacroService 拉起：摇晃/显著运动、系统设置项变化、剪贴板、定位与基站、
+ * 音乐播放与曲目、日历提醒、文件变化、天气刷新、指纹手势。每项都先查权限，拿不到就不注册。
+ */
+class ExtraMonitors(private val context: Context, private val dispatch: (TriggerContextInfo) -> Unit) {
+    private val handler = Handler(Looper.getMainLooper())
+    private val sensorManager = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
+    private var running = false
+    private val watchers = ArrayList<android.os.FileObserver>()
+    private var watchedPaths = emptySet<String>()
+    private var lastLocationInside: Pair<Double, Double>? = null
+    private var lastTrack: String? = null
+    private var lastMusicActive: Boolean? = null
+    private var lastEventStarts = emptyMap<String, Long>()
+    private var lastShakeAt = 0L
+    private var lastSettingsDispatch = 0L
+    private var lastClipboard: String? = null
+
+    var macrosProvider: (() -> List<Macro>?) = { null }
+
+    private val sensorListener = object : SensorEventListener {
+        override fun onSensorChanged(event: SensorEvent) {
+            when (event.sensor.type) {
+                Sensor.TYPE_ACCELEROMETER -> {
+                    val magnitude = Math.sqrt((event.values[0] * event.values[0] + event.values[1] * event.values[1] + event.values[2] * event.values[2]).toDouble())
+                    StateMonitor.acceleration = magnitude
+                    val now = SystemClock.uptimeMillis()
+                    if (magnitude > 18 && now - lastShakeAt > 1_500) {
+                        lastShakeAt = now
+                        dispatch(TriggerContextInfo("shake"))
+                    }
+                }
+                Sensor.TYPE_SIGNIFICANT_MOTION -> dispatch(TriggerContextInfo("significant_motion"))
+            }
+        }
+
+        override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+    }
+
+    private val motionTrigger = object : android.hardware.TriggerEventListener() {
+        override fun onTrigger(event: TriggerEvent?) {
+            dispatch(TriggerContextInfo("significant_motion"))
+        }
+    }
+
+    private val settingsObserver = object : ContentObserver(handler) {
+        override fun onChange(selfChange: Boolean, uri: Uri?) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastSettingsDispatch < 300) return
+            lastSettingsDispatch = now
+            val namespace = when (uri?.host?.lowercase()) {
+                "system" -> "system"
+                "secure" -> "secure"
+                "global" -> "global"
+                else -> return
+            }
+            val key = uri?.lastPathSegment ?: return
+            val value = runCatching {
+                when (namespace) {
+                    "system" -> Settings.System.getString(context.contentResolver, key)
+                    "secure" -> Settings.Secure.getString(context.contentResolver, key)
+                    else -> Settings.Global.getString(context.contentResolver, key)
+                }
+            }.getOrNull()
+            dispatch(TriggerContextInfo("system_setting_changed", variables = mapOf("namespace" to namespace, "key" to key, "value" to value.orEmpty())))
+        }
+    }
+
+    private val clipboardListener = ClipboardManager.OnPrimaryClipChangedListener {
+        val text = runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).primaryClip?.getItemAt(0)?.coerceToText(context)?.toString() }.getOrNull()
+        if (text != null && text != lastClipboard) {
+            lastClipboard = text
+            dispatch(TriggerContextInfo("clipboard_changed", variables = mapOf("clipboard_text" to text)))
+        }
+    }
+
+    private val locationListener = object : LocationListener {
+        override fun onLocationChanged(location: Location) {
+            dispatch(TriggerContextInfo("location_update", variables = mapOf("latitude" to location.latitude.toString(), "longitude" to location.longitude.toString(), "accuracy" to location.accuracy.toInt().toString())))
+            dispatchCell()
+        }
+
+        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+        override fun onProviderEnabled(provider: String) = Unit
+        override fun onProviderDisabled(provider: String) = Unit
+    }
+
+    private val calendarRunnable = object : Runnable {
+        override fun run() {
+            checkCalendar()
+            handler.postDelayed(this, TimeUnit.MINUTES.toMillis(5))
+        }
+    }
+    private val mediaRunnable = object : Runnable {
+        override fun run() {
+            checkMedia()
+            handler.postDelayed(this, 3_000)
+        }
+    }
+    private val weatherRunnable = object : Runnable {
+        override fun run() {
+            Thread { refreshWeather() }.start()
+            handler.postDelayed(this, TimeUnit.HOURS.toMillis(1))
+        }
+    }
+    private val filesRunnable = object : Runnable {
+        override fun run() {
+            reconcileFileWatchers()
+            handler.postDelayed(this, TimeUnit.SECONDS.toMillis(30))
+        }
+    }
+
+    fun start() {
+        if (running) return
+        running = true
+        sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let { sensorManager.registerListener(sensorListener, it, SensorManager.SENSOR_DELAY_NORMAL) }
+        sensorManager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)?.let { sensorManager.requestTriggerSensor(motionTrigger, it) }
+        runCatching { context.contentResolver.registerContentObserver(Settings.System.CONTENT_URI, true, settingsObserver) }
+        runCatching { context.contentResolver.registerContentObserver(Settings.Secure.CONTENT_URI, true, settingsObserver) }
+        runCatching { context.contentResolver.registerContentObserver(Settings.Global.CONTENT_URI, true, settingsObserver) }
+        runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).addPrimaryClipChangedListener(clipboardListener) }
+        startLocation()
+        handler.postDelayed(calendarRunnable, TimeUnit.SECONDS.toMillis(30))
+        handler.postDelayed(mediaRunnable, TimeUnit.SECONDS.toMillis(3))
+        handler.postDelayed(weatherRunnable, TimeUnit.SECONDS.toMillis(10))
+        handler.postDelayed(filesRunnable, TimeUnit.SECONDS.toMillis(5))
+    }
+
+    fun stop() {
+        if (!running) return
+        running = false
+        sensorManager.unregisterListener(sensorListener)
+        sensorManager.getDefaultSensor(Sensor.TYPE_SIGNIFICANT_MOTION)?.let { sensorManager.cancelTriggerSensor(motionTrigger, it) }
+        runCatching { context.contentResolver.unregisterContentObserver(settingsObserver) }
+        runCatching { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).removePrimaryClipChangedListener(clipboardListener) }
+        runCatching { (context.getSystemService(Context.LOCATION_SERVICE) as LocationManager).removeUpdates(locationListener) }
+        handler.removeCallbacksAndMessages(null)
+        synchronized(watchers) {
+            watchers.forEach { it.stopWatching() }
+            watchers.clear()
+        }
+    }
+
+    private fun has(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+
+    private fun startLocation() {
+        if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) return
+        val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+        val minutes = context.getSharedPreferences("app_settings", Context.MODE_PRIVATE).getInt("location_interval", 5).coerceAtLeast(1)
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { runCatching { manager.isProviderEnabled(it) }.getOrDefault(false) }
+        if (providers.isEmpty()) return
+        runCatching {
+            providers.forEach { manager.requestLocationUpdates(it, TimeUnit.MINUTES.toMillis(minutes.toLong()), 100f, locationListener, Looper.getMainLooper()) }
+        }
+    }
+
+    private fun dispatchCell() {
+        if (!has(Manifest.permission.ACCESS_FINE_LOCATION) || !has(Manifest.permission.READ_PHONE_STATE)) return
+        val id = runCatching {
+            val telephony = context.getSystemService(android.telephony.TelephonyManager::class.java)
+            when (val info = telephony.allCellInfo?.firstOrNull { it.isRegistered }) {
+                is android.telephony.CellInfoGsm -> info.cellIdentity.cid
+                is android.telephony.CellInfoLte -> info.cellIdentity.ci
+                is android.telephony.CellInfoWcdma -> info.cellIdentity.cid
+                else -> null
+            }?.toString()
+        }.getOrNull() ?: return
+        dispatch(TriggerContextInfo("cell_tower", variables = mapOf("cell_id" to id)))
+    }
+
+    private fun checkCalendar() {
+        if (!has(Manifest.permission.READ_CALENDAR)) return
+        val now = System.currentTimeMillis()
+        val window = now + TimeUnit.MINUTES.toMillis(10)
+        val upcoming = runCatching {
+            val builder = CalendarContract.Instances.CONTENT_URI.buildUpon()
+            android.content.ContentUris.appendId(builder, now)
+            android.content.ContentUris.appendId(builder, window)
+            context.contentResolver.query(builder.build(), arrayOf(CalendarContract.Instances.TITLE, CalendarContract.Instances.BEGIN), null, null, "${CalendarContract.Instances.BEGIN} ASC")?.use { cursor ->
+                val result = ArrayList<Pair<String, Long>>()
+                while (cursor.moveToNext()) result += cursor.getString(0).orEmpty() to cursor.getLong(1)
+                result
+            }.orEmpty()
+        }.getOrNull().orEmpty()
+        val signature = upcoming.map { it.first to it.second }.toSet()
+        val fresh = signature.filter { it !in lastEventStarts.entries.map { e -> e.key to e.value } }
+        lastEventStarts = upcoming.associate { it.first to it.second }
+        fresh.forEach { (title, begin) ->
+            if (begin - now <= TimeUnit.MINUTES.toMillis(10)) dispatch(TriggerContextInfo("calendar_event", variables = mapOf("event_title" to title, "event_start" to begin.toString())))
+        }
+    }
+
+    private fun checkMedia() {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        val active = runCatching { audio.isMusicActive }.getOrDefault(false)
+        if (lastMusicActive != null && lastMusicActive != active) dispatch(TriggerContextInfo("music_active", variables = mapOf("music_active" to active.toString())))
+        lastMusicActive = active
+        val track = NotificationMonitor.currentTrack
+        if (track != null && track != lastTrack) {
+            lastTrack = track
+            dispatch(TriggerContextInfo("media_track_changed", variables = mapOf("track" to track)))
+        }
+    }
+
+    /** 宏里的「文件变化」触发器各自监听一个路径；路径集合变了就重建观察者。 */
+    private fun reconcileFileWatchers() {
+        val base = context.getExternalFilesDir(null) ?: context.filesDir
+        val paths = macrosProvider().orEmpty()
+            .flatMap { it.triggers }
+            .filter { it.enabled && it.typeId == "file_changed" }
+            .map { trigger ->
+                val raw = trigger.string("path").trim()
+                val file = if (File(raw).isAbsolute) File(raw) else File(base, raw)
+                file.absolutePath
+            }
+            .toSet()
+        if (paths == watchedPaths) return
+        watchedPaths = paths
+        synchronized(watchers) {
+            watchers.forEach { it.stopWatching() }
+            watchers.clear()
+            paths.forEach { path ->
+                runCatching {
+                    val observer = object : android.os.FileObserver(path, FileObserver.MOVED_TO or FileObserver.MODIFY or FileObserver.DELETE or FileObserver.CLOSE_WRITE) {
+                        override fun onEvent(event: Int, p: String?) {
+                            dispatch(TriggerContextInfo("file_changed", variables = mapOf("file_path" to path, "file_name" to p.orEmpty())))
+                        }
+                    }
+                    observer.startWatching()
+                    watchers += observer
+                }
+            }
+        }
+    }
+
+    /** Open-Meteo 免费接口（无需密钥）：按最近定位取当前天气，失败保留旧缓存。 */
+    private fun refreshWeather() {
+        val location = runCatching {
+            if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) return
+            val manager = context.getSystemService(Context.LOCATION_SERVICE) as LocationManager
+            manager.getProviders(true).mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }.maxByOrNull { it.time }
+        }.getOrNull() ?: return
+        val url = "https://api.open-meteo.com/v1/forecast?latitude=${location.latitude}&longitude=${location.longitude}&current=temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation,weather_code&wind_speed_unit=kmh"
+        val text = runCatching {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            try {
+                connection.connectTimeout = 10_000
+                connection.readTimeout = 10_000
+                connection.inputStream.bufferedReader().use { it.readText() }
+            } finally {
+                connection.disconnect()
+            }
+        }.getOrNull() ?: return
+        runCatching {
+            val current = JSONObject(text).getJSONObject("current")
+            WeatherCache.update(
+                mapOf(
+                    "temperature" to current.optDouble("temperature_2m").toString(),
+                    "humidity" to current.optDouble("relative_humidity_2m").toString(),
+                    "wind_speed" to current.optDouble("wind_speed_10m").toString(),
+                    "precipitation" to current.optDouble("precipitation").toString(),
+                    "weather_code" to current.optInt("weather_code").toString(),
+                ),
+            )
+            handler.post { dispatch(TriggerContextInfo("weather_check", variables = WeatherCache.values)) }
+        }
+    }
+}

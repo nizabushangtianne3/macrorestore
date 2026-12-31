@@ -4,26 +4,26 @@
   "summary": {
     "trigger": {
       "total": 147,
-      "done": 61,
-      "pending": 86
+      "done": 122,
+      "pending": 25
     },
     "action": {
       "total": 236,
-      "done": 217,
-      "pending": 19
+      "done": 220,
+      "pending": 16
     },
     "constraint": {
       "total": 89,
-      "done": 45,
-      "pending": 44
+      "done": 81,
+      "pending": 8
     }
   },
   "entries": [
     {
       "kind": "trigger",
       "class": "AccessibilityServiceStateTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "accessibility_enabled|accessibility_disabled"
     },
     {
       "kind": "trigger",
@@ -46,20 +46,20 @@
     {
       "kind": "trigger",
       "class": "AppActivityLaunchedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "app_activity_launched"
     },
     {
       "kind": "trigger",
       "class": "AppEnabledTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "app_enabled_changed"
     },
     {
       "kind": "trigger",
       "class": "ApplicationInstalledRemovedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "app_installed|app_removed"
     },
     {
       "kind": "trigger",
@@ -124,14 +124,14 @@
     {
       "kind": "trigger",
       "class": "CalendarTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "calendar_event"
     },
     {
       "kind": "trigger",
       "class": "CallActiveTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "call_active"
     },
     {
       "kind": "trigger",
@@ -166,20 +166,20 @@
     {
       "kind": "trigger",
       "class": "CellTowerTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "cell_tower"
     },
     {
       "kind": "trigger",
       "class": "ClipboardChangeTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "clipboard_changed"
     },
     {
       "kind": "trigger",
       "class": "CustomSceneTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_shown"
     },
     {
       "kind": "trigger",
@@ -196,8 +196,8 @@
     {
       "kind": "trigger",
       "class": "DataSMSReceivedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "data_sms_received"
     },
     {
       "kind": "trigger",
@@ -220,14 +220,14 @@
     {
       "kind": "trigger",
       "class": "DeviceUnlockedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "device_unlocked"
     },
     {
       "kind": "trigger",
       "class": "DialNumberTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "dial_number"
     },
     {
       "kind": "trigger",
@@ -268,8 +268,8 @@
     {
       "kind": "trigger",
       "class": "FileChangedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "file_changed"
     },
     {
       "kind": "trigger",
@@ -298,14 +298,14 @@
     {
       "kind": "trigger",
       "class": "FloatingTextClickedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
       "class": "FloatingTextShownHiddenTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_shown"
     },
     {
       "kind": "trigger",
@@ -316,8 +316,8 @@
     {
       "kind": "trigger",
       "class": "GeofenceTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "location"
     },
     {
       "kind": "trigger",
@@ -352,8 +352,8 @@
     {
       "kind": "trigger",
       "class": "HttpServerTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "webhook_received"
     },
     {
       "kind": "trigger",
@@ -370,14 +370,14 @@
     {
       "kind": "trigger",
       "class": "IntentReceivedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "intent_received"
     },
     {
       "kind": "trigger",
       "class": "InvokedByAnimationOverlayTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
@@ -388,32 +388,32 @@
     {
       "kind": "trigger",
       "class": "InvokedByFloatingTextLongClickTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
       "class": "InvokedByFloatingTextTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
       "class": "InvokedByNotificationTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
       "class": "InvokedByOptionDialogTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
       "class": "InvokedByOverlayBarTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
@@ -436,20 +436,20 @@
     {
       "kind": "trigger",
       "class": "InvokedBySceneTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
       "class": "InvokedByTestActionsTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
       "class": "InvokedByTestMacroTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
@@ -460,8 +460,8 @@
     {
       "kind": "trigger",
       "class": "KeyboardOpenCloseTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "keyboard_open|keyboard_close"
     },
     {
       "kind": "trigger",
@@ -478,14 +478,14 @@
     {
       "kind": "trigger",
       "class": "LocalePluginTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "locale_plugin"
     },
     {
       "kind": "trigger",
       "class": "LocationTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "location"
     },
     {
       "kind": "trigger",
@@ -502,8 +502,8 @@
     {
       "kind": "trigger",
       "class": "MacroDroidIconLongPressShortcutTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "shortcut_pressed"
     },
     {
       "kind": "trigger",
@@ -526,44 +526,44 @@
     {
       "kind": "trigger",
       "class": "McpTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "webhook_received"
     },
     {
       "kind": "trigger",
       "class": "MediaButtonPressedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "key_pressed"
     },
     {
       "kind": "trigger",
       "class": "MediaButtonV2Trigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "key_pressed"
     },
     {
       "kind": "trigger",
       "class": "MediaTrackChangedTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "media_track_changed"
     },
     {
       "kind": "trigger",
       "class": "MicrophoneRecordingTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "microphone_recording|microphone_idle"
     },
     {
       "kind": "trigger",
       "class": "ModeEnterExitTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "mode_change"
     },
     {
       "kind": "trigger",
       "class": "MusicPlayingTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "music_playing|music_stopped"
     },
     {
       "kind": "trigger",
@@ -586,14 +586,14 @@
     {
       "kind": "trigger",
       "class": "NFCTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "nfc_on|nfc_off"
     },
     {
       "kind": "trigger",
       "class": "NotificationButtonTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invoked_by"
     },
     {
       "kind": "trigger",
@@ -622,8 +622,8 @@
     {
       "kind": "trigger",
       "class": "PhotoTakenTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "photo_taken"
     },
     {
       "kind": "trigger",
@@ -634,8 +634,8 @@
     {
       "kind": "trigger",
       "class": "PowerButtonToggleTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "screen_on|screen_off"
     },
     {
       "kind": "trigger",
@@ -652,8 +652,8 @@
     {
       "kind": "trigger",
       "class": "QuickSettingsTileTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "quick_tile"
     },
     {
       "kind": "trigger",
@@ -670,8 +670,8 @@
     {
       "kind": "trigger",
       "class": "ScreenContentTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "screen_content"
     },
     {
       "kind": "trigger",
@@ -688,8 +688,8 @@
     {
       "kind": "trigger",
       "class": "SensorTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sensor_threshold"
     },
     {
       "kind": "trigger",
@@ -700,20 +700,20 @@
     {
       "kind": "trigger",
       "class": "ShakeDeviceTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sensor_shake"
     },
     {
       "kind": "trigger",
       "class": "ShareFileTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "share_received"
     },
     {
       "kind": "trigger",
       "class": "ShareTextTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "share_received"
     },
     {
       "kind": "trigger",
@@ -742,8 +742,8 @@
     {
       "kind": "trigger",
       "class": "SimChangeTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sim_changed"
     },
     {
       "kind": "trigger",
@@ -754,14 +754,14 @@
     {
       "kind": "trigger",
       "class": "SMSSentTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sms_sent"
     },
     {
       "kind": "trigger",
       "class": "SpotifyTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "media_track_changed"
     },
     {
       "kind": "trigger",
@@ -790,8 +790,8 @@
     {
       "kind": "trigger",
       "class": "SystemSettingTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "system_setting_changed"
     },
     {
       "kind": "trigger",
@@ -808,14 +808,14 @@
     {
       "kind": "trigger",
       "class": "ToastTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "toast_posted"
     },
     {
       "kind": "trigger",
       "class": "UIClickTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "ui_click"
     },
     {
       "kind": "trigger",
@@ -826,26 +826,26 @@
     {
       "kind": "trigger",
       "class": "USBTetheringTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "usb_tethering_on|usb_tethering_off"
     },
     {
       "kind": "trigger",
       "class": "VariableTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "variable_changed"
     },
     {
       "kind": "trigger",
       "class": "VolumeButtonTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "key_pressed"
     },
     {
       "kind": "trigger",
       "class": "VolumeLongPressTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "key_pressed"
     },
     {
       "kind": "trigger",
@@ -862,20 +862,20 @@
     {
       "kind": "trigger",
       "class": "WeatherTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "weather"
     },
     {
       "kind": "trigger",
       "class": "WebHook2wayTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "webhook_received"
     },
     {
       "kind": "trigger",
       "class": "WebHookTrigger",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "webhook_received"
     },
     {
       "kind": "trigger",
@@ -1498,8 +1498,8 @@
     {
       "kind": "action",
       "class": "HttpServerResponseAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "http_server_response"
     },
     {
       "kind": "action",
@@ -1660,8 +1660,8 @@
     {
       "kind": "action",
       "class": "McpResponseAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "http_server_response"
     },
     {
       "kind": "action",
@@ -2296,8 +2296,8 @@
     {
       "kind": "action",
       "class": "WebHook2wayResponseAction",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "http_server_response"
     },
     {
       "kind": "action",
@@ -2320,20 +2320,20 @@
     {
       "kind": "constraint",
       "class": "AccessibilityServiceStateConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "accessibility_service"
     },
     {
       "kind": "constraint",
       "class": "ActionBlockInvocationMethodConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invocation_method"
     },
     {
       "kind": "constraint",
       "class": "ActiveApplicationConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "foreground_app"
     },
     {
       "kind": "constraint",
@@ -2350,14 +2350,14 @@
     {
       "kind": "constraint",
       "class": "AppEnabledConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "app_enabled"
     },
     {
       "kind": "constraint",
       "class": "ApplicationInstalledConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "app_installed"
     },
     {
       "kind": "constraint",
@@ -2404,8 +2404,8 @@
     {
       "kind": "constraint",
       "class": "CalendarConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "calendar_busy"
     },
     {
       "kind": "constraint",
@@ -2422,32 +2422,32 @@
     {
       "kind": "constraint",
       "class": "CategoryEnabledConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "category_enabled"
     },
     {
       "kind": "constraint",
       "class": "CellTowerConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "cell_tower"
     },
     {
       "kind": "constraint",
       "class": "ClipboardConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "clipboard_contains"
     },
     {
       "kind": "constraint",
       "class": "CompareValueConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "compare_value"
     },
     {
       "kind": "constraint",
       "class": "CustomSceneConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_visible"
     },
     {
       "kind": "constraint",
@@ -2500,8 +2500,8 @@
     {
       "kind": "constraint",
       "class": "EdgeLightShowingConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_visible"
     },
     {
       "kind": "constraint",
@@ -2518,14 +2518,14 @@
     {
       "kind": "constraint",
       "class": "FloatingButtonConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_visible"
     },
     {
       "kind": "constraint",
       "class": "FloatingTextConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "overlay_visible"
     },
     {
       "kind": "constraint",
@@ -2536,8 +2536,8 @@
     {
       "kind": "constraint",
       "class": "GeofenceConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "geofence"
     },
     {
       "kind": "constraint",
@@ -2560,8 +2560,8 @@
     {
       "kind": "constraint",
       "class": "InvocationMethodConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "invocation_method"
     },
     {
       "kind": "constraint",
@@ -2572,8 +2572,8 @@
     {
       "kind": "constraint",
       "class": "IsAdbHackedConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "adb_granted"
     },
     {
       "kind": "constraint",
@@ -2584,26 +2584,26 @@
     {
       "kind": "constraint",
       "class": "IsRootedConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "is_rooted"
     },
     {
       "kind": "constraint",
       "class": "KeyboardShowingConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "keyboard_showing"
     },
     {
       "kind": "constraint",
       "class": "LastRunTimeConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "last_run_time"
     },
     {
       "kind": "constraint",
       "class": "LauncherIsInForegroundConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "launcher_foreground"
     },
     {
       "kind": "constraint",
@@ -2626,8 +2626,8 @@
     {
       "kind": "constraint",
       "class": "MacroDroidVariableConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "compare_value"
     },
     {
       "kind": "constraint",
@@ -2644,14 +2644,14 @@
     {
       "kind": "constraint",
       "class": "MicrophoneRecordingConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "microphone_recording"
     },
     {
       "kind": "constraint",
       "class": "ModeConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "mode"
     },
     {
       "kind": "constraint",
@@ -2662,8 +2662,8 @@
     {
       "kind": "constraint",
       "class": "MusicActiveConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "music_active"
     },
     {
       "kind": "constraint",
@@ -2674,14 +2674,14 @@
     {
       "kind": "constraint",
       "class": "NotificationPresentConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "notification_present"
     },
     {
       "kind": "constraint",
       "class": "NotificationVolumeConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "state_volume_notification"
     },
     {
       "kind": "constraint",
@@ -2692,8 +2692,8 @@
     {
       "kind": "constraint",
       "class": "PhoneRingingConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "phone_ringing"
     },
     {
       "kind": "constraint",
@@ -2716,8 +2716,8 @@
     {
       "kind": "constraint",
       "class": "RoamingOnOffConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "state_roaming"
     },
     {
       "kind": "constraint",
@@ -2728,8 +2728,8 @@
     {
       "kind": "constraint",
       "class": "SensorValueConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "sensor_value"
     },
     {
       "kind": "constraint",
@@ -2746,8 +2746,8 @@
     {
       "kind": "constraint",
       "class": "SpeakerPhoneConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "state_speakerphone"
     },
     {
       "kind": "constraint",
@@ -2758,8 +2758,8 @@
     {
       "kind": "constraint",
       "class": "StopWatchConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "stopwatch"
     },
     {
       "kind": "constraint",
@@ -2770,8 +2770,8 @@
     {
       "kind": "constraint",
       "class": "SystemSettingConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "system_setting"
     },
     {
       "kind": "constraint",
@@ -2794,14 +2794,14 @@
     {
       "kind": "constraint",
       "class": "TriggerEnabledConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "trigger_enabled"
     },
     {
       "kind": "constraint",
       "class": "TriggerThatInvokedConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "trigger_that_invoked"
     },
     {
       "kind": "constraint",
@@ -2812,8 +2812,8 @@
     {
       "kind": "constraint",
       "class": "USBTetheringConstraint",
-      "status": "pending",
-      "typeId": null
+      "status": "done",
+      "typeId": "usb_tethering"
     },
     {
       "kind": "constraint",

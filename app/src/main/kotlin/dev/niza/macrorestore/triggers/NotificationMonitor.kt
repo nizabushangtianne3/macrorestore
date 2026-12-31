@@ -10,7 +10,9 @@ class NotificationMonitor : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         instance = this
+        updateTrack()
     }
+
 
     override fun onListenerDisconnected() {
         if (instance === this) instance = null
@@ -19,6 +21,7 @@ class NotificationMonitor : NotificationListenerService() {
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName == packageName) return
+        updateTrack(sbn.notification)
         val notification = sbn.notification ?: return
         if (notification.flags and android.app.Notification.FLAG_GROUP_SUMMARY != 0) return
         if (notification.flags and android.app.Notification.FLAG_ONGOING_EVENT != 0) return
@@ -56,6 +59,25 @@ class NotificationMonitor : NotificationListenerService() {
         return targets.size
     }
 
+    /** 媒体类通知里带 MediaSession 令牌：读出「标题 - 艺术家」作为当前曲目。 */
+    fun updateTrack(notification: Notification? = null) {
+        runCatching {
+            val candidates = if (notification != null) listOf(notification) else activeNotifications.mapNotNull { it.notification }
+            for (candidate in candidates) {
+                val extras = candidate.extras ?: continue
+                @Suppress("DEPRECATION")
+                val token = extras.getParcelable<android.media.session.MediaSession.Token>("android.mediaSession") ?: continue
+                val metadata = android.media.session.MediaController(this, token).metadata ?: continue
+                val title = metadata.getString(android.media.MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+                val artist = metadata.getString(android.media.MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
+                if (title.isNotBlank()) {
+                    currentTrack = if (artist.isBlank()) title else "$title - $artist"
+                    return
+                }
+            }
+        }
+    }
+
     /** 按「包名或标题包含」找通知；match 为空取最新一条。 */
     fun find(match: String): Snapshot? {
         val all = snapshot(null).sortedByDescending { it.postedAt }
@@ -76,6 +98,10 @@ class NotificationMonitor : NotificationListenerService() {
     companion object {
         @Volatile
         var instance: NotificationMonitor? = null
+            private set
+
+        @Volatile
+        var currentTrack: String? = null
             private set
     }
 }

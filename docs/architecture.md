@@ -21,7 +21,7 @@ ui/ ─────────────┐   service/ ──┐   triggers/�
 | 包 | 放什么 |
 | --- | --- |
 | `common/` | `SelectableItem`（`ItemConfig` → `IdentifiedItem` → `SelectableItem`）、`FieldSpec`/`FieldType`/`ItemSummaries`、`Catalogs`、三个端口（`SystemState`/`VariableStore`/`ActionExecutor`）、`MagicText`、`Expression`、`ScheduleCalc`、`AndroidSystemState` |
-| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AlarmScheduler`、`NotificationMonitor`、`AccessibilityMonitor` |
+| `triggers/` | `Trigger`、`TriggerContextInfo`、`TriggerInfo`、`TriggerCatalog`；系统事件监听：`SystemEventReceiver`、`CallMonitor`、`ManifestReceivers`（Boot/Sms/OutgoingCall/Alarm）、`AlarmScheduler`、`NotificationMonitor`（含曲目读取）、`AccessibilityMonitor`（键盘/Toast/点击/内容变化/按键）、`ExtraMonitors`（摇晃/设置项/剪贴板/定位/基站/媒体/日历/文件/天气）、`IntentReceivers`（Intent/Locale 插件/数据短信/收到分享）、`QuickTileService`、`WeatherCache` |
 | `action/` | `Action`、`ActionInfo`/`ControlFlow`、`ActionCatalog`、`AndroidActionExecutor`（老分支 + 处理器链）、`ActionContext`/`ActionHandler`/`EngineConnector`/`EngineBridge`，处理器：`MacroControlActions`（含互斥锁/等待触发器/秒表/分类触发器启停/宏导入导出）、`DialogActions`、`FileActions`、`NetworkActions`、`MediaActions`、`SystemActions`、`DeviceActions`（含 `Shell`）、`UiActions`、`DataActions`（含 `JsonPaths`、`Crypto`、`LocationFix`）、`OverlayActions`、`VisionActions`（截图/录像/像素/二维码/OCR）、`SpeechActions`、`AiActions`（OpenAI 兼容接口）、`MiscActions` |
 | `constraint/` | `Constraint`、`ConstraintInfo`、`ConstraintCatalog` |
 | `macro/` | `Macro`、`MacroEngine`、`ExecutionContext`、`LogEntry`、`MacroRunResult`、`LogLevel` |

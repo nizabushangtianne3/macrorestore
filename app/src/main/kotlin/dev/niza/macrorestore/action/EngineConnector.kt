@@ -10,7 +10,7 @@ interface EngineConnector {
     suspend fun runMacro(macroId: String): dev.niza.macrorestore.macro.MacroRunResult?
 
     /** 「运行宏（不等待）」：排进调度就返回；目标不存在或正在运行返回 false。 */
-    fun launchMacro(macroId: String): Boolean
+    fun launchMacro(macroId: String, source: String = "run_macro"): Boolean
 
     /** 另一个宏是否启用；不存在返回 null。 */
     fun macroEnabled(macroId: String): Boolean?
@@ -61,7 +61,7 @@ class EngineBridge(
 ) : EngineConnector {
     override suspend fun runMacro(macroId: String) = engine.runMacroById(macroId)
 
-    override fun launchMacro(macroId: String) = engine.launchMacroById(macroId)
+    override fun launchMacro(macroId: String, source: String) = engine.launchMacroById(macroId, source)
 
     override fun macroEnabled(macroId: String) = engine.isEnabled(macroId)
 

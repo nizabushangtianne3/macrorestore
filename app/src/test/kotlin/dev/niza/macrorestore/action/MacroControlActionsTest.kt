@@ -55,7 +55,7 @@ class MacroControlActionsTest {
 
         override suspend fun runMacro(macroId: String): MacroRunResult? = if (macroId in enabled) runResult else null
 
-        override fun launchMacro(macroId: String): Boolean {
+        override fun launchMacro(macroId: String, source: String): Boolean {
             launched += macroId
             return macroId in enabled
         }

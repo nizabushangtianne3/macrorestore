@@ -22,6 +22,7 @@ object Catalogs {
         Category("app", "应用"),
         Category("media", "媒体"),
         Category("sensor", "传感器"),
+        Category("variables", "变量"),
     )
 
     val actionCategories = listOf(
@@ -44,6 +45,8 @@ object Catalogs {
         Category("media", "媒体"),
         Category("sensor", "传感器"),
         Category("battery", "电池与电源"),
+        Category("notification", "通知"),
+        Category("call_sms", "通话与短信"),
     )
 
     val triggers: List<TriggerInfo> = TriggerCatalog.all()

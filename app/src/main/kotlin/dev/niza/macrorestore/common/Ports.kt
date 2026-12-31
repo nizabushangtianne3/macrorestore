@@ -28,6 +28,56 @@ interface SystemState {
 
     /** 「禁用 MacroDroid」是否生效（引擎暂停）。 */
     fun enginePaused(): Boolean = false
+
+    // ---- 第六批：约束/触发器要读的更多设备状态；默认值表示「不知道」，安卓实现在 AndroidSystemState ----
+
+    fun accessibilityServiceEnabled(): Boolean = false
+
+    fun appEnabled(packageName: String): Boolean? = null
+
+    fun appInstalled(packageName: String): Boolean? = null
+
+    /** 此刻日历里有没有正在进行的事件。 */
+    fun calendarBusy(): Boolean? = null
+
+    fun categoryEnabled(category: String): Boolean? = null
+
+    /** 基站标识（cid/lac 或 NCID），拿不到返回 null。 */
+    fun cellTowerId(): String? = null
+
+    fun clipboardText(): String? = null
+
+    fun lastLocation(): Pair<Double, Double>? = null
+
+    fun isRooted(): Boolean? = null
+
+    fun adbGranted(): Boolean = false
+
+    fun keyboardVisible(): Boolean = false
+
+    fun lastRunTime(macroId: String): Long? = null
+
+    fun launcherForeground(): Boolean = false
+
+    fun microphoneRecording(): Boolean = false
+
+    fun musicActive(): Boolean = false
+
+    fun triggerEnabled(macroId: String, triggerGuid: String): Boolean? = null
+
+    fun usbTethering(): Boolean? = null
+
+    /** 天气缓存（温度/湿度/风速/天气代码），没有缓存返回 null。 */
+    fun weatherValue(key: String): String? = null
+
+    fun screenTextContains(text: String): Boolean? = null
+
+    fun notificationPresent(packageOrTitle: String): Boolean? = null
+
+    fun mediaTrack(): String? = null
+
+    /** 直接读一个系统设置项（namespace: system/secure/global）。 */
+    fun rawSetting(namespace: String, key: String): String? = null
 }
 
 /** 全局变量存储：跨宏共享、重启后仍在。 */

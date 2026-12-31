@@ -4,15 +4,19 @@
 
 | 类别 | MacroDroid 类型类 | 已还原 | 待还原 |
 | --- | --- | --- | --- |
-| 触发器 | 147 | 61 | 86 |
-| 动作 | 236 | 217 | 19 |
-| 约束 | 89 | 45 | 44 |
+| 触发器 | 147 | 121 | 26 |
+| 动作 | 236 | 220 | 16 |
+| 约束 | 89 | 81 | 8 |
 
 ## 触发器
 
 **已还原**：
 
+- `AccessibilityServiceStateTrigger` → `accessibility_enabled|accessibility_disabled`
 - `AirplaneModeTrigger` → `airplane_mode_on|airplane_mode_off`
+- `AppActivityLaunchedTrigger` → `app_activity_launched`
+- `AppEnabledTrigger` → `app_enabled_changed`
+- `ApplicationInstalledRemovedTrigger` → `app_installed|app_removed`
 - `ApplicationLaunchedTrigger` → `app_opened`
 - `AutoRotateChangeTrigger` → `state_auto_rotate`
 - `AutoSyncChangeTrigger` → `state_auto_sync`
@@ -21,62 +25,118 @@
 - `BatteryTemperatureTrigger` → `state_battery_temperature`
 - `BluetoothTrigger` → `bluetooth_on|bluetooth_off`
 - `BootTrigger` → `boot_completed`
+- `CalendarTrigger` → `calendar_event`
+- `CallActiveTrigger` → `call_active`
 - `CallEndedTrigger` → `call_ended`
 - `CallMissedTrigger` → `call_missed`
 - `CameraFlashlightTrigger` → `state_torch`
 - `CameraInUseTrigger` → `state_camera_in_use`
 - `CellConnectionTypeChangeTrigger` → `state_cell_type`
+- `CellTowerTrigger` → `cell_tower`
+- `ClipboardChangeTrigger` → `clipboard_changed`
+- `CustomSceneTrigger` → `overlay_shown`
 - `DarkThemeTrigger` → `state_dark_theme`
 - `DataOnOffTrigger` → `state_data`
+- `DataSMSReceivedTrigger` → `data_sms_received`
 - `DataUsedTrigger` → `state_data_used`
 - `DayDreamTrigger` → `state_daydream`
 - `DayTrigger` → `day_of_month`
+- `DeviceUnlockedTrigger` → `device_unlocked`
+- `DialNumberTrigger` → `dial_number`
 - `DockTrigger` → `state_dock`
 - `EmptyTrigger` → `manual`
 - `ExternalPowerTrigger` → `power_connected|power_disconnected`
+- `FileChangedTrigger` → `file_changed`
 - `FlipDeviceTrigger` → `state_face`
 - `FloatingButtonTrigger` → `manual`
+- `FloatingTextShownHiddenTrigger` → `overlay_shown`
 - `FoldAngleTrigger` → `state_fold_angle`
+- `GeofenceTrigger` → `location`
 - `GPSEnabledTrigger` → `state_gps`
 - `HeadphonesTrigger` → `headphones_plugged|headphones_unplugged`
 - `HotspotTrigger` → `state_hotspot`
+- `HttpServerTrigger` → `webhook_received`
 - `IncomingCallTrigger` → `call_incoming`
 - `IncomingSMSTrigger` → `sms_received`
+- `IntentReceivedTrigger` → `intent_received`
+- `InvokedByAnimationOverlayTrigger` → `invoked_by`
+- `InvokedByFloatingTextLongClickTrigger` → `invoked_by`
+- `InvokedByFloatingTextTrigger` → `invoked_by`
+- `InvokedByNotificationTrigger` → `invoked_by`
+- `InvokedByOptionDialogTrigger` → `invoked_by`
+- `InvokedByOverlayBarTrigger` → `invoked_by`
 - `InvokedByQuickRunTrigger` → `manual`
 - `InvokedByRunMacroTrigger` → `invoked_by_macro`
+- `InvokedBySceneTrigger` → `invoked_by`
+- `InvokedByTestActionsTrigger` → `invoked_by`
+- `InvokedByTestMacroTrigger` → `invoked_by`
 - `IpAddressChangeTrigger` → `ip_address_changed`
+- `KeyboardOpenCloseTrigger` → `keyboard_open|keyboard_close`
 - `LightSensorTrigger` → `state_light_level`
+- `LocalePluginTrigger` → `locale_plugin`
+- `LocationTrigger` → `location`
 - `MacroDroidEnabledTrigger` → `engine_enabled`
+- `MacroDroidIconLongPressShortcutTrigger` → `shortcut_pressed`
 - `MacroDroidInitialisedTrigger` → `app_started`
 - `MacroEnabledTrigger` → `macro_enabled`
 - `MacroFinishedTrigger` → `macro_finished`
+- `McpTrigger` → `webhook_received`
+- `MediaButtonPressedTrigger` → `key_pressed`
+- `MediaButtonV2Trigger` → `key_pressed`
+- `MediaTrackChangedTrigger` → `media_track_changed`
+- `MicrophoneRecordingTrigger` → `microphone_recording|microphone_idle`
+- `ModeEnterExitTrigger` → `mode_change`
+- `MusicPlayingTrigger` → `music_playing|music_stopped`
 - `NetworkRoamingChangedTrigger` → `state_roaming`
 - `NetworkTransportChangeTrigger` → `state_network_transport`
 - `NFCStateTrigger` → `state_nfc`
+- `NFCTrigger` → `nfc_on|nfc_off`
+- `NotificationButtonTrigger` → `invoked_by`
 - `NotificationTrigger` → `notification_posted`
 - `OrientationTrigger` → `state_orientation`
 - `OutgoingCallTrigger` → `call_outgoing`
+- `PhotoTakenTrigger` → `photo_taken`
+- `PowerButtonToggleTrigger` → `screen_on|screen_off`
 - `PriorityModeTrigger` → `state_priority_mode`
 - `ProximityTrigger` → `state_proximity`
+- `QuickSettingsTileTrigger` → `quick_tile`
 - `RegularIntervalTrigger` → `timer`
+- `ScreenContentTrigger` → `screen_content`
 - `ScreenOnOffTrigger` → `screen_on|screen_off`
+- `SensorTrigger` → `sensor_threshold`
 - `SeparatorTrigger` → `manual`
+- `ShakeDeviceTrigger` → `sensor_shake`
+- `ShareFileTrigger` → `share_received`
+- `ShareTextTrigger` → `share_received`
 - `ShortcutTrigger` → `manual`
 - `SignalOnOffTrigger` → `state_signal`
 - `SilentModeTrigger` → `state_ringer_mode`
+- `SimChangeTrigger` → `sim_changed`
 - `SleepTrigger` → `device_idle`
+- `SMSSentTrigger` → `sms_sent`
+- `SpotifyTrigger` → `media_track_changed`
 - `SunriseSunsetTrigger` → `sunrise_sunset`
+- `SystemSettingTrigger` → `system_setting_changed`
 - `SystemTimeTrigger` → `system_time_changed`
 - `TimerTrigger` → `timer`
+- `ToastTrigger` → `toast_posted`
+- `UIClickTrigger` → `ui_click`
 - `UsbDeviceConnectionTrigger` → `state_usb_device`
+- `USBTetheringTrigger` → `usb_tethering_on|usb_tethering_off`
+- `VariableTrigger` → `variable_changed`
+- `VolumeButtonTrigger` → `key_pressed`
+- `VolumeLongPressTrigger` → `key_pressed`
 - `VpnTrigger` → `state_vpn`
+- `WeatherTrigger` → `weather`
+- `WebHook2wayTrigger` → `webhook_received`
+- `WebHookTrigger` → `webhook_received`
 - `WidgetPressedTrigger` → `manual`
 - `WifiConnectionTrigger` → `wifi_connected|wifi_disconnected`
 - `WifiSSIDTrigger` → `wifi_connected`
 
 **待还原**：
 
-`AccessibilityServiceStateTrigger`、`ActivityRecognitionTrigger`、`AndroidWearTrigger`、`AppActivityLaunchedTrigger`、`AppEnabledTrigger`、`ApplicationInstalledRemovedTrigger`、`AssistantActivatedTrigger`、`BluetoothBeaconTrigger`、`CalendarTrigger`、`CallActiveTrigger`、`CellTowerTrigger`、`ClipboardChangeTrigger`、`CustomSceneTrigger`、`DataSMSReceivedTrigger`、`DeviceUnlockedTrigger`、`DialNumberTrigger`、`DrawerOpenCloseTrigger`、`EmailReceivedTrigger`、`FailedLoginTrigger`、`FileChangedTrigger`、`FileOpenedTrigger`、`FingerprintGestureTrigger`、`FloatingTextClickedTrigger`、`FloatingTextShownHiddenTrigger`、`GeofenceTrigger`、`GoogleAssistantTrigger`、`HomeButtonLongPressTrigger`、`HttpServerTrigger`、`IntentReceivedTrigger`、`InvokedByAnimationOverlayTrigger`、`InvokedByDrawerTrigger`、`InvokedByFloatingTextLongClickTrigger`、`InvokedByFloatingTextTrigger`、`InvokedByNotificationTrigger`、`InvokedByOptionDialogTrigger`、`InvokedByOverlayBarTrigger`、`InvokedByPowerMenuTrigger`、`InvokedBySceneTrigger`、`InvokedByTestActionsTrigger`、`InvokedByTestMacroTrigger`、`KeyboardOpenCloseTrigger`、`LinkOpenedTrigger`、`LocalePluginTrigger`、`LocationTrigger`、`LogcatTrigger`、`MacroDroidIconLongPressShortcutTrigger`、`McpTrigger`、`MediaButtonPressedTrigger`、`MediaButtonV2Trigger`、`MediaTrackChangedTrigger`、`MicrophoneRecordingTrigger`、`ModeEnterExitTrigger`、`MusicPlayingTrigger`、`NFCTrigger`、`NotificationButtonTrigger`、`PebbleTrigger`、`PhotoTakenTrigger`、`PowerButtonLongPressTrigger`、`PowerButtonToggleTrigger`、`QuickSettingsTileTrigger`、`RecentAppsTrigger`、`ScreenContentTrigger`、`ScreenshotContentTrigger`、`SensorTrigger`、`ShakeDeviceTrigger`、`ShareFileTrigger`、`ShareTextTrigger`、`ShizukuStoppedTrigger`、`SimChangeTrigger`、`SMSSentTrigger`、`SpotifyTrigger`、`StopwatchTrigger`、`SwipeTrigger`、`SystemLogTrigger`、`SystemSettingTrigger`、`ToastTrigger`、`UIClickTrigger`、`USBTetheringTrigger`、`VariableTrigger`、`VolumeButtonTrigger`、`VolumeLongPressTrigger`、`WearOSComplicationClickTrigger`、`WeatherTrigger`、`WebHook2wayTrigger`、`WebHookTrigger`、`WorkProfileTrigger`
+`ActivityRecognitionTrigger`、`AndroidWearTrigger`、`AssistantActivatedTrigger`、`BluetoothBeaconTrigger`、`DrawerOpenCloseTrigger`、`EmailReceivedTrigger`、`FailedLoginTrigger`、`FileOpenedTrigger`、`FingerprintGestureTrigger`、`FloatingTextClickedTrigger`、`GoogleAssistantTrigger`、`HomeButtonLongPressTrigger`、`InvokedByDrawerTrigger`、`InvokedByPowerMenuTrigger`、`LinkOpenedTrigger`、`LogcatTrigger`、`PebbleTrigger`、`PowerButtonLongPressTrigger`、`RecentAppsTrigger`、`ScreenshotContentTrigger`、`ShizukuStoppedTrigger`、`StopwatchTrigger`、`SwipeTrigger`、`SystemLogTrigger`、`WearOSComplicationClickTrigger`、`WorkProfileTrigger`
 
 ## 动作
 
@@ -174,6 +234,7 @@
 - `GetTextByViewIdAction` → `get_text_by_id`
 - `HideSceneAction` → `overlay_scene`
 - `HttpRequestAction` → `http_request`
+- `HttpServerResponseAction` → `http_server_response`
 - `IfConditionAction` → `if`
 - `IfConfirmedThenAction` → `dialog_confirm`
 - `ImageDescriptionAction` → `ai_text`
@@ -198,6 +259,7 @@
 - `MacroDroidNotificationTextAction` → `set_app_setting`
 - `MacroDroidSettingAction` → `set_app_setting`
 - `MakeCallAction` → `make_call`
+- `McpResponseAction` → `http_server_response`
 - `MessageDialogAction` → `dialog_message`
 - `MuteMicrophoneAction` → `mute_mic`
 - `MutexAction` → `mutex`
@@ -296,20 +358,26 @@
 - `VoiceSearchAction` → `voice_search`
 - `VolumeIncrementDecrementAction` → `volume_up_down`
 - `WaitUntilTriggerAction` → `wait_until_trigger`
+- `WebHook2wayResponseAction` → `http_server_response`
 - `WhatsAppAction` → `whatsapp`
 - `WifiSSIDScanAction` → `wifi_ssid_scan`
 - `WriteToFileAction` → `write_file`
 
 **待还原**：
 
-`AndroidWearAction`、`CameraNotificationCircleAction`、`CheckImageOnScreenAction`、`ConfigureWidgetButtonAction`、`CreateChartAction`、`GotoAction`、`HeadsUpNotificationsAction`、`HttpServerResponseAction`、`JavaAction`、`MacroDroidDrawerAction`、`McpResponseAction`、`PebbleAction`、`PinUnlockAction`、`RefreshWidgetAction`、`RestoreNotificationsAction`、`SamsungRoutinesAction`、`TranscribeAudioAction`、`WearOsComplicationAction`、`WebHook2wayResponseAction`
+`AndroidWearAction`、`CameraNotificationCircleAction`、`CheckImageOnScreenAction`、`ConfigureWidgetButtonAction`、`CreateChartAction`、`GotoAction`、`HeadsUpNotificationsAction`、`JavaAction`、`MacroDroidDrawerAction`、`PebbleAction`、`PinUnlockAction`、`RefreshWidgetAction`、`RestoreNotificationsAction`、`SamsungRoutinesAction`、`TranscribeAudioAction`、`WearOsComplicationAction`
 
 ## 约束
 
 **已还原**：
 
+- `AccessibilityServiceStateConstraint` → `accessibility_service`
+- `ActionBlockInvocationMethodConstraint` → `invocation_method`
+- `ActiveApplicationConstraint` → `foreground_app`
 - `AirplaneModeConstraint` → `state_airplane_mode`
 - `AmbientDisplayStateConstraint` → `state_ambient_display`
+- `AppEnabledConstraint` → `app_enabled`
+- `ApplicationInstalledConstraint` → `app_installed`
 - `AutoRotateConstraint` → `state_auto_rotate`
 - `AutoSyncConstraint` → `state_auto_sync`
 - `BatteryLevelConstraint` → `battery_level`
@@ -317,7 +385,13 @@
 - `BatteryTemperatureConstraint` → `state_battery_temperature`
 - `BluetoothConstraint` → `bluetooth_enabled`
 - `BrightnessConstraint` → `state_brightness`
+- `CalendarConstraint` → `calendar_busy`
 - `CameraInUseConstraint` → `state_camera_in_use`
+- `CategoryEnabledConstraint` → `category_enabled`
+- `CellTowerConstraint` → `cell_tower`
+- `ClipboardConstraint` → `clipboard_contains`
+- `CompareValueConstraint` → `compare_value`
+- `CustomSceneConstraint` → `overlay_visible`
 - `DarkThemeConstraint` → `state_dark_theme`
 - `DataOnOffConstraint` → `state_data`
 - `DataUsedConstraint` → `state_data_used`
@@ -325,29 +399,54 @@
 - `DayOfWeekConstraint` → `day_of_week`
 - `DeviceLockedConstraint` → `state_device_locked`
 - `DeviceOrientationConstraint` → `state_orientation`
+- `EdgeLightShowingConstraint` → `overlay_visible`
 - `ExternalPowerConstraint` → `power_connected`
 - `FaceUpDownConstraint` → `state_face`
+- `FloatingButtonConstraint` → `overlay_visible`
+- `FloatingTextConstraint` → `overlay_visible`
 - `FoldAngleConstraint` → `state_fold_angle`
+- `GeofenceConstraint` → `geofence`
 - `GPSEnabledConstraint` → `state_gps`
 - `HeadphonesConnectionConstraint` → `headphones_connected`
 - `InCallConstraint` → `state_in_call`
+- `InvocationMethodConstraint` → `invocation_method`
 - `IpAddressConstraint` → `ip_address`
+- `IsAdbHackedConstraint` → `adb_granted`
 - `IsRoamingConstraint` → `state_roaming`
+- `IsRootedConstraint` → `is_rooted`
+- `KeyboardShowingConstraint` → `keyboard_showing`
+- `LastRunTimeConstraint` → `last_run_time`
+- `LauncherIsInForegroundConstraint` → `launcher_foreground`
 - `LightLevelConstraint` → `state_light_level`
 - `LocationModeConstraint` → `state_location_mode`
+- `MacroDroidVariableConstraint` → `compare_value`
 - `MacroEnabledConstraint` → `macro_enabled`
 - `MacroRunningConstraint` → `macro_running`
+- `MicrophoneRecordingConstraint` → `microphone_recording`
+- `ModeConstraint` → `mode`
 - `MonthOfYearConstraint` → `month_of_year`
+- `MusicActiveConstraint` → `music_active`
 - `NFCStateConstraint` → `state_nfc`
+- `NotificationPresentConstraint` → `notification_present`
+- `NotificationVolumeConstraint` → `state_volume_notification`
+- `PhoneRingingConstraint` → `phone_ringing`
 - `PriorityModeConstraint` → `state_priority_mode`
 - `ProximitySensorConstraint` → `state_proximity`
+- `RoamingOnOffConstraint` → `state_roaming`
 - `ScreenOnOffConstraint` → `screen_on`
+- `SensorValueConstraint` → `sensor_value`
 - `SignalOnOffConstraint` → `state_signal`
+- `SpeakerPhoneConstraint` → `state_speakerphone`
+- `StopWatchConstraint` → `stopwatch`
 - `SunsetSunriseConstraint` → `sun_position`
+- `SystemSettingConstraint` → `system_setting`
 - `TimeOfDayConstraint` → `time_range`
 - `TimeSinceBootConstraint` → `state_time_since_boot`
 - `TorchConstraint` → `state_torch`
+- `TriggerEnabledConstraint` → `trigger_enabled`
+- `TriggerThatInvokedConstraint` → `trigger_that_invoked`
 - `UsbDeviceConnectedConstraint` → `state_usb_device`
+- `USBTetheringConstraint` → `usb_tethering`
 - `VolumeConstraint` → `state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm`
 - `VolumeLevelConstraint` → `state_volume_ring|state_volume_media|state_volume_notification|state_volume_alarm`
 - `VpnConstraint` → `state_vpn`
@@ -356,4 +455,4 @@
 
 **待还原**：
 
-`AccessibilityServiceStateConstraint`、`ActionBlockInvocationMethodConstraint`、`ActiveApplicationConstraint`、`AppEnabledConstraint`、`ApplicationInstalledConstraint`、`CalendarConstraint`、`CameraCircleShowingConstraint`、`CategoryEnabledConstraint`、`CellTowerConstraint`、`ClipboardConstraint`、`CompareValueConstraint`、`CustomSceneConstraint`、`DrawerStateConstraint`、`EdgeLightShowingConstraint`、`FloatingButtonConstraint`、`FloatingTextConstraint`、`GeofenceConstraint`、`InvocationMethodConstraint`、`IsAdbHackedConstraint`、`IsRootedConstraint`、`KeyboardShowingConstraint`、`LastRunTimeConstraint`、`LauncherIsInForegroundConstraint`、`LogicConstraint`、`MacroDroidVariableConstraint`、`MicrophoneRecordingConstraint`、`ModeConstraint`、`MusicActiveConstraint`、`NotificationPresentConstraint`、`NotificationVolumeConstraint`、`PebbleConstraint`、`PhoneRingingConstraint`、`QuickTileStateConstraint`、`RoamingOnOffConstraint`、`SensorValueConstraint`、`ShizukuStateConstraint`、`SpeakerPhoneConstraint`、`SpeakingTextConstraint`、`StopWatchConstraint`、`SystemSettingConstraint`、`TriggerEnabledConstraint`、`TriggerThatInvokedConstraint`、`USBTetheringConstraint`、`WorkProfileConstraint`
+`CameraCircleShowingConstraint`、`DrawerStateConstraint`、`LogicConstraint`、`PebbleConstraint`、`QuickTileStateConstraint`、`ShizukuStateConstraint`、`SpeakingTextConstraint`、`WorkProfileConstraint`

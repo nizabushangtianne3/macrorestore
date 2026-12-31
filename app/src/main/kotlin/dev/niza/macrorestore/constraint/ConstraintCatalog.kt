@@ -92,7 +92,124 @@ object ConstraintCatalog {
             evaluate = { constraint, exec -> exec.evaluate(constraint.string("expression")) },
             searchTerms = listOf("表达式", "条件", "变量", "expression"),
         ),
-    ) + stateConstraints() + extraConstraints()
+    ) + stateConstraints() + extraConstraints() + environmentConstraints()
+
+    /** 第六批：读更多设备状态、调用方式、比较与定位类约束。 */
+    private fun environmentConstraints(): List<ConstraintInfo> {
+        val above = listOf(ChoiceOption("above", "高于"), ChoiceOption("below", "低于"))
+        fun one(id: String, name: String, category: String, icon: String, fields: List<FieldSpec> = emptyList(), evaluate: (Constraint, ExecutionContext) -> Boolean, terms: List<String>) =
+            ConstraintInfo(typeId = id, name = name, category = category, icon = icon, fields = fields, evaluate = evaluate, searchTerms = terms)
+        fun compareNumbers(a: String, b: String, mode: String): Boolean {
+            val left = a.trim().toDoubleOrNull()
+            val right = b.trim().toDoubleOrNull()
+            return if (left != null && right != null) {
+                when (mode) { "greater" -> left > right; "less" -> left < right; "equals" -> left == right; "not_equals" -> left != right; else -> a.contains(b, ignoreCase = true) }
+            } else {
+                when (mode) { "greater" -> false; "less" -> false; "equals" -> a.equals(b, ignoreCase = true); "not_equals" -> !a.equals(b, ignoreCase = true); else -> a.contains(b, ignoreCase = true) }
+            }
+        }
+        return listOf(
+            one("accessibility_service", "无障碍服务已启用", "device", "♿", evaluate = { _, exec -> exec.state.accessibilityServiceEnabled() }, terms = listOf("无障碍", "accessibility")),
+            one("app_enabled", "应用已启用", "app", "🚫", listOf(FieldSpec("app", "应用", FieldType.App, required = true)), { c, exec -> exec.state.appEnabled(c.string("app")) == true }, listOf("应用", "启用")),
+            one("app_installed", "应用已安装", "app", "📦", listOf(FieldSpec("app", "应用", FieldType.App, required = true)), { c, exec -> exec.state.appInstalled(c.string("app")) == true }, listOf("应用", "安装")),
+            one("calendar_busy", "日历有进行中的事件", "time", "📅", evaluate = { _, exec -> exec.state.calendarBusy() == true }, terms = listOf("日历", "忙", "calendar")),
+            one("category_enabled", "分类里所有宏已启用", "variables", "🗂", listOf(FieldSpec("category", "分类名", FieldType.Text, required = true)), { c, exec -> exec.state.categoryEnabled(c.string("category")) == true }, listOf("分类", "启用")),
+            one("cell_tower", "连接到指定基站", "connectivity", "🗼", listOf(FieldSpec("ids", "基站 ID（逗号分隔）", FieldType.Text, required = true)), { c, exec -> exec.state.cellTowerId()?.let { id -> c.string("ids").split(',').any { it.trim() == id } } == true }, listOf("基站", "cell")),
+            one("clipboard_contains", "剪贴板包含", "device", "📋", listOf(FieldSpec("text", "文字", FieldType.Text, required = true)), { c, exec -> exec.state.clipboardText()?.contains(c.string("text"), ignoreCase = true) == true }, listOf("剪贴板", "clipboard")),
+            one(
+                "compare_value", "比较变量/值", "variables", "⚖️",
+                listOf(
+                    FieldSpec("a", "左值（支持 {变量}）", FieldType.Text, required = true),
+                    FieldSpec("operator", "关系", FieldType.Choice(listOf(ChoiceOption("equals", "等于"), ChoiceOption("not_equals", "不等于"), ChoiceOption("contains", "包含"), ChoiceOption("greater", "大于"), ChoiceOption("less", "小于"), ChoiceOption("empty", "为空"), ChoiceOption("not_empty", "不为空"))), default = "equals"),
+                    FieldSpec("b", "右值（支持 {变量}）", FieldType.Text),
+                ),
+                { c, exec ->
+                    val a = exec.magic(c.string("a"))
+                    val b = exec.magic(c.string("b"))
+                    when (c.string("operator")) {
+                        "empty" -> a.isBlank()
+                        "not_empty" -> a.isNotBlank()
+                        else -> compareNumbers(a, b, c.string("operator"))
+                    }
+                },
+                listOf("比较", "变量", "compare", "等于"),
+            ),
+            one("overlay_visible", "场景/悬浮件正在显示", "app", "🗨", listOf(FieldSpec("tag", "标识（如 scene:default、fab、dim、text:default）", FieldType.Text, default = "fab")), { c, _ -> dev.niza.macrorestore.overlay.OverlayManager.has(c.string("tag").ifBlank { "fab" }) }, listOf("场景", "悬浮", "overlay")),
+            one(
+                "geofence", "在位置范围内", "device", "📍",
+                listOf(FieldSpec("latitude", "纬度", FieldType.Text, default = "39.9", required = true), FieldSpec("longitude", "经度", FieldType.Text, default = "116.4", required = true), FieldSpec("radius", "半径（米）", FieldType.Number, default = "200", required = true)),
+                { c, exec -> exec.state.lastLocation()?.let { (lat, lon) -> ScheduleCalc.distanceMeters(lat, lon, c.string("latitude").toDoubleOrNull() ?: 0.0, c.string("longitude").toDoubleOrNull() ?: 0.0) <= (c.string("radius").toDoubleOrNull() ?: 200.0) } == true },
+                listOf("位置", "围栏", "geofence"),
+            ),
+            one("is_rooted", "设备已 root", "device", "🧰", evaluate = { _, exec -> exec.state.isRooted() == true }, terms = listOf("root", "超级权限")),
+            one("adb_granted", "已授予 ADB 权限", "device", "🛠", evaluate = { _, exec -> exec.state.adbGranted() }, terms = listOf("ADB", "WRITE_SECURE_SETTINGS")),
+            one("keyboard_showing", "键盘正在显示", "device", "⌨️", evaluate = { _, exec -> exec.state.keyboardVisible() }, terms = listOf("键盘", "keyboard")),
+            one(
+                "last_run_time", "上次运行距今", "variables", "⏱",
+                listOf(FieldSpec("macro_id", "宏（留空=本宏）", FieldType.Macro), FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("within", "在 N 分钟内运行过"), ChoiceOption("ago", "已超过 N 分钟没运行"))), default = "within"), FieldSpec("minutes", "分钟", FieldType.Number, default = "10", required = true)),
+                { c, exec ->
+                    val id = c.string("macro_id").ifBlank { exec.macro.id }
+                    val last = exec.state.lastRunTime(id)
+                    if (last == null) c.string("mode") == "ago" else {
+                        val diff = (exec.state.now() - last) / 60_000
+                        val minutes = c.string("minutes").toLongOrNull() ?: 10
+                        if (c.string("mode") == "within") diff <= minutes else diff >= minutes
+                    }
+                },
+                listOf("上次", "运行", "last run"),
+            ),
+            one("launcher_foreground", "桌面在前台", "app", "🏠", evaluate = { _, exec -> exec.state.launcherForeground() }, terms = listOf("桌面", "launcher")),
+            one(
+                "invocation_method", "调用方式", "variables", "▶️",
+                listOf(FieldSpec("method", "方式", FieldType.Choice(listOf(ChoiceOption("manual", "手动/试运行"), ChoiceOption("test_run", "试运行"), ChoiceOption("run_macro", "被「运行宏」或界面调用"), ChoiceOption("trigger", "由触发器触发"))), default = "trigger")),
+                { c, exec ->
+                    val invoked = exec.triggerContext["invoked_by"]
+                    when (c.string("method")) {
+                        "manual" -> exec.triggerContext.eventType == "manual" && invoked != "test_run"
+                        "test_run" -> invoked == "test_run"
+                        "run_macro" -> exec.triggerContext.eventType == "invoked"
+                        else -> exec.triggerContext.eventType != "manual" && exec.triggerContext.eventType != "invoked"
+                    }
+                },
+                listOf("调用", "方式", "invocation", "手动", "试运行"),
+            ),
+            one("trigger_that_invoked", "由指定触发器调用", "variables", "🎯", listOf(FieldSpec("trigger_guid", "触发器 GUID", FieldType.Text, required = true)), { c, exec -> exec.trigger?.guid == c.string("trigger_guid") }, listOf("触发器", "调用")),
+            one("microphone_recording", "麦克风正在录音", "media", "🎙️", evaluate = { _, exec -> exec.state.microphoneRecording() }, terms = listOf("麦克风", "录音")),
+            one("mode", "当前模式", "variables", "🔄", listOf(FieldSpec("mode", "模式名", FieldType.Text, required = true)), { c, exec -> exec.resolve("mode")?.equals(c.string("mode"), ignoreCase = true) == true }, listOf("模式", "mode")),
+            one("music_active", "音乐正在播放", "media", "🎵", evaluate = { _, exec -> exec.state.musicActive() }, terms = listOf("音乐", "播放", "music")),
+            one("notification_present", "存在某应用/标题的通知", "notification", "🔔", listOf(FieldSpec("match", "包名或标题包含", FieldType.Text, required = true)), { c, exec -> exec.state.notificationPresent(c.string("match")) == true }, listOf("通知", "存在")),
+            one("phone_ringing", "电话正在响铃", "call_sms", "📞", evaluate = { _, _ -> dev.niza.macrorestore.triggers.CallState.ringing }, terms = listOf("来电", "响铃")),
+            one(
+                "sensor_value", "传感器高于/低于", "sensor", "🌡️",
+                listOf(FieldSpec("sensor", "传感器", FieldType.Choice(listOf(ChoiceOption("light_level", "环境光（lux）"), ChoiceOption("proximity", "距离（cm）"), ChoiceOption("acceleration", "加速度模长（m/s²）"))), default = "light_level"), FieldSpec("mode", "条件", FieldType.Choice(above), default = "above"), FieldSpec("value", "阈值", FieldType.Number, default = "100", required = true)),
+                { c, exec ->
+                    val raw = exec.state.settingValue(c.string("sensor"))?.toDoubleOrNull() ?: return@one false
+                    val target = c.string("value").toDoubleOrNull() ?: 0.0
+                    if (c.string("mode") == "above") raw > target else raw < target
+                },
+                listOf("传感器", "光照", "sensor"),
+            ),
+            one(
+                "stopwatch", "秒表读数", "variables", "⏱",
+                listOf(FieldSpec("name", "秒表名", FieldType.Text, default = "default"), FieldSpec("mode", "条件", FieldType.Choice(above), default = "above"), FieldSpec("seconds", "秒数", FieldType.Number, default = "60", required = true)),
+                { c, exec ->
+                    val elapsed = dev.niza.macrorestore.common.Stopwatches.elapsedMs(c.string("name").ifBlank { "default" }, exec.state.now()) / 1000.0
+                    val target = c.string("seconds").toDoubleOrNull() ?: 60.0
+                    if (c.string("mode") == "above") elapsed > target else elapsed < target
+                },
+                listOf("秒表", "stopwatch"),
+            ),
+            one(
+                "system_setting", "系统设置项等于", "device", "⚙️",
+                listOf(FieldSpec("namespace", "命名空间", FieldType.Choice(listOf(ChoiceOption("system", "System"), ChoiceOption("secure", "Secure"), ChoiceOption("global", "Global"))), default = "system"), FieldSpec("key", "键", FieldType.Text, required = true), FieldSpec("value", "值", FieldType.Text, required = true)),
+                { c, exec -> exec.state.rawSetting(c.string("namespace"), c.string("key"))?.equals(c.string("value"), ignoreCase = true) == true },
+                listOf("设置", "setting", "secure"),
+            ),
+            one("trigger_enabled", "某触发器已启用", "variables", "🎯", listOf(FieldSpec("macro_id", "宏", FieldType.Macro, required = true), FieldSpec("trigger_guid", "触发器 GUID", FieldType.Text, required = true)), { c, exec -> exec.state.triggerEnabled(c.string("macro_id"), c.string("trigger_guid")) == true }, listOf("触发器", "启用")),
+            one("usb_tethering", "USB 网络共享已开启", "connectivity", "🔌", evaluate = { _, exec -> exec.state.usbTethering() == true }, terms = listOf("USB", "共享", "tethering")),
+            one("media_track", "当前曲目包含", "media", "🎵", listOf(FieldSpec("text", "文字", FieldType.Text, required = true)), { c, exec -> exec.state.mediaTrack()?.contains(c.string("text"), ignoreCase = true) == true }, listOf("曲目", "音乐", "track")),
+        )
+    }
 
     /** 由 [SettingSpecs] 生成：开关类「是开/是关」、多值类「是某值」、数值类「高于/低于/等于」。 */
     private fun stateConstraints(): List<ConstraintInfo> = SettingSpecs.all.map { spec ->
