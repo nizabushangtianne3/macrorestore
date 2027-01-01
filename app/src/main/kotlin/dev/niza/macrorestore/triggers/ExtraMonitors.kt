@@ -137,13 +137,12 @@ class ExtraMonitors(private val context: Context, private val dispatch: (Trigger
             val now = SystemClock.uptimeMillis()
             if (now - lastSettingsDispatch < 300) return
             lastSettingsDispatch = now
-            val namespace = when (uri?.host?.lowercase()) {
-                "system" -> "system"
-                "secure" -> "secure"
-                "global" -> "global"
-                else -> return
-            }
-            val key = uri?.lastPathSegment ?: return
+            // 设置表 URI 是 content://settings/<表>/<键>：host 永远是 "settings"，表名在第一段路径里（原来按 host 判，三条表都匹配不上，这个触发器从不派发）
+            val segments = uri?.pathSegments ?: return
+            if (segments.size < 2) return
+            val namespace = segments[0].lowercase()
+            if (namespace !in setOf("system", "secure", "global")) return
+            val key = segments.last()
             val value = runCatching {
                 when (namespace) {
                     "system" -> Settings.System.getString(context.contentResolver, key)

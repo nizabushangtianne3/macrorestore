@@ -22,6 +22,7 @@ import android.provider.Settings
 import android.provider.Telephony
 import androidx.core.content.ContextCompat
 import dev.niza.macrorestore.common.SettingIO
+import dev.niza.macrorestore.common.SettingKind
 import dev.niza.macrorestore.common.SettingSpecs
 
 /**
@@ -60,7 +61,10 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
                 }
                 36 -> foldAngle = event.values.firstOrNull()?.toInt() // Sensor.TYPE_HINGE_ANGLE，API 30 常量值 36
             }
-            if (event.sensor.type == Sensor.TYPE_PROXIMITY || event.sensor.type == Sensor.TYPE_LIGHT || event.sensor.type == Sensor.TYPE_ACCELEROMETER) sensorChanged(dispatch)
+            if (event.sensor.type == Sensor.TYPE_PROXIMITY || event.sensor.type == Sensor.TYPE_LIGHT || event.sensor.type == Sensor.TYPE_ACCELEROMETER || event.sensor.type == 36) {
+                refreshSensorDerived()
+                sensorChanged(dispatch)
+            }
         }
 
         override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
@@ -68,6 +72,8 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
 
     fun start() {
         val resolver = context.contentResolver
+        refreshRequest = { mainHandler.post { refreshSoon(0L) } }
+        sensorRefreshRequest = { mainHandler.post { refreshSensorDerived() } }
         val observer = object : ContentObserver(mainHandler) {
             override fun onChange(selfChange: Boolean, uri: android.net.Uri?) {
                 refreshSoon(400L)
@@ -90,6 +96,8 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
                     }
                     Intent.ACTION_AIRPLANE_MODE_CHANGED, Intent.ACTION_DOCK_EVENT, Intent.ACTION_USER_PRESENT, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON,
                     Intent.ACTION_HEADSET_PLUG, "android.app.action.NIGHT_MODE", "android.os.action.POWER_SAVE_WHITELIST_CHANGED",
+                    // 省电模式开关（MacroDroid 的 BatterySaverTriggerReceiver 盯的就是这条）：状态触发器立即重评，不等 5 秒轮询
+                    "android.os.action.POWER_SAVE_MODE_CHANGED",
                     "android.net.conn.TETHER_STATE_CHANGED" -> refreshAll()
                     Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> Unit
                 }
@@ -99,6 +107,7 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
                 addAction(Intent.ACTION_AIRPLANE_MODE_CHANGED); addAction(Intent.ACTION_DOCK_EVENT); addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED); addAction(Intent.ACTION_USER_PRESENT); addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON)
                 addAction(Intent.ACTION_HEADSET_PLUG); addAction("android.app.action.NIGHT_MODE"); addAction("android.os.action.DEVICE_IDLE_MODE_CHANGED")
+                addAction("android.os.action.POWER_SAVE_MODE_CHANGED")
                 addAction("android.net.conn.TETHER_STATE_CHANGED")
             }, ContextCompat.RECEIVER_EXPORTED)
         }
@@ -141,6 +150,14 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
                 mainHandler.postDelayed(this, 60_000L)
             }
         }.also { mainHandler.postDelayed(it, 60_000L) }
+        // 开关类里没有设置表观察者的（通话中、已锁定、自动同步、扬声器、铃声模式…）只在别的事件碰巧触发 refreshAll 时才会被评估，
+        // 模拟器实测这些状态触发器因此永远不响；每 5 秒把开关类都读一遍（都是内存/系统服务读取，很便宜）。
+        quickTicker = object : Runnable {
+            override fun run() {
+                SettingSpecs.all.filter { it.kind == SettingKind.Toggle && it.id !in SettingSpecs.polled.map { p -> p.id } }.forEach { spec -> refresh(spec.id) }
+                mainHandler.postDelayed(this, 5_000L)
+            }
+        }.also { mainHandler.postDelayed(it, 5_000L) }
     }
 
     fun stop() {
@@ -149,8 +166,22 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
         networkCallback?.let { runCatching { (context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).unregisterNetworkCallback(it) } }
         runCatching { sensorManager.unregisterListener(sensorListener) }
         ticker?.let { mainHandler.removeCallbacks(it) }
+        quickTicker?.let { mainHandler.removeCallbacks(it) }
+        quickTicker = null
         mainHandler.removeCallbacks(refreshRunnable)
         ticker = null
+        refreshRequest = null
+        sensorRefreshRequest = null
+    }
+
+    private var quickTicker: Runnable? = null
+
+    /**
+     * 传感器派生的几个状态（光线/距离/加速度/横竖屏/朝向/折叠角）原来只在 60 秒轮询里评估，传感器变了要等最长一分钟
+     * 「变为横屏」才响（模拟器实测）；传感器事件来了就立刻按 lastValues 去重重评，这几个都只是读内存变量，很便宜。
+     */
+    private fun refreshSensorDerived() {
+        SENSOR_DERIVED_STATES.forEach { id -> runCatching { refresh(id) } }
     }
 
     private fun registerSensor(type: Int) {
@@ -165,11 +196,12 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
 
     private fun refreshSoon(delayMs: Long = 600L) {
         mainHandler.removeCallbacks(refreshRunnable)
-        mainHandler.postDelayed({ refreshAll() }, 600L)
+        mainHandler.postDelayed({ refreshAll() }, delayMs)
     }
 
     private fun refreshAll() {
-        SettingSpecs.all.forEach { refresh(it.id) }
+        // 单个设置读不到（权限/设备不支持）不能拖累后面的设置项
+        SettingSpecs.all.forEach { spec -> runCatching { refresh(spec.id) } }
         val ip = SettingIO.read(context, "ip_address_full")
         if (ipBaselineSet && ip != lastIp) {
             dispatch(TriggerContextInfo("network_changed", variables = mapOf("ip" to ip.orEmpty(), "previous_ip" to lastIp.orEmpty())))
@@ -188,6 +220,17 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
     }
 
     companion object {
+        /** 其他组件（SettingIO 写入、CallMonitor 状态变化）请求尽快重评一遍状态；start() 后才有效。 */
+        @Volatile
+        private var refreshRequest: (() -> Unit)? = null
+
+        fun requestRefresh() { refreshRequest?.invoke() }
+
+        /** ExtraMonitors 的加速度监听更新 StateMonitor.acceleration 后，经 sensorChanged 请求重评传感器派生状态。 */
+        @Volatile
+        private var sensorRefreshRequest: (() -> Unit)? = null
+
+        private val SENSOR_DERIVED_STATES = listOf("proximity", "light_level", "acceleration", "orientation", "face", "fold_angle")
 
         @Volatile var torchOn = false
         @Volatile var cameraInUse = false
@@ -229,6 +272,7 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
             lastLightSent = light
             lastProximitySent = proximity
             if (accelerationChanged) lastAccelerationSent = accelerationNow
+            sensorRefreshRequest?.invoke()
             dispatch(
                 TriggerContextInfo(
                     "sensor_changed",

@@ -13,6 +13,7 @@ import android.os.SystemClock
 import android.os.Build
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import dev.niza.macrorestore.AppGraph
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
@@ -57,7 +58,30 @@ class AccessibilityMonitor : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
+        checkKeyboard()
         if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) onWindowState(event) else onOtherEvent(event)
+    }
+
+    /**
+     * 软键盘开/关：MacroDroid 的做法是在每次无障碍事件后看 windows 里有没有 TYPE_INPUT_METHOD 的窗口（需要 flagRetrieveInteractiveWindows），
+     * 和上次比较后派发。原来靠输入法包名的窗口状态事件判断，键盘收起时输入法窗口直接消失、不发事件，close 永远检测不到（模拟器实测）。
+     * 配置里补了 typeWindowsChanged（MacroDroid 同样在 TYPE_WINDOWS_CHANGED 时检查）；键盘打开期间再每 500 ms 看一次兜底，关闭即停。
+     */
+    private fun checkKeyboard() {
+        val visible = runCatching { windows?.any { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD } == true }.getOrDefault(false)
+        if (visible == keyboardVisible) return
+        setKeyboardVisible(visible)
+        handler.removeCallbacks(keyboardPoll)
+        if (visible) handler.postDelayed(keyboardPoll, KEYBOARD_POLL_MS)
+        AppGraph.graph(this).dispatch(TriggerContextInfo("keyboard_state", variables = mapOf("keyboard" to if (visible) "open" else "closed")))
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val keyboardPoll = object : Runnable {
+        override fun run() {
+            checkKeyboard()
+            if (keyboardVisible) handler.postDelayed(this, KEYBOARD_POLL_MS)
+        }
     }
 
     private fun onWindowState(event: AccessibilityEvent) {
@@ -78,35 +102,15 @@ class AccessibilityMonitor : AccessibilityService() {
             AppGraph.graph(this).dispatch(TriggerContextInfo("assistant_activated", variables = mapOf("assistant_package" to packageName)))
             return
         }
-        if (isInputMethod(packageName)) {
-            val open = className.contains("InputMethod", ignoreCase = true) || event.isEnabled
-            if (open != keyboardVisible) {
-                keyboardVisible = open
-                AppGraph.graph(this).dispatch(TriggerContextInfo("keyboard_state", variables = mapOf("keyboard" to if (open) "open" else "closed")))
-            }
-            return
-        }
+        // 输入法自己的窗口事件不看（键盘开关由 checkKeyboard 按窗口类型判定）
+        if (isInputMethod(packageName)) return
         // 桌面不一定「可启动」：Pixel 系列的 NexusLauncherActivity 在清单里是 disabled，getLaunchIntentForPackage 返回 null（模拟器实测），
         // 按可启动过滤会把回桌面当成「没有应用在前台」，前一个应用就永远等不到 closed。所以 HOME 角色的桌面也算有效前台。
         if (packageName in IGNORED_PACKAGES || !(isLaunchable(packageName) || isLauncher(packageName))) return
-        val previous = lastForegroundPackage
-        if (packageName == previous) return
-        lastForegroundPackage = packageName
         val graph = AppGraph.graph(this)
-        graph.dispatch(
-            TriggerContextInfo(
-                "foreground_app",
-                variables = mapOf("app_event" to "opened", "app_package" to packageName, "previous_package" to previous.orEmpty(), "activity_class" to className),
-            ),
-        )
-        if (previous != null) {
-            graph.dispatch(
-                TriggerContextInfo(
-                    "foreground_app",
-                    variables = mapOf("app_event" to "closed", "app_package" to previous, "previous_package" to packageName, "activity_class" to ""),
-                ),
-            )
-        }
+        windowStateTransitions(packageName, className, lastForegroundPackage, lastActivityClass).forEach { graph.dispatch(it) }
+        lastForegroundPackage = packageName
+        lastActivityClass = className
     }
 
     private fun onOtherEvent(event: AccessibilityEvent) {
@@ -160,6 +164,7 @@ class AccessibilityMonitor : AccessibilityService() {
             android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "media_play_pause"
             android.view.KeyEvent.KEYCODE_MEDIA_NEXT -> "media_next"
             android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS -> "media_previous"
+            android.view.KeyEvent.KEYCODE_BACK -> "back"
             else -> return false
         }
         if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
@@ -181,6 +186,7 @@ class AccessibilityMonitor : AccessibilityService() {
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
         if (instance === this) instance = null
+        handler.removeCallbacks(keyboardPoll)
         dispatchState(enabled = false)
         return super.onUnbind(intent)
     }
@@ -316,12 +322,58 @@ class AccessibilityMonitor : AccessibilityService() {
         var keyboardVisible: Boolean = false
             private set
 
+        fun setKeyboardVisible(value: Boolean) { keyboardVisible = value }
+
         @Volatile
         var lastForegroundPackage: String? = null
+            private set
+
+        /** 前台窗口的类名（Activity 全名）；同包不同类要放行，见 onWindowState。 */
+        @Volatile
+        var lastActivityClass: String? = null
             private set
 
         private val IGNORED_PACKAGES = setOf("com.android.systemui", "com.android.inputmethod.latin", "android")
 
         private val ASSISTANT_PACKAGES = setOf("com.google.android.googlequicksearchbox", "com.google.android.apps.assistant", "com.google.android.apps.bard", "com.microsoft.cortana", "com.amazon.dee.app")
+
+        private const val KEYBOARD_POLL_MS = 500L
+
+        /**
+         * 前台窗口变化 → 要派发的 `foreground_app` 事件。只丢「同包且同类」的重复窗口事件。
+         * MacroDroid 的 AppActivityLaunchedTrigger 按 Activity 类名去重（current_fg_activity）：应用冷启动先来启动窗口/别名 Activity、
+         * 再来真正的 Activity，包名没变但类名变了，按包名去重会把真正的事件丢掉，「打开指定 Activity」永远等不到（模拟器扫测抓到）。
+         * 包名变：报「应用打开」（带新类名）+「上一个应用关闭」（带它最后的类名）；类名变：只报 Activity 切换，不重复报「应用打开」。
+         */
+        fun windowStateTransitions(packageName: String, className: String, previousPackage: String?, previousClass: String?): List<TriggerContextInfo> {
+            val newPackage = packageName != previousPackage
+            val classChanged = className != previousClass
+            if (!newPackage && !classChanged) return emptyList()
+            if (!newPackage) {
+                return listOf(
+                    TriggerContextInfo(
+                        "foreground_app",
+                        variables = mapOf(
+                            "app_event" to "activity_launched", "app_package" to packageName, "previous_package" to previousPackage.orEmpty(),
+                            "activity_class" to className, "previous_activity_class" to previousClass.orEmpty(),
+                        ),
+                    ),
+                )
+            }
+            val opened = TriggerContextInfo(
+                "foreground_app",
+                variables = mapOf(
+                    "app_event" to "opened", "app_package" to packageName, "previous_package" to previousPackage.orEmpty(),
+                    "activity_class" to className, "previous_activity_class" to previousClass.orEmpty(),
+                ),
+            )
+            val closed = previousPackage?.let { previous ->
+                TriggerContextInfo(
+                    "foreground_app",
+                    variables = mapOf("app_event" to "closed", "app_package" to previous, "previous_package" to packageName, "activity_class" to previousClass.orEmpty()),
+                )
+            }
+            return listOfNotNull(opened, closed)
+        }
     }
 }

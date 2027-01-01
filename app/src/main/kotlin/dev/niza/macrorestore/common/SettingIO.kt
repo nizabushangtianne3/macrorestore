@@ -71,8 +71,10 @@ object SettingIO {
             "ip_address_full" -> currentIpv4(context)
             "battery_saver" -> (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode.onOff()
             "battery_temperature" -> context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)?.takeIf { it != Int.MIN_VALUE }?.div(10)?.toString()
-            "stay_on" -> (Settings.System.getInt(resolver, Settings.System.STAY_ON_WHILE_PLUGGED_IN, 0) != 0).onOff()
-            "ambient_display" -> (Settings.Secure.getInt(resolver, "ambient_display_enable", 0) == 1 || Settings.Secure.getInt(resolver, "ambient_display_enabled", 0) == 1).onOff()
+            // 这两个键在 Android 10+ 都搬家了：stay_on_while_plugged_in 在 Global（System 表只剩只读旧值，logcat 会提示 has moved），
+            // 息屏显示是 Secure 的 doze_always_on；原来读的键在设备上永远不变（模拟器扫测抓到）
+            "stay_on" -> (Settings.Global.getInt(resolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, Settings.System.getInt(resolver, Settings.System.STAY_ON_WHILE_PLUGGED_IN, 0)) != 0).onOff()
+            "ambient_display" -> ambientDisplayOn(resolver).onOff()
             "auto_rotate" -> (Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1).onOff()
             "auto_sync" -> android.content.ContentResolver.getMasterSyncAutomatically().onOff()
             "dark_theme" -> ((context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES).onOff()
@@ -137,8 +139,8 @@ object SettingIO {
                 "gps", "location_mode" -> { Settings.Secure.putInt(resolver, Settings.Secure.LOCATION_MODE, if (id == "gps") (if (value == "on") 3 else 0) else locationModeCode(value)); null }
                 "roaming" -> { Settings.Global.putInt(resolver, Settings.Global.DATA_ROAMING, if (value == "on") 1 else 0); null }
                 "battery_saver" -> { Settings.Global.putInt(resolver, "low_power", if (value == "on") 1 else 0); null }
-                "stay_on" -> { Settings.System.putInt(resolver, Settings.System.STAY_ON_WHILE_PLUGGED_IN, if (value == "on") 7 else 0); null }
-                "ambient_display" -> { Settings.Secure.putInt(resolver, "ambient_display_enabled", if (value == "on") 1 else 0); null }
+                "stay_on" -> { Settings.Global.putInt(resolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, if (value == "on") 7 else 0); null }
+                "ambient_display" -> { Settings.Secure.putInt(resolver, "doze_always_on", if (value == "on") 1 else 0); null }
                 "auto_rotate" -> { Settings.System.putInt(resolver, Settings.System.ACCELEROMETER_ROTATION, if (value == "on") 1 else 0); null }
                 "auto_sync" -> { android.content.ContentResolver.setMasterSyncAutomatically(value == "on"); null }
                 "dark_theme" -> { Settings.Secure.putInt(resolver, "ui_night_mode", if (value == "on") 2 else 1); null }
@@ -168,7 +170,21 @@ object SettingIO {
             }
         } catch (e: SecurityException) {
             if (id in SECURE_WRITES) "需要 ADB 授权 WRITE_SECURE_SETTINGS：adb shell pm grant ${context.packageName} android.permission.WRITE_SECURE_SETTINGS" else "权限不足：${e.message}"
+        }.also { result ->
+            // 写成功后让 StateMonitor 立刻重评（铃声模式/扬声器/自动同步这类没有设置表观察器的开关，不触发就永远等不到变化）
+            if (result == null) dev.niza.macrorestore.triggers.StateMonitor.requestRefresh()
         }
+    }
+
+    /**
+     * 息屏显示：三个世代的键（doze_always_on API 29+ / ambient_display_enable API 25–28 / ambient_display_enabled 更早）。
+     * 原来三个键「或」起来：模拟器留着旧键 ambient_display_enabled=1 而 doze_always_on=0，状态就永远读成「开」，触发器再也没有边沿；
+     * 改为新键存在就只认新键，没有才退回旧键。
+     */
+    private fun ambientDisplayOn(resolver: android.content.ContentResolver): Boolean {
+        Settings.Secure.getString(resolver, "doze_always_on")?.let { return it == "1" }
+        Settings.Secure.getString(resolver, "ambient_display_enable")?.let { return it == "1" }
+        return Settings.Secure.getString(resolver, "ambient_display_enabled") == "1"
     }
 
     private val SECURE_WRITES = setOf("airplane_mode", "gps", "location_mode", "roaming", "battery_saver", "ambient_display", "auto_sync", "dark_theme", "daydream")

@@ -273,7 +273,28 @@ object TriggerCatalog {
             simple("variable_changed", "全局变量变化", "variables", "📝", "variable_changed", listOf(FieldSpec("name", "变量名（留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> contains(ctx["variable_name"], t.string("name")) }, terms = listOf("变量", "变化", "variable")),
             simple("sim_changed", "SIM 卡变化", "connectivity", "SIM", "sim_changed", terms = listOf("SIM", "卡")),
             simple("overlay_shown", "场景/悬浮文字显示或隐藏", "app", "🗨", "overlay_shown", listOf(FieldSpec("kind", "类型", FieldType.Choice(listOf(ChoiceOption("scene", "场景"), ChoiceOption("floating_text", "悬浮文字"))), default = "scene"), FieldSpec("state", "状态", FieldType.Choice(onOff.map { ChoiceOption(it.id, if (it.id == "on") "显示" else "隐藏") }), default = "on")), matcher = { t, ctx, _ -> t.string("kind") == ctx["kind"] && (t.string("state") == "on") == (ctx["shown"] == "true") }, terms = listOf("场景", "悬浮", "显示")),
-            simple("app_activity_launched", "打开指定 Activity", "app", "📱", "foreground_app", listOf(FieldSpec("activity", "Activity 类名（包含）", FieldType.Text, required = true)), matcher = { t, ctx, _ -> contains(ctx["activity_class"], t.string("activity")) && ctx["app_event"] == "opened" }, terms = listOf("activity", "界面", "打开")),
+            // MacroDroid 的 AppActivityLaunchedTrigger：按 Activity 类名匹配（包含/正则），有「启动/关闭」两个选项，按类名去重。
+            // 启动：应用打开事件或同应用内 Activity 切换事件里的新类名；关闭：应用关闭事件或切走时的旧类名
+            simple(
+                "app_activity_launched", "指定 Activity 启动/关闭", "app", "📱", "foreground_app",
+                listOf(
+                    FieldSpec("activity", "Activity 类名（包含）", FieldType.Text, required = true),
+                    FieldSpec("state", "状态", FieldType.Choice(listOf(ChoiceOption("launched", "启动"), ChoiceOption("closed", "关闭"))), default = "launched"),
+                ),
+                matcher = { t, ctx, _ ->
+                    val target = t.string("activity")
+                    if (t.string("state", "launched") == "closed") {
+                        when (ctx["app_event"]) {
+                            "closed" -> contains(ctx["activity_class"], target)
+                            "activity_launched" -> contains(ctx["previous_activity_class"], target) && !contains(ctx["activity_class"], target)
+                            else -> false
+                        }
+                    } else {
+                        ctx["app_event"] in setOf("opened", "activity_launched") && contains(ctx["activity_class"], target)
+                    }
+                },
+                terms = listOf("activity", "界面", "打开", "activity launched"),
+            ),
             simple("data_sms_received", "收到数据短信（端口）", "call_sms", "💬", "data_sms_received", listOf(FieldSpec("port", "端口", FieldType.Number, default = "1600", required = true), FieldSpec("number", "号码（包含，留空任意）", FieldType.Text)), matcher = { t, ctx, _ -> ctx["port"] == t.string("port") && contains(ctx["sms_sender"], t.string("number")) }, terms = listOf("数据短信", "data sms", "端口")),
             // 第七批
             simple("stopwatch", "秒表到达时间", "time", "⏱", "stopwatch_check", listOf(FieldSpec("name", "秒表名", FieldType.Text, default = "default"), FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("above", "超过"), ChoiceOption("below", "低于"))), default = "above"), FieldSpec("seconds", "秒数", FieldType.Number, default = "60", required = true)), edge = true, matcher = { t, _, state ->

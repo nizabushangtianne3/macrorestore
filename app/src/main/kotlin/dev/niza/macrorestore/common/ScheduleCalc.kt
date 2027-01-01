@@ -27,6 +27,10 @@ object ScheduleCalc {
     fun parseDays(text: String): Set<Int> =
         text.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in 1..7 }.toSet()
 
+    /** "1,15,31" → {1,15,31}（每月几号，1..31）。与 parseDays（周几 1..7）不同，8 号以后不能被过滤掉。 */
+    fun parseDaysOfMonth(text: String): Set<Int> =
+        text.split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in 1..31 }.toSet()
+
     fun isActiveDay(day: Int, days: Set<Int>): Boolean = days.isEmpty() || day in days
 
     fun daysLabel(text: String): String {

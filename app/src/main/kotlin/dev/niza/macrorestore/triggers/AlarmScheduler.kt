@@ -42,7 +42,7 @@ class AlarmScheduler(private val context: Context) {
                     }
                     "day_of_month" -> {
                         val hourMinute = ScheduleCalc.parseHm(trigger.string("time")) ?: continue
-                        val days = ScheduleCalc.parseDays(trigger.string("days")).filter { it in 1..31 }.toSet()
+                        val days = ScheduleCalc.parseDaysOfMonth(trigger.string("days"))
                         val at = ScheduleCalc.nextDayOfMonth(days, hourMinute, ZonedDateTime.now())?.toInstant()?.toEpochMilli() ?: continue
                         wanted[trigger.guid] = at to trigger
                     }

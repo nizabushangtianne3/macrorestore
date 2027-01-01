@@ -26,6 +26,8 @@
     <!-- 「短信已发送」触发器盯 content://sms（MacroDroid 的 SMSSentDetectService 同样需要 READ_SMS） -->
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- 「使用情况访问」：本月流量统计（NetworkStatsManager）、前台应用兜底判定。模拟器扫测抓到清单漏声明，用户在设置里找不到授权入口 -->
+    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" tools:ignore="ProtectedPermissions" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <uses-permission android:name="android.permission.PROCESS_OUTGOING_CALLS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />

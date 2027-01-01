@@ -42,4 +42,16 @@ class AlarmSchedulerTest {
         val alarm = shadowOf(alarmManager).scheduledAlarms.single()
         assertTrue(alarm.triggerAtTime > System.currentTimeMillis())
     }
+
+    @Test
+    fun dayOfMonthTriggerAcceptsDaysAboveSeven() {
+        // 回归：此前用周几的 parseDays（只留 1..7）解析「每月几号」，8 号以后的日期全被过滤，闹钟永远排不上
+        val trigger = Trigger(typeId = "day_of_month", config = mapOf("days" to "31", "time" to "23:59"))
+        scheduler.reconcile(listOf(Macro(id = "m", triggers = listOf(trigger))))
+        val alarm = shadowOf(alarmManager).scheduledAlarms.single()
+        val at = java.time.Instant.ofEpochMilli(alarm.triggerAtTime).atZone(java.time.ZoneId.systemDefault())
+        assertTrue(alarm.triggerAtTime > System.currentTimeMillis())
+        assertTrue("应排在 31 号，实际 ${at.toLocalDate()}", at.dayOfMonth == 31)
+        assertTrue("应在 23:59，实际 ${at.toLocalTime()}", at.hour == 23 && at.minute == 59)
+    }
 }

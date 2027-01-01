@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 设备管理器：只申请「强制锁定」与「禁用相机」两条策略；「解锁失败」触发器靠 onPasswordFailed -->
+<!-- 设备管理器：强制锁定 / 禁用相机 / 监视登录（watch-login：系统只给声明了它的管理员投递 ACTION_PASSWORD_FAILED，「解锁失败」触发器靠这条；MacroDroid 同样声明了它） -->
 <device-admin xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-policies>
+        <watch-login />
         <force-lock />
         <disable-camera />
     </uses-policies>

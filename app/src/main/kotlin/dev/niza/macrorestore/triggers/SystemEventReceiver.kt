@@ -64,6 +64,8 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
             }
             "android.telephony.action.CARRIER_CONFIG_CHANGED" -> dispatch(TriggerContextInfo("sim_changed"))
             Intent.ACTION_BATTERY_CHANGED -> {
+                // 电量/电压/温度/状态任一字段变了系统都会发这条广播：借机把状态重评一遍，电池温度/电量百分比类状态触发器不必等 60 秒轮询
+                dev.niza.macrorestore.triggers.StateMonitor.requestRefresh()
                 val raw = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
                 val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
                 val percent = if (raw >= 0 && scale > 0) raw * 100 / scale else -1

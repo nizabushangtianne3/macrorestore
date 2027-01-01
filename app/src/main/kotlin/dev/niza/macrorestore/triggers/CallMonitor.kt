@@ -42,6 +42,8 @@ class CallMonitor(private val telephony: TelephonyManager, private val dispatch:
             }
             if (number.isNotBlank()) CallState.lastNumber = number
             lastState = state
+            // 「通话中」这类状态触发器没有设置表观察器，状态变了要让 StateMonitor 重评
+            StateMonitor.requestRefresh()
         }
     }
 

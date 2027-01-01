@@ -25,6 +25,7 @@ class ScheduleCalcTest {
     @Test
     fun parseDaysAndLabels() {
         assertEquals(setOf(1, 3, 7), ScheduleCalc.parseDays("1,3,7, 9, x"))
+        assertEquals(setOf(1, 15, 31), ScheduleCalc.parseDaysOfMonth("1,15,31, 0, 32, x"))
         assertTrue(ScheduleCalc.isActiveDay(6, emptySet()))
         assertFalse(ScheduleCalc.isActiveDay(6, setOf(1, 2)))
         assertEquals("周一、周三", ScheduleCalc.daysLabel("1,3"))
