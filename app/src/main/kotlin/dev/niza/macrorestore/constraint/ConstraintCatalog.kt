@@ -230,14 +230,24 @@ object ConstraintCatalog {
                 listOf("逻辑", "组合", "AND", "OR", "XOR", "异或", "NOT", "logic"),
             ),
             // 第八批
-            one("quick_tile_added", "本应用磁贴已添加到快捷设置", "app", "🔲", evaluate = { _, _ -> dev.niza.macrorestore.triggers.QuickTileService.added }, terms = listOf("磁贴", "快捷设置", "tile")),
-            one("quick_tile_pressed", "本应用磁贴刚被点击（1 秒内）", "app", "🔲", evaluate = { _, _ -> dev.niza.macrorestore.triggers.QuickTileService.pressed }, terms = listOf("磁贴", "点击", "tile")),
+            // 原版 QuickTileStateConstraint：某个快捷图块处于 开/关/未激活（状态由「设置快捷设置磁贴状态」动作写）。原来映射成「磁贴已添加」——
+            // sysui_qs_tiles 对 targetSdk≥34 不可读、cmd statusbar add-tile 也不回调 onTileAdded，判定不可靠（2027-01-01 约束扫测抓到）
+            one(
+                "quick_tile_state", "快捷图块状态", "app", "🔲",
+                listOf(
+                    FieldSpec("tile", "磁贴", FieldType.Choice(listOf(ChoiceOption("1", "磁贴 1"), ChoiceOption("2", "磁贴 2"), ChoiceOption("3", "磁贴 3"))), default = "1"),
+                    FieldSpec("state", "状态", FieldType.Choice(listOf(ChoiceOption("on", "开"), ChoiceOption("off", "关"), ChoiceOption("inactive", "未激活"))), default = "on"),
+                ),
+                { c, exec -> exec.state.quickTileState(c.string("tile", "1").toIntOrNull() ?: 1) == c.string("state", "on") },
+                listOf("磁贴", "快捷设置", "图块", "tile"),
+            ),
+            one("quick_tile_pressed", "快捷图块刚被点击（1 秒内）", "app", "🔲", evaluate = { _, _ -> dev.niza.macrorestore.triggers.QuickTiles.pressed }, terms = listOf("磁贴", "点击", "tile")),
             one("shizuku_available", "Shizuku 服务可用", "device", "🧩", evaluate = { _, _ -> dev.niza.macrorestore.common.ShizukuBridge.isAvailable() }, terms = listOf("Shizuku", "ADB")),
             one("work_profile_on", "工作资料已开启", "device", "💼", evaluate = { _, exec -> exec.state.workProfileOn() == true }, terms = listOf("工作", "资料", "work profile")),
             one("device_admin_active", "本应用是启用的设备管理器", "device", "🛡", evaluate = { _, exec -> exec.state.deviceAdminActive() }, terms = listOf("设备管理器", "admin")),
             // 第九批
             one("camera_circle_showing", "相机圈叠层显示中", "app", "⭕", evaluate = { _, _ -> dev.niza.macrorestore.overlay.OverlayManager.has("camera_circle") }, terms = listOf("相机", "圈", "叠层", "camera", "circle")),
-            one("pebble_connected", "Pebble 手表已连接", "connectivity", "⌚", fields = listOf(FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("connected", "已连接"), ChoiceOption("disconnected", "未连接"))), default = "connected")), evaluate = { c, exec -> exec.state.pebbleConnected()?.let { it == (c.string("mode", "connected") == "connected") } ?: false }, terms = listOf("Pebble", "手表", "watch")),
+            one("pebble_connected", "Pebble 手表已连接", "connectivity", "⌚", fields = listOf(FieldSpec("mode", "条件", FieldType.Choice(listOf(ChoiceOption("connected", "已连接"), ChoiceOption("disconnected", "未连接"))), default = "connected")), evaluate = { c, exec -> (exec.state.pebbleConnected() == true) == (c.string("mode", "connected") == "connected") }, terms = listOf("Pebble", "手表", "watch")),
         )
     }
 

@@ -8,6 +8,7 @@ param(
     [switch]$Phase3,
     [switch]$Phase4,
     [switch]$Phase5,
+    [switch]$Phase6,
     [switch]$StartupAudit,
     [switch]$SkipBoot
 )
@@ -21,6 +22,10 @@ function Sh([string]$cmd) { $out = & $Adb shell $cmd 2>&1; return ($out | Out-St
 function Adb([string[]]$arguments) { $out = & $Adb @arguments 2>&1; return ($out | Out-String).Trim() }
 function Setter([string]$id, [object[]]$actions) { return [ordered]@{ id = $id; name = $id; enabled = $true; actions = $actions } }
 function Act([string]$typeId, [hashtable]$config) { return [ordered]@{ guid = [guid]::NewGuid().ToString('N').Substring(0, 8); typeId = $typeId; enabled = $true; config = $config } }
+# 注销设备管理器：`dpm remove-active-admin` 对非 testOnly 管理器是空操作（shell 无权删别人的管理员，2027-01-01 实测 dumpsys device_policy 里一直是启用的），
+# 只有应用自己能调 DevicePolicyManager.removeActiveAdmin——用「运行 Java 代码」动作在应用进程里执行。
+$dpmRemoveScript = 'android.app.admin.DevicePolicyManager dpm = (android.app.admin.DevicePolicyManager) appContext.getSystemService(android.content.Context.DEVICE_POLICY_SERVICE);' + "`n" +
+    'dpm.removeActiveAdmin(new android.content.ComponentName(appContext, dev.niza.macrorestore.triggers.AdminReceiver.class));' + "`n" + 'return "removed";'
 function Mark([string]$id, [string]$typeId, [hashtable]$config) {
     return [ordered]@{
         id = $id; name = $id; enabled = $true
@@ -431,6 +436,7 @@ if ($Phase4) {
         (Mark 'sw_a11yoff' 'accessibility_disabled' @{}), (Mark 'sw_a11yon' 'accessibility_enabled' @{}),
         (Setter 'p4-open-drawer' @((Act 'open_drawer' @{}))),
         (Setter 'p4-copy-clip' @((Act 'copy_clipboard' @{ text = 'p4-clip' }))),
+        (Setter 'p4-dpm-remove' @((Act 'java_script' @{ script = $dpmRemoveScript }))),
         (Setter 'p4-set-mode' @((Act 'set_mode' @{ mode = 'p4mode' }))),
         (Setter 'p4-enable-target' @((Act 'set_macro_enabled' @{ macro_id = 'p4-target'; state = 'on' }))),
         (Setter 'p4-disable' @((Act 'disable_macrodroid' @{}))), (Setter 'p4-enable' @((Act 'enable_macrodroid' @{}))),
@@ -597,7 +603,8 @@ if ($Phase4) {
     Sh 'input keyevent KEYCODE_SLEEP' | Out-Null; Start-Sleep 2; Sh 'input keyevent KEYCODE_WAKEUP' | Out-Null; Start-Sleep 2; Sh 'input swipe 540 1800 540 600' | Out-Null; Start-Sleep 2
     Sh 'input text 0000; input keyevent 66' | Out-Null; Start-Sleep 4
     $results4.Add([pscustomobject]@{ 触发器 = 'sw_failedlogin'; 刺激 = '设备管理器 + PIN 1234，输错 0000'; 结果 = $(if (Fired 'sw_failedlogin') { '触发' } else { '未触发' }); 备注 = "dpm/locksettings 输出：$($dpmOut -replace '\s+', ' ')" })
-    Sh 'input text 1234; input keyevent 66' | Out-Null; Start-Sleep 2; Sh 'locksettings clear --old 1234' | Out-Null; Sh "dpm remove-active-admin $Pkg/.triggers.AdminReceiver" | Out-Null
+    Sh 'input text 1234; input keyevent 66' | Out-Null; Start-Sleep 2; Sh 'locksettings clear --old 1234' | Out-Null
+    Invoke-Macro 'p4-dpm-remove'; Start-Sleep 2   # 应用自己注销设备管理器（dpm remove-active-admin 是空操作）
     # 日出/日落：让应用自己用 ScheduleCalc.nextSun 算出下一次日落（写到全局变量 sunset_ms），再把偏移改成「90 秒后」重新推宏。
     # 原来从 dumpsys alarm 里取「最晚的一条闹钟」当日落——那其实是每月某日重排到下月的闹钟（设备 UTC 23:00 = 本机 07:00），偏移算成了 -44617 分钟。
     Invoke-Macro 'p4-sunset-probe'; Start-Sleep 2
@@ -637,6 +644,432 @@ if ($Phase4) {
     exit 0
 }
 
+
+if ($Phase6) {
+    # 第十五批：100 种约束逐个在设备上验证。每种约束两个宏：应满足 / 应不满足，宏级约束 + 「运行 Java 代码」写全局变量 cs_<名>=yes；
+    # 用 INVOKE_MACRO 调用（走 launchMacroById → executeMacro，宏级约束照常检查），在对应状态下各调用一次，最后读变量判定。
+    # 状态类 59 种按探针读到的当前值自动判定（开关建开/关两个变体、多值每个取值一个、数值「低于极大/高于极大」）；其余 41 种手写配置 + 刺激。
+    $Work = 'D:\Codex\work\macrorestore-sweep6'
+    New-Item -ItemType Directory -Force -Path $Work | Out-Null
+    $catalogPath = Join-Path $PSScriptRoot '..\app\build\catalog\catalog.json'
+    if (-not (Test-Path $catalogPath)) { throw "找不到 $catalogPath，先跑 gradle :app:testDebugUnitTest --tests CatalogExportTest" }
+    $catalog = Get-Content $catalogPath -Raw | ConvertFrom-Json
+    function Cons([string]$typeId, [hashtable]$config) { return [ordered]@{ guid = [guid]::NewGuid().ToString('N').Substring(0, 8); typeId = $typeId; enabled = $true; config = $config } }
+    function CMacro([string]$id, [string]$typeId, [hashtable]$config) {
+        return [ordered]@{
+            id = $id; name = $id; enabled = $true
+            triggers = @([ordered]@{ guid = 'g1'; typeId = 'manual'; enabled = $true; config = @{} })
+            constraints = @(Cons $typeId $config)
+            actions = @(Act 'java_script' @{ script = "macro.setGlobalVariable(`"$id`", `"yes`");`n`"ok`";"; variable = 'o'; scope = 'local' })
+        }
+    }
+    function Invoke-Cs([string]$id) { Invoke-Macro $id; Start-Sleep -Milliseconds 1200 }
+    $results6 = New-Object System.Collections.Generic.List[object]
+    function Check([string]$typeId, [string]$satId, [string]$unsatId, [string]$note = '') {
+        $sat = [bool](Fired $satId); $unsat = [bool](Fired $unsatId)
+        $verdict = if ($sat -and -not $unsat) { '通过' } elseif (-not $sat -and -not $unsat) { '✗ 应满足的没触发' } else { '✗ 应不满足的触发了' }
+        $results6.Add([pscustomobject]@{ 约束 = $typeId; 应满足 = $satId.Replace('cs_', ''); 应不满足 = $unsatId.Replace('cs_', ''); 满足时触发 = $sat; 不满足时触发 = $unsat; 结果 = $verdict; 备注 = $note })
+    }
+    function Check-Sat([string]$typeId, [string]$satId, [string]$note) {
+        $sat = [bool](Fired $satId)
+        $results6.Add([pscustomobject]@{ 约束 = $typeId; 应满足 = $satId.Replace('cs_', ''); 应不满足 = '（模拟器造不出不满足态）'; 满足时触发 = $sat; 不满足时触发 = '-'; 结果 = $(if ($sat) { '通过（仅验满足）' } else { '✗ 应满足的没触发' }); 备注 = $note })
+    }
+    function Check-Unsat([string]$typeId, [string]$unsatId, [string]$note) {
+        $unsat = [bool](Fired $unsatId)
+        $results6.Add([pscustomobject]@{ 约束 = $typeId; 应满足 = '（模拟器造不出满足态）'; 应不满足 = $unsatId.Replace('cs_', ''); 满足时触发 = '-'; 不满足时触发 = $unsat; 结果 = $(if ($unsat) { '✗ 应不满足的触发了' } else { '通过（仅验不满足）' }); 备注 = $note })
+    }
+    $now = [datetime]::ParseExact((Sh 'date +%H:%M'), 'HH:mm', $null)
+    $hm = { param($d) $d.ToString('HH:mm') }
+    $dow = [int](Sh 'date +%u'); $dom = [int](Sh 'date +%d'); $mon = [int](Sh 'date +%m')
+    $other = { param($v, $max) if ($v -ge $max) { 1 } else { $v + 1 } }
+    $victim6 = (Sh "pm list packages --user 0 | grep -E 'calculator|soundrecorder|deskclock' | head -1").Replace('package:', '')
+    $probe = 'java.util.List all = dev.niza.macrorestore.common.SettingSpecs.INSTANCE.getAll(); StringBuilder sb = new StringBuilder(); for (int i = 0; i < all.size(); i++) { dev.niza.macrorestore.common.SettingSpec s = (dev.niza.macrorestore.common.SettingSpec) all.get(i); String v = dev.niza.macrorestore.common.SettingIO.INSTANCE.read(appContext, s.getId()); sb.append(s.getId()).append("=").append(v == null ? "null" : v).append("\n"); } sb.append("daytime=").append(dev.niza.macrorestore.common.ScheduleCalc.INSTANCE.isDaytime(39.0, 116.0, java.time.ZonedDateTime.now())).append("\n"); java.util.List cells = ((android.telephony.TelephonyManager) appContext.getSystemService("phone")).getAllCellInfo(); for (int i = 0; cells != null && i < cells.size(); i++) { android.telephony.CellInfo ci = (android.telephony.CellInfo) cells.get(i); if (ci.isRegistered()) { sb.append("cell=").append(ci.getClass().getSimpleName()).append(":").append(ci.getCellIdentity()).append("\n"); } } macro.setGlobalVariable("csprobe", sb.toString()); return "ok";'
+    $macros6 = New-Object System.Collections.Generic.List[object]
+    # 辅助宏：被约束引用/制造状态的
+    $macros6.Add((Setter 'cs-longrun' @((Act 'wait' @{ duration = '8'; unit = 'seconds' }))))
+    $macros6.Add([ordered]@{ id = 'cs-enabled'; name = 'cs-enabled'; enabled = $true; triggers = @(); actions = @() })
+    $macros6.Add([ordered]@{ id = 'cs-disabled'; name = 'cs-disabled'; enabled = $false; triggers = @(); actions = @() })
+    $macros6.Add([ordered]@{ id = 'cs-cat-on'; name = 'cs-cat-on'; category = 'csA'; enabled = $true; triggers = @(); actions = @() })
+    $macros6.Add([ordered]@{ id = 'cs-cat-off'; name = 'cs-cat-off'; category = 'csB'; enabled = $false; triggers = @(); actions = @() })
+    $macros6.Add([ordered]@{ id = 'cs-trigen'; name = 'cs-trigen'; enabled = $true; triggers = @([ordered]@{ guid = 'tg1'; typeId = 'manual'; enabled = $true; config = @{} }, [ordered]@{ guid = 'tg2'; typeId = 'manual'; enabled = $false; config = @{} }); actions = @() })
+    $macros6.Add([ordered]@{ id = 'cs-never'; name = 'cs-never'; enabled = $true; triggers = @(); actions = @() })
+    $macros6.Add([ordered]@{ id = 'cs-never2'; name = 'cs-never2'; enabled = $true; triggers = @(); actions = @() })
+    $macros6.Add((Setter 'cs-clip' @((Act 'copy_clipboard' @{ text = 'SweepClip42' }))))
+    $macros6.Add((Setter 'cs-notif' @((Act 'notification' @{ title = 'MRConstraintNotif'; text = 'cs'; id = '6101' }))))
+    $macros6.Add((Setter 'cs-mode-set' @((Act 'set_mode' @{ mode = 'home' }))))
+    $macros6.Add((Setter 'cs-mode-clear' @((Act 'set_mode' @{ mode = '' }))))
+    $macros6.Add((Setter 'cs-speak' @((Act 'speak' @{ text = 'This is a deliberately long sentence used by the constraint sweep to keep the text to speech engine busy for a while, so that the music active and speaking text constraints can be evaluated while the engine is still talking about several things.' }))))
+    $macros6.Add((Setter 'cs-sw-start' @((Act 'stopwatch' @{ name = 'default'; operation = 'start' }))))
+    $macros6.Add((Setter 'cs-sw-reset' @((Act 'stopwatch' @{ name = 'default'; operation = 'reset' }))))
+    $macros6.Add((Setter 'cs-rec-start' @((Act 'record_audio' @{ operation = 'start'; path = 'recordings/cs.m4a' }))))
+    $macros6.Add((Setter 'cs-rec-stop' @((Act 'record_audio' @{ operation = 'stop' }))))
+    $macros6.Add((Setter 'cs-fab-on' @((Act 'overlay_floating_button' @{ macro_id = 'cs-never'; label = 'MR'; state = 'on' }))))
+    $macros6.Add((Setter 'cs-fab-off' @((Act 'overlay_floating_button' @{ state = 'off' }))))
+    $macros6.Add((Setter 'cs-circle-on' @((Act 'camera_circle' @{ state = 'show' }))))
+    $macros6.Add((Setter 'cs-circle-off' @((Act 'camera_circle' @{ state = 'clear' }))))
+    $macros6.Add((Setter 'cs-drawer' @((Act 'open_drawer' @{}))))
+    $macros6.Add((Setter 'cs-probe' @((Act 'java_script' @{ script = $probe; variable = 'o'; scope = 'local' }))))
+    # ---- 状态类：每个变体一个宏，按探针值判定 ----
+    $stateSpecs = @($catalog.constraints | Where-Object { $_.typeId -like 'state_*' })
+    foreach ($spec in $stateSpecs) {
+        $modeField = $spec.fields | Where-Object { $_.key -eq 'mode' -and $_.options -and (@($_.options | ForEach-Object { $_[0] }) -contains 'on') } | Select-Object -First 1
+        $valueField = $spec.fields | Where-Object { $_.key -eq 'value' } | Select-Object -First 1
+        if ($modeField) { foreach ($o in $modeField.options) { $macros6.Add((CMacro "cs_$($spec.typeId)__$($o[0])" $spec.typeId @{ mode = $o[0] })) } }
+        elseif ($valueField) { foreach ($o in $valueField.options) { $macros6.Add((CMacro "cs_$($spec.typeId)__$($o[0])" $spec.typeId @{ value = $o[0] })) } }
+        else {
+            $macros6.Add((CMacro "cs_$($spec.typeId)__below" $spec.typeId @{ mode = 'below'; level = '999999999' }))
+            $macros6.Add((CMacro "cs_$($spec.typeId)__above" $spec.typeId @{ mode = 'above'; level = '999999999' }))
+        }
+    }
+    # ---- 其余 41 种：应满足 / 应不满足（在对应状态下各调用一次，最后统一判定） ----
+    $macros6.Add((CMacro 'cs_time_range__sat' 'time_range' @{ start = (& $hm $now.AddMinutes(-5)); end = (& $hm $now.AddMinutes(5)) }))
+    $macros6.Add((CMacro 'cs_time_range__unsat' 'time_range' @{ start = (& $hm $now.AddMinutes(120)); end = (& $hm $now.AddMinutes(180)) }))
+    $macros6.Add((CMacro 'cs_day_of_week__sat' 'day_of_week' @{ days = "$dow" }))
+    $macros6.Add((CMacro 'cs_day_of_week__unsat' 'day_of_week' @{ days = "$(& $other $dow 7)" }))
+    $macros6.Add((CMacro 'cs_day_of_month__sat' 'day_of_month' @{ days = "$dom" }))
+    $macros6.Add((CMacro 'cs_day_of_month__unsat' 'day_of_month' @{ days = "$(& $other $dom 31)" }))
+    $macros6.Add((CMacro 'cs_month_of_year__sat' 'month_of_year' @{ months = "$mon" }))
+    $macros6.Add((CMacro 'cs_month_of_year__unsat' 'month_of_year' @{ months = "$(& $other $mon 12)" }))
+    $macros6.Add((CMacro 'cs_sun_position__day' 'sun_position' @{ mode = 'day' }))
+    $macros6.Add((CMacro 'cs_sun_position__night' 'sun_position' @{ mode = 'night' }))
+    $macros6.Add((CMacro 'cs_battery_level__sat' 'battery_level' @{ mode = 'above'; level = '1' }))
+    $macros6.Add((CMacro 'cs_battery_level__unsat' 'battery_level' @{ mode = 'below'; level = '50' }))
+    foreach ($c in 'power_connected', 'screen_on') { $macros6.Add((CMacro "cs_${c}__sat" $c @{})); $macros6.Add((CMacro "cs_${c}__unsat" $c @{})) }
+    $macros6.Add((CMacro 'cs_headphones_connected__unsat' 'headphones_connected' @{}))
+    $macros6.Add((CMacro 'cs_wifi_connected__sat' 'wifi_connected' @{ ssid = 'AndroidWifi' }))
+    $macros6.Add((CMacro 'cs_wifi_connected__unsat' 'wifi_connected' @{ ssid = 'NopeWifi' }))
+    $macros6.Add((CMacro 'cs_bluetooth_enabled__sat' 'bluetooth_enabled' @{}))
+    $macros6.Add((CMacro 'cs_bluetooth_enabled__unsat' 'bluetooth_enabled' @{}))
+    $macros6.Add((CMacro 'cs_foreground_app__sat' 'foreground_app' @{ app = 'com.android.settings' }))
+    $macros6.Add((CMacro 'cs_foreground_app__unsat' 'foreground_app' @{ app = 'dev.niza.macrorestore' }))
+    $macros6.Add((CMacro 'cs_foreground_app__sat2' 'foreground_app' @{ app = 'dev.niza.macrorestore' }))
+    $macros6.Add((CMacro 'cs_foreground_app__unsat2' 'foreground_app' @{ app = 'com.android.settings' }))
+    $macros6.Add((CMacro 'cs_expression__sat' 'expression' @{ expression = '1 == 1' }))
+    $macros6.Add((CMacro 'cs_expression__unsat' 'expression' @{ expression = '1 == 2' }))
+    $macros6.Add((CMacro 'cs_ip_address__sat' 'ip_address' @{ mode = 'prefix'; address = '10.' }))
+    $macros6.Add((CMacro 'cs_ip_address__unsat' 'ip_address' @{ mode = 'prefix'; address = '192.168' }))
+    $macros6.Add((CMacro 'cs_cell_tower__sat' 'cell_tower' @{ ids = '47108' }))
+    $macros6.Add((CMacro 'cs_cell_tower__unsat' 'cell_tower' @{ ids = '1' }))
+    $macros6.Add((CMacro 'cs_macro_running__sat' 'macro_running' @{ macro_id = 'cs-longrun' }))
+    $macros6.Add((CMacro 'cs_macro_running__unsat' 'macro_running' @{ macro_id = 'cs-longrun' }))
+    $macros6.Add((CMacro 'cs_macro_enabled__sat' 'macro_enabled' @{ macro_id = 'cs-enabled' }))
+    $macros6.Add((CMacro 'cs_macro_enabled__unsat' 'macro_enabled' @{ macro_id = 'cs-disabled' }))
+    $macros6.Add((CMacro 'cs_accessibility_service__sat' 'accessibility_service' @{}))
+    $macros6.Add((CMacro 'cs_accessibility_service__unsat' 'accessibility_service' @{}))
+    $macros6.Add((CMacro 'cs_app_enabled__sat' 'app_enabled' @{ app = $victim6 }))
+    $macros6.Add((CMacro 'cs_app_enabled__unsat' 'app_enabled' @{ app = $victim6 }))
+    $macros6.Add((CMacro 'cs_app_installed__sat' 'app_installed' @{ app = 'com.android.settings' }))
+    $macros6.Add((CMacro 'cs_app_installed__unsat' 'app_installed' @{ app = 'com.example.nope' }))
+    $macros6.Add((CMacro 'cs_calendar_busy__sat' 'calendar_busy' @{}))
+    $macros6.Add((CMacro 'cs_calendar_busy__unsat' 'calendar_busy' @{}))
+    $macros6.Add((CMacro 'cs_category_enabled__sat' 'category_enabled' @{ category = 'csA' }))
+    $macros6.Add((CMacro 'cs_category_enabled__unsat' 'category_enabled' @{ category = 'csB' }))
+    $macros6.Add((CMacro 'cs_clipboard_contains__sat' 'clipboard_contains' @{ text = 'SweepClip' }))
+    $macros6.Add((CMacro 'cs_clipboard_contains__unsat' 'clipboard_contains' @{ text = 'NopeClip' }))
+    $macros6.Add((CMacro 'cs_compare_value__sat' 'compare_value' @{ a = '1'; operator = 'equals'; b = '1' }))
+    $macros6.Add((CMacro 'cs_compare_value__unsat' 'compare_value' @{ a = '1'; operator = 'equals'; b = '2' }))
+    $macros6.Add((CMacro 'cs_overlay_visible__sat' 'overlay_visible' @{ tag = 'fab' }))
+    $macros6.Add((CMacro 'cs_overlay_visible__unsat' 'overlay_visible' @{ tag = 'fab' }))
+    $macros6.Add((CMacro 'cs_overlay_visible__sat2' 'overlay_visible' @{ tag = 'camera_circle' }))
+    $macros6.Add((CMacro 'cs_overlay_visible__unsat2' 'overlay_visible' @{ tag = 'camera_circle' }))
+    $macros6.Add((CMacro 'cs_geofence__sat' 'geofence' @{ latitude = '39.9'; longitude = '116.4'; radius = '2000' }))
+    $macros6.Add((CMacro 'cs_geofence__unsat' 'geofence' @{ latitude = '0'; longitude = '0'; radius = '100' }))
+    $macros6.Add((CMacro 'cs_is_rooted__unsat' 'is_rooted' @{}))
+    $macros6.Add((CMacro 'cs_adb_granted__sat' 'adb_granted' @{}))
+    $macros6.Add((CMacro 'cs_adb_granted__unsat' 'adb_granted' @{}))
+    $macros6.Add((CMacro 'cs_keyboard_showing__sat' 'keyboard_showing' @{}))
+    $macros6.Add((CMacro 'cs_keyboard_showing__unsat' 'keyboard_showing' @{}))
+    $macros6.Add((CMacro 'cs_last_run_time__sat' 'last_run_time' @{ macro_id = 'cs-never'; mode = 'within'; minutes = '5' }))
+    $macros6.Add((CMacro 'cs_last_run_time__unsat' 'last_run_time' @{ macro_id = 'cs-never'; mode = 'ago'; minutes = '5' }))
+    $macros6.Add((CMacro 'cs_last_run_time__sat2' 'last_run_time' @{ macro_id = 'cs-never2'; mode = 'ago'; minutes = '1' }))
+    $macros6.Add((CMacro 'cs_last_run_time__unsat2' 'last_run_time' @{ macro_id = 'cs-never2'; mode = 'within'; minutes = '1' }))
+    $macros6.Add((CMacro 'cs_launcher_foreground__sat' 'launcher_foreground' @{}))
+    $macros6.Add((CMacro 'cs_launcher_foreground__unsat' 'launcher_foreground' @{}))
+    $macros6.Add((CMacro 'cs_invocation_method__sat' 'invocation_method' @{ method = 'run_macro' }))
+    $macros6.Add((CMacro 'cs_invocation_method__unsat' 'invocation_method' @{ method = 'trigger' }))
+    $macros6.Add((CMacro 'cs_trigger_that_invoked__sat' 'trigger_that_invoked' @{ trigger_guid = 'g1' }))
+    $macros6.Add((CMacro 'cs_trigger_that_invoked__unsat' 'trigger_that_invoked' @{ trigger_guid = 'zz' }))
+    foreach ($c in 'microphone_recording', 'music_active', 'speaking_text', 'phone_ringing', 'drawer_open', 'quick_tile_pressed', 'work_profile_on', 'device_admin_active', 'camera_circle_showing') {
+        $macros6.Add((CMacro "cs_${c}__sat" $c @{})); $macros6.Add((CMacro "cs_${c}__unsat" $c @{}))
+    }
+    $macros6.Add((CMacro 'cs_mode__sat' 'mode' @{ mode = 'home' }))
+    $macros6.Add((CMacro 'cs_mode__unsat' 'mode' @{ mode = 'away' }))
+    $macros6.Add((CMacro 'cs_notification_present__sat' 'notification_present' @{ match = 'MRConstraintNotif' }))
+    $macros6.Add((CMacro 'cs_notification_present__unsat' 'notification_present' @{ match = 'NopeNotif' }))
+    $macros6.Add((CMacro 'cs_sensor_value__sat' 'sensor_value' @{ sensor = 'acceleration'; mode = 'above'; value = '1' }))
+    $macros6.Add((CMacro 'cs_sensor_value__unsat' 'sensor_value' @{ sensor = 'acceleration'; mode = 'above'; value = '100' }))
+    $macros6.Add((CMacro 'cs_stopwatch__sat' 'stopwatch' @{ name = 'default'; mode = 'below'; seconds = '3600' }))
+    $macros6.Add((CMacro 'cs_stopwatch__unsat' 'stopwatch' @{ name = 'default'; mode = 'above'; seconds = '3600' }))
+    $macros6.Add((CMacro 'cs_system_setting__sat' 'system_setting' @{ namespace = 'system'; key = 'screen_brightness_mode'; value = '0' }))
+    $macros6.Add((CMacro 'cs_system_setting__unsat' 'system_setting' @{ namespace = 'system'; key = 'screen_brightness_mode'; value = '1' }))
+    $macros6.Add((CMacro 'cs_trigger_enabled__sat' 'trigger_enabled' @{ macro_id = 'cs-trigen'; trigger_guid = 'tg1' }))
+    $macros6.Add((CMacro 'cs_trigger_enabled__unsat' 'trigger_enabled' @{ macro_id = 'cs-trigen'; trigger_guid = 'tg2' }))
+    $macros6.Add((CMacro 'cs_usb_tethering__unsat' 'usb_tethering' @{}))
+    $macros6.Add((CMacro 'cs_media_track__unsat' 'media_track' @{ text = 'NopeTrack' }))
+    $macros6.Add((CMacro 'cs_logic__sat' 'logic' @{ a = '1 == 1'; b = '2 == 2'; logic = 'a && b' }))
+    $macros6.Add((CMacro 'cs_logic__unsat' 'logic' @{ a = '1 == 1'; b = '2 == 2'; logic = 'a && !b' }))
+    $macros6.Add((CMacro 'cs_shizuku_available__unsat' 'shizuku_available' @{}))
+    # 快捷图块状态：动作置 on / inactive 后各查一次
+    $macros6.Add((CMacro 'cs_quick_tile_state__sat' 'quick_tile_state' @{ tile = '1'; state = 'on' }))
+    $macros6.Add((CMacro 'cs_quick_tile_state__unsat' 'quick_tile_state' @{ tile = '1'; state = 'inactive' }))
+    $macros6.Add((CMacro 'cs_quick_tile_state__inactive' 'quick_tile_state' @{ tile = '1'; state = 'inactive' }))
+    $macros6.Add((Setter 'cs-tile-on' @((Act 'quick_settings_toggle' @{ tile = '1'; state = 'on' }))))
+    $macros6.Add((Setter 'cs-tile-inactive' @((Act 'quick_settings_toggle' @{ tile = '1'; state = 'inactive' }))))
+    # 设备管理器：dpm remove-active-admin 对非 testOnly 管理器是空操作，注销只能由应用自己调 removeActiveAdmin
+    $macros6.Add((Setter 'cs-dpm-remove' @((Act 'java_script' @{ script = $dpmRemoveScript }))))
+    # 引擎语义：同一宏多实例并行、「取消活动宏」按实例取消、宏级约束的「或」组合
+    $engStart = 'String p = macro.getVariable("eng_started"); int n = (p == null || p.isEmpty()) ? 0 : Integer.parseInt(p); macro.setGlobalVariable("eng_started", String.valueOf(n + 1)); return "ok";'
+    $engDone = 'macro.setGlobalVariable("eng_long_done", "yes"); return "ok";'
+    $engCancel = 'macro.setGlobalVariable("eng_cancel", "yes"); return "ok";'
+    $engOr = 'macro.setGlobalVariable("cs_engine_or", "yes"); return "ok";'
+    $engAnd = 'macro.setGlobalVariable("cs_engine_and", "yes"); return "ok";'
+    $macros6.Add([ordered]@{ id = 'eng-long'; name = 'eng-long'; enabled = $true; triggers = @(); actions = @(
+        (Act 'java_script' @{ script = $engStart; variable = 'o'; scope = 'local' }),
+        (Act 'wait' @{ duration = '20'; unit = 'seconds' }),
+        (Act 'java_script' @{ script = $engDone; variable = 'o'; scope = 'local' })) })
+    $macros6.Add((Setter 'eng-cancel' @((Act 'cancel_active_macro' @{ macro_id = 'eng-long'; scope = 'other' }), (Act 'java_script' @{ script = $engCancel; variable = 'o'; scope = 'local' }))))
+    $macros6.Add([ordered]@{ id = 'eng-or'; name = 'eng-or'; enabled = $true; constraintLogic = 'or'; triggers = @(); constraints = @((Cons 'expression' @{ expression = '1 == 2' }), (Cons 'expression' @{ expression = '2 == 2' })); actions = @((Act 'java_script' @{ script = $engOr; variable = 'o'; scope = 'local' })) })
+    $macros6.Add([ordered]@{ id = 'eng-and'; name = 'eng-and'; enabled = $true; triggers = @(); constraints = @((Cons 'expression' @{ expression = '1 == 2' }), (Cons 'expression' @{ expression = '2 == 2' })); actions = @((Act 'java_script' @{ script = $engAnd; variable = 'o'; scope = 'local' })) })
+    $macros6.Add((CMacro 'cs_pebble_connected__sat' 'pebble_connected' @{ mode = 'disconnected' }))
+    $macros6.Add((CMacro 'cs_pebble_connected__unsat' 'pebble_connected' @{ mode = 'connected' }))
+
+    # ---- 安装与基线状态：亮屏解锁、桌面在前台、WiFi/蓝牙开、接 AC、无障碍开、WRITE_SECURE_SETTINGS 已授予、无日历事件/工作资料/磁贴 ----
+    Adb @('root') | Out-Null; Start-Sleep 3; Adb @('wait-for-device') | Out-Null
+    Adb @('install', '-r', '-g', (Resolve-Path $Apk).Path) | Out-Null
+    Sh "am force-stop $Pkg" | Out-Null
+    Sh "run-as $Pkg rm -f shared_prefs/global_variables.xml files/macros.json" | Out-Null
+    $json6 = Join-Path $Work 'macros-phase6.json'
+    [IO.File]::WriteAllText($json6, ([ordered]@{ version = 1; exportedAt = 0; macros = $macros6 } | ConvertTo-Json -Depth 8), (New-Object System.Text.UTF8Encoding $false))
+    Get-Content $json6 -Raw | & $Adb shell "run-as $Pkg sh -c 'cat > files/macros.json'"
+    Sh "content delete --uri content://com.android.calendar/events; content delete --uri content://com.android.calendar/calendars; for u in `$(pm list users | grep -oE 'UserInfo\{[0-9]+:Work' | grep -oE '[0-9]+'); do pm remove-user `$u 2>/dev/null; done; cmd statusbar remove-tile $Pkg/$Pkg.triggers.QuickTileService1 2>/dev/null; dpm remove-active-admin $Pkg/$Pkg.triggers.AdminReceiver 2>/dev/null; cmd notification allow_listener $Pkg/$Pkg.triggers.NotificationMonitor; appops set $Pkg SYSTEM_ALERT_WINDOW allow; appops set $Pkg WRITE_SETTINGS allow; pm grant $Pkg android.permission.WRITE_SECURE_SETTINGS; pm grant $Pkg android.permission.READ_PHONE_STATE; pm grant $Pkg android.permission.ACCESS_FINE_LOCATION; pm grant $Pkg android.permission.READ_CALENDAR; pm grant $Pkg android.permission.RECORD_AUDIO; pm grant $Pkg android.permission.POST_NOTIFICATIONS; settings put system screen_brightness_mode 0; svc bluetooth enable; cmd location set-location-enabled true; locksettings clear --old 1234 2>/dev/null; input keyevent KEYCODE_HOME" | Out-Null
+    if ((Sh 'cmd wifi status') -notmatch 'Wifi is connected') {
+        Sh 'svc wifi enable' | Out-Null; Start-Sleep 3
+        Sh 'cmd wifi connect-network AndroidWifi open' | Out-Null
+        for ($i = 0; $i -lt 20 -and (Sh 'cmd wifi status') -notmatch 'Wifi is connected'; $i++) { Start-Sleep 2 }
+    }
+    # 无障碍：先关、杀干净进程、再开（活进程里关→开会走一遍「已启用→已禁用→已启用」，见 -StartupAudit 注释）
+    $a11yComponent = "$Pkg/$Pkg.triggers.AccessibilityMonitor"
+    Sh "settings put secure accessibility_enabled 0; settings put secure enabled_accessibility_services null" | Out-Null; Start-Sleep 2
+    Sh "am force-stop $Pkg" | Out-Null; Start-Sleep 1
+    Sh "settings put secure enabled_accessibility_services $a11yComponent; settings put secure accessibility_enabled 1" | Out-Null; Start-Sleep 6
+    Sh 'input keyevent KEYCODE_WAKEUP' | Out-Null; Start-Sleep 1
+    Sh 'input swipe 540 1800 540 600' | Out-Null; Start-Sleep 1
+    Sh "am start -W -n $Pkg/.ui.MainActivity" | Out-Null
+    Start-Sleep 10
+    Assert-DeviceHealthy '启动后'
+    Invoke-Cs 'cs-probe'
+    $probeValues = @{}
+    $m = [regex]::Match((Prefs), '(?s)<string name="csprobe">(.*?)</string>')
+    if ($m.Success) { $body = [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value); foreach ($pair in ($body -split "`n")) { if ($pair -match '^([^=]+)=(.*)$') { $probeValues[$Matches[1]] = $Matches[2].Trim() } } }
+    Write-Output "探针：$($probeValues.Count) 项；daytime=$($probeValues['daytime'])；cell=$($probeValues['cell'])；ip=$($probeValues['ip_address_full'])"
+    # ---- 阶段一：当前状态下应满足 / 应不满足的 ----
+    foreach ($id in 'cs_time_range__sat', 'cs_time_range__unsat', 'cs_day_of_week__sat', 'cs_day_of_week__unsat', 'cs_day_of_month__sat', 'cs_day_of_month__unsat',
+        'cs_month_of_year__sat', 'cs_month_of_year__unsat', 'cs_sun_position__day', 'cs_sun_position__night', 'cs_battery_level__sat', 'cs_battery_level__unsat',
+        'cs_power_connected__sat', 'cs_screen_on__sat', 'cs_headphones_connected__unsat', 'cs_wifi_connected__sat', 'cs_wifi_connected__unsat',
+        'cs_bluetooth_enabled__sat', 'cs_expression__sat', 'cs_expression__unsat', 'cs_compare_value__sat', 'cs_compare_value__unsat', 'cs_ip_address__sat', 'cs_ip_address__unsat',
+        'cs_cell_tower__sat', 'cs_cell_tower__unsat', 'cs_macro_enabled__sat', 'cs_macro_enabled__unsat', 'cs_accessibility_service__sat',
+        'cs_app_installed__sat', 'cs_app_installed__unsat', 'cs_calendar_busy__unsat', 'cs_category_enabled__sat', 'cs_category_enabled__unsat', 'cs_is_rooted__unsat',
+        'cs_adb_granted__sat', 'cs_last_run_time__sat2', 'cs_last_run_time__unsat2', 'cs_invocation_method__sat', 'cs_invocation_method__unsat',
+        'cs_trigger_that_invoked__sat', 'cs_trigger_that_invoked__unsat', 'cs_mode__unsat', 'cs_notification_present__unsat', 'cs_phone_ringing__unsat',
+        'cs_sensor_value__sat', 'cs_sensor_value__unsat', 'cs_stopwatch__unsat', 'cs_system_setting__sat', 'cs_system_setting__unsat', 'cs_trigger_enabled__sat',
+        'cs_trigger_enabled__unsat', 'cs_usb_tethering__unsat', 'cs_media_track__unsat', 'cs_drawer_open__unsat', 'cs_logic__sat', 'cs_logic__unsat',
+        'cs_shizuku_available__unsat', 'cs_quick_tile_pressed__unsat', 'cs_work_profile_on__unsat',
+        'cs_camera_circle_showing__unsat', 'cs_overlay_visible__sat', 'cs_overlay_visible__unsat', 'cs_overlay_visible__sat2', 'cs_overlay_visible__unsat2',
+        'cs_geofence__unsat', 'cs_pebble_connected__sat', 'cs_pebble_connected__unsat', 'cs_app_enabled__sat') { Invoke-Cs $id }
+    # ---- 阶段二：制造状态 ----
+    Invoke-Cs 'cs-never'
+    Invoke-Cs 'cs_last_run_time__sat'; Invoke-Cs 'cs_last_run_time__unsat'
+    Invoke-Macro 'cs-longrun'
+    Invoke-Cs 'cs_macro_running__sat'
+    Start-Sleep 12
+    Invoke-Cs 'cs_macro_running__unsat'
+    Invoke-Cs 'cs-mode-set'
+    Invoke-Cs 'cs_mode__sat'
+    Invoke-Cs 'cs-mode-clear'
+    Invoke-Cs 'cs-sw-start'
+    Invoke-Cs 'cs_stopwatch__sat'
+    Invoke-Cs 'cs-sw-reset'
+    Sh 'cmd notification post -t MRConstraintNotif cs_tag cs' | Out-Null; Start-Sleep 2
+    Invoke-Cs 'cs_notification_present__sat'
+    Adb @('emu', 'gsm', 'call', '5551234') | Out-Null; Start-Sleep 5
+    Invoke-Cs 'cs_phone_ringing__sat'
+    Adb @('emu', 'gsm', 'cancel', '5551234') | Out-Null; Start-Sleep 5
+    Invoke-Cs 'cs_phone_ringing__unsat'
+    Invoke-Cs 'cs-rec-start'; Start-Sleep 3
+    Invoke-Cs 'cs_microphone_recording__sat'
+    Invoke-Cs 'cs-rec-stop'; Start-Sleep 3
+    Invoke-Cs 'cs_microphone_recording__unsat'
+    Invoke-Macro 'cs-speak'; Start-Sleep 4
+    Invoke-Cs 'cs_music_active__sat'; Invoke-Cs 'cs_speaking_text__sat'
+    Start-Sleep 40
+    Invoke-Cs 'cs_music_active__unsat'; Invoke-Cs 'cs_speaking_text__unsat'
+    Invoke-Cs 'cs-fab-on'; Start-Sleep 2
+    Invoke-Cs 'cs_overlay_visible__sat'
+    Invoke-Cs 'cs-fab-off'; Start-Sleep 2
+    Invoke-Cs 'cs_overlay_visible__unsat'
+    Invoke-Cs 'cs-circle-on'; Start-Sleep 2
+    Invoke-Cs 'cs_camera_circle_showing__sat'; Invoke-Cs 'cs_overlay_visible__sat2'
+    Invoke-Cs 'cs-circle-off'; Start-Sleep 2
+    Invoke-Cs 'cs_camera_circle_showing__unsat'; Invoke-Cs 'cs_overlay_visible__unsat2'
+    Invoke-Cs 'cs-drawer'; Start-Sleep 3
+    Invoke-Cs 'cs_drawer_open__sat'
+    Sh 'input keyevent KEYCODE_BACK' | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs_drawer_open__unsat'
+    Sh "am start -W -n $Pkg/.ui.MainActivity" | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs-clip'; Start-Sleep 1
+    Invoke-Cs 'cs_clipboard_contains__sat'; Invoke-Cs 'cs_clipboard_contains__unsat'
+    Invoke-Cs 'cs_foreground_app__sat2'; Invoke-Cs 'cs_foreground_app__unsat2'
+    Invoke-Cs 'cs-tile-on'; Start-Sleep 1
+    Invoke-Cs 'cs_quick_tile_state__sat'
+    Invoke-Cs 'cs_quick_tile_state__unsat'      # 磁贴是 on，约束要 inactive → 不满足
+    Invoke-Cs 'cs-tile-inactive'; Start-Sleep 1
+    Invoke-Cs 'cs_quick_tile_state__inactive'   # 磁贴 inactive，约束 inactive → 满足
+    Sh 'cmd statusbar add-tile dev.niza.macrorestore/.triggers.QuickTileService1' | Out-Null; Start-Sleep 3
+    Sh 'cmd statusbar click-tile dev.niza.macrorestore/.triggers.QuickTileService1' | Out-Null
+    Invoke-Macro 'cs_quick_tile_pressed__sat'
+    Start-Sleep 4
+    Invoke-Cs 'cs_quick_tile_pressed__unsat'
+    Sh 'cmd statusbar remove-tile dev.niza.macrorestore/.triggers.QuickTileService1' | Out-Null
+    Invoke-Cs 'cs-dpm-remove'; Start-Sleep 2
+    Invoke-Cs 'cs_device_admin_active__unsat'   # 已注销 → 不满足
+    Sh "dpm set-active-admin $Pkg/$Pkg.triggers.AdminReceiver" | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs_device_admin_active__sat'     # 已启用 → 满足
+    Invoke-Cs 'cs-dpm-remove'                   # 收尾注销（否则留着影响后面 pm uninstall）
+    Sh 'pm create-user --profileOf 0 --managed Work' | Out-Null; Start-Sleep 2
+    $workId6 = (Sh "pm list users | grep -oE 'UserInfo\{[0-9]+:Work' | grep -oE '[0-9]+' | head -1")
+    Sh "am start-user -w $workId6" | Out-Null; Start-Sleep 6
+    Invoke-Cs 'cs_work_profile_on__sat'
+    Sh "pm remove-user $workId6" | Out-Null
+    Sh 'dumpsys battery unplug' | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs_power_connected__unsat'
+    Sh 'dumpsys battery reset' | Out-Null
+    Sh 'svc bluetooth disable' | Out-Null; Start-Sleep 6
+    Invoke-Cs 'cs_bluetooth_enabled__unsat'
+    Sh 'svc bluetooth enable' | Out-Null
+    Sh 'input keyevent KEYCODE_SLEEP' | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs_screen_on__unsat'
+    Sh 'input keyevent KEYCODE_WAKEUP' | Out-Null; Start-Sleep 2; Sh 'input swipe 540 1800 540 600' | Out-Null; Start-Sleep 2
+    Sh 'input keyevent KEYCODE_HOME' | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs_launcher_foreground__sat'
+    Sh 'am start -W -a android.settings.SETTINGS -f 0x10008000' | Out-Null; Start-Sleep 4   # 清任务重开：否则带回上次留在顶部的搜索页（包名是 com.android.settings.intelligence）
+    Invoke-Cs 'cs_launcher_foreground__unsat'
+    Invoke-Cs 'cs_foreground_app__sat'; Invoke-Cs 'cs_foreground_app__unsat'
+    $tapped = Ui-Tap 'text' 'Search settings'; Start-Sleep 3
+    Invoke-Cs 'cs_keyboard_showing__sat'
+    Sh 'input keyevent KEYCODE_BACK' | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs_keyboard_showing__unsat'
+    Sh "pm disable-user --user 0 $victim6" | Out-Null; Start-Sleep 3
+    Invoke-Cs 'cs_app_enabled__unsat'
+    Sh "pm enable $victim6" | Out-Null; Start-Sleep 3
+    Sh 'pm revoke dev.niza.macrorestore android.permission.WRITE_SECURE_SETTINGS' | Out-Null; Start-Sleep 5
+    Sh "am start -W -n $Pkg/.ui.MainActivity" | Out-Null; Start-Sleep 5
+    Invoke-Cs 'cs_adb_granted__unsat'
+    Sh 'pm grant dev.niza.macrorestore android.permission.WRITE_SECURE_SETTINGS' | Out-Null
+    Sh 'settings put secure enabled_accessibility_services null; settings put secure accessibility_enabled 0' | Out-Null; Start-Sleep 4
+    Invoke-Cs 'cs_accessibility_service__unsat'
+    Sh "settings put secure accessibility_enabled 1; settings put secure enabled_accessibility_services $a11yComponent" | Out-Null; Start-Sleep 5
+    $nowMs = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+    Sh "content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=mr%40local&account_type=LOCAL' --bind account_name:s:mr@local --bind account_type:s:LOCAL --bind name:s:MR --bind calendar_displayName:s:MR --bind ownerAccount:s:mr@local --bind visible:i:1 --bind sync_events:i:1; content insert --uri 'content://com.android.calendar/events?caller_is_syncadapter=true&account_name=mr%40local&account_type=LOCAL' --bind calendar_id:i:1 --bind title:s:MR-CS --bind dtstart:l:$($nowMs - 120000) --bind dtend:l:$($nowMs + 600000) --bind eventTimezone:s:UTC" | Out-Null
+    Start-Sleep 3
+    Invoke-Cs 'cs_calendar_busy__sat'
+    Adb @('emu', 'geo', 'fix', '116.4', '39.9') | Out-Null; Start-Sleep 12
+    Invoke-Cs 'cs_geofence__sat'
+    # 状态类：全部变体各调用一次
+    foreach ($id in @($macros6 | Where-Object { $_.id -like 'cs_state_*' } | ForEach-Object { $_.id })) { Invoke-Cs $id }
+    Sh "content delete --uri content://com.android.calendar/events; content delete --uri content://com.android.calendar/calendars; for u in `$(pm list users | grep -oE 'UserInfo\{[0-9]+:Work' | grep -oE '[0-9]+'); do pm remove-user `$u 2>/dev/null; done; dumpsys battery reset; svc bluetooth enable; cmd statusbar remove-tile dev.niza.macrorestore/.triggers.QuickTileService1 2>/dev/null; input keyevent KEYCODE_HOME" | Out-Null
+    # ---- 引擎语义：同一宏多实例并行、取消活动宏、宏级约束「或」 ----
+    Invoke-Macro 'eng-long'; Start-Sleep 1; Invoke-Macro 'eng-long'; Start-Sleep 3
+    $startedTwice = (Prefs) -match 'name="eng_started">2<'
+    Invoke-Cs 'eng-cancel'; Start-Sleep 2
+    Start-Sleep 20
+    $stillNotDone = -not ((Prefs) -match 'name="eng_long_done"')
+    $results6.Add([pscustomobject]@{ 约束 = '引擎：多实例并行'; 应满足 = 'eng-long 两次启动 → eng_started=2'; 应不满足 = '-'; 满足时触发 = $startedTwice; 不满足时触发 = $false; 结果 = $(if ($startedTwice) { '通过' } else { '✗ 第二次启动被串行化/拒绝' }); 备注 = '原版允许同一宏多个实例并行' })
+    $results6.Add([pscustomobject]@{ 约束 = '引擎：取消活动宏'; 应满足 = 'eng-cancel 取消 eng-long 的其他实例'; 应不满足 = 'eng_long_done 不应出现'; 满足时触发 = [bool](Fired 'eng_cancel'); 不满足时触发 = (-not $stillNotDone); 结果 = $(if ((Fired 'eng_cancel') -and $stillNotDone) { '通过' } else { '✗ 取消后实例仍然跑完了' }); 备注 = '20 秒后仍无 eng_long_done' })
+    Invoke-Cs 'eng-or'; Invoke-Cs 'eng-and'
+    $results6.Add([pscustomobject]@{ 约束 = '引擎：宏级约束或'; 应满足 = 'eng-or（1==2 或 2==2）'; 应不满足 = 'eng-and（与）'; 满足时触发 = [bool](Fired 'cs_engine_or'); 不满足时触发 = [bool](Fired 'cs_engine_and'); 结果 = $(if ((Fired 'cs_engine_or') -and -not (Fired 'cs_engine_and')) { '通过' } else { '✗ 或/与组合不对' }); 备注 = '原版 isConstraintOrCondition' })
+    # ---- 判定 ----
+    Check 'time_range' 'cs_time_range__sat' 'cs_time_range__unsat' "应满足窗口 $(& $hm $now.AddMinutes(-5))–$(& $hm $now.AddMinutes(5))"
+    Check 'day_of_week' 'cs_day_of_week__sat' 'cs_day_of_week__unsat' "今天周$dow"
+    Check 'day_of_month' 'cs_day_of_month__sat' 'cs_day_of_month__unsat' "今天 $dom 号"
+    Check 'month_of_year' 'cs_month_of_year__sat' 'cs_month_of_year__unsat' "本月 $mon 月"
+    if ($probeValues['daytime'] -eq 'true') { Check 'sun_position' 'cs_sun_position__day' 'cs_sun_position__night' '探针 isDaytime=true（39/116）' } else { Check 'sun_position' 'cs_sun_position__night' 'cs_sun_position__day' '探针 isDaytime=false（39/116）' }
+    Check 'battery_level' 'cs_battery_level__sat' 'cs_battery_level__unsat' '模拟器电量 100%'
+    Check 'power_connected' 'cs_power_connected__sat' 'cs_power_connected__unsat' '接 AC 满足 / dumpsys battery unplug 不满足'
+    Check 'screen_on' 'cs_screen_on__sat' 'cs_screen_on__unsat' '亮屏满足 / KEYCODE_SLEEP 不满足'
+    Check-Unsat 'headphones_connected' 'cs_headphones_connected__unsat' '模拟器没有耳机'
+    Check 'wifi_connected' 'cs_wifi_connected__sat' 'cs_wifi_connected__unsat' "探针 wifi=$($probeValues['wifi_enabled'])"
+    Check 'bluetooth_enabled' 'cs_bluetooth_enabled__sat' 'cs_bluetooth_enabled__unsat' ''
+    Check 'expression' 'cs_expression__sat' 'cs_expression__unsat' ''
+    Check 'ip_address' 'cs_ip_address__sat' 'cs_ip_address__unsat' "当前 IP $($probeValues['ip_address_full'])"
+    Check 'cell_tower' 'cs_cell_tower__sat' 'cs_cell_tower__unsat' "探针 $($probeValues['cell'])"
+    Check 'macro_enabled' 'cs_macro_enabled__sat' 'cs_macro_enabled__unsat' ''
+    Check 'accessibility_service' 'cs_accessibility_service__sat' 'cs_accessibility_service__unsat' ''
+    Check 'app_installed' 'cs_app_installed__sat' 'cs_app_installed__unsat' ''
+    Check 'calendar_busy' 'cs_calendar_busy__sat' 'cs_calendar_busy__unsat' '无事件不满足 / 插入进行中的事件满足'
+    Check 'category_enabled' 'cs_category_enabled__sat' 'cs_category_enabled__unsat' ''
+    Check 'clipboard_contains' 'cs_clipboard_contains__sat' 'cs_clipboard_contains__unsat' '本应用前台 copy_clipboard 后'
+    Check 'compare_value' 'cs_compare_value__sat' 'cs_compare_value__unsat' ''
+    Check 'overlay_visible' 'cs_overlay_visible__sat' 'cs_overlay_visible__unsat' 'tag=fab'
+    Check 'overlay_visible' 'cs_overlay_visible__sat2' 'cs_overlay_visible__unsat2' 'tag=camera_circle'
+    Check 'geofence' 'cs_geofence__sat' 'cs_geofence__unsat' 'geo fix 116.4 39.9'
+    Check-Unsat 'is_rooted' 'cs_is_rooted__unsat' 'google_apis 镜像没有 su：只能验未 root 时约束不满足'
+    Check 'adb_granted' 'cs_adb_granted__sat' 'cs_adb_granted__unsat' '授予 / pm revoke WRITE_SECURE_SETTINGS'
+    Check 'keyboard_showing' 'cs_keyboard_showing__sat' 'cs_keyboard_showing__unsat' "设置搜索框（点到=$tapped）"
+    Check 'last_run_time' 'cs_last_run_time__sat' 'cs_last_run_time__unsat' '刚运行过的宏：within 满足、ago 不满足'
+    Check 'last_run_time' 'cs_last_run_time__sat2' 'cs_last_run_time__unsat2' '从未运行的宏：ago 满足、within 不满足'
+    Check 'launcher_foreground' 'cs_launcher_foreground__sat' 'cs_launcher_foreground__unsat' 'HOME 后满足 / 设置在前台不满足'
+    Check 'invocation_method' 'cs_invocation_method__sat' 'cs_invocation_method__unsat' 'INVOKE_MACRO 走 invoked 事件'
+    Check 'trigger_that_invoked' 'cs_trigger_that_invoked__sat' 'cs_trigger_that_invoked__unsat' ''
+    Check 'microphone_recording' 'cs_microphone_recording__sat' 'cs_microphone_recording__unsat' 'record_audio start/stop'
+    Check 'mode' 'cs_mode__sat' 'cs_mode__unsat' 'set_mode home'
+    Check 'music_active' 'cs_music_active__sat' 'cs_music_active__unsat' 'speak 长句期间 / 结束后'
+    Check 'speaking_text' 'cs_speaking_text__sat' 'cs_speaking_text__unsat' 'speak 长句期间 / 结束后'
+    Check 'notification_present' 'cs_notification_present__sat' 'cs_notification_present__unsat' 'cmd notification post（本应用自己发的通知按原版不计）'
+    Check 'phone_ringing' 'cs_phone_ringing__sat' 'cs_phone_ringing__unsat' 'adb emu gsm call / cancel'
+    Check 'sensor_value' 'cs_sensor_value__sat' 'cs_sensor_value__unsat' "加速度探针 $($probeValues['acceleration'])"
+    Check 'stopwatch' 'cs_stopwatch__sat' 'cs_stopwatch__unsat' '刚启动的秒表'
+    Check 'system_setting' 'cs_system_setting__sat' 'cs_system_setting__unsat' 'screen_brightness_mode=0'
+    Check 'trigger_enabled' 'cs_trigger_enabled__sat' 'cs_trigger_enabled__unsat' ''
+    Check-Unsat 'usb_tethering' 'cs_usb_tethering__unsat' '模拟器开不了 USB 共享'
+    Check-Unsat 'media_track' 'cs_media_track__unsat' '模拟器没有媒体应用'
+    Check 'drawer_open' 'cs_drawer_open__sat' 'cs_drawer_open__unsat' 'open_drawer 动作 / BACK'
+    Check 'logic' 'cs_logic__sat' 'cs_logic__unsat' ''
+    Check 'quick_tile_state' 'cs_quick_tile_state__sat' 'cs_quick_tile_state__unsat' '磁贴 on：约束 on 满足 / 约束 inactive 不满足'
+    Check-Sat 'quick_tile_state' 'cs_quick_tile_state__inactive' '磁贴 inactive、约束 inactive 满足'
+    Check 'quick_tile_pressed' 'cs_quick_tile_pressed__sat' 'cs_quick_tile_pressed__unsat' 'click-tile 后立即 / 4 秒后'
+    Check-Unsat 'shizuku_available' 'cs_shizuku_available__unsat' '需要 Shizuku 应用'
+    Check 'work_profile_on' 'cs_work_profile_on__sat' 'cs_work_profile_on__unsat' 'pm create-user --managed Work'
+    Check 'device_admin_active' 'cs_device_admin_active__sat' 'cs_device_admin_active__unsat' '应用自己 removeActiveAdmin 后不满足 / dpm set-active-admin 后满足'
+    Check 'camera_circle_showing' 'cs_camera_circle_showing__sat' 'cs_camera_circle_showing__unsat' ''
+    Check 'pebble_connected' 'cs_pebble_connected__sat' 'cs_pebble_connected__unsat' 'mode=disconnected 在没手表时为真'
+    Check 'foreground_app' 'cs_foreground_app__sat' 'cs_foreground_app__unsat' '设置在前台'
+    Check 'foreground_app' 'cs_foreground_app__sat2' 'cs_foreground_app__unsat2' '本应用在前台'
+    Check 'app_enabled' 'cs_app_enabled__sat' 'cs_app_enabled__unsat' "pm disable-user $victim6 前后"
+    foreach ($spec in $stateSpecs) {
+        $key = $spec.typeId.Substring(6)
+        $ids = @($macros6 | Where-Object { $_.id -like "cs_$($spec.typeId)__*" } | ForEach-Object { $_.id })
+        $fired = @($ids | Where-Object { Fired $_ })
+        $value = $probeValues[$key]
+        if ($ids -contains "cs_$($spec.typeId)__below") {
+            $sat = $fired -contains "cs_$($spec.typeId)__below"; $unsat = $fired -contains "cs_$($spec.typeId)__above"
+            $verdict = if ($sat -and -not $unsat) { '通过' } elseif (-not $sat -and -not $unsat) { "读不到（$value）" } else { '✗ 应不满足的触发了' }
+            $results6.Add([pscustomobject]@{ 约束 = $spec.typeId; 应满足 = 'below 999999999'; 应不满足 = 'above 999999999'; 满足时触发 = $sat; 不满足时触发 = $unsat; 结果 = $verdict; 备注 = "探针 $key=$value" })
+        } else {
+            $expectedId = if ($value -and $value -ne 'null' -and ($ids -contains "cs_$($spec.typeId)__${value}")) { "cs_$($spec.typeId)__${value}" } else { '' }
+            $sat = (-not $expectedId) -or ($fired -contains $expectedId)
+            $unsat = @($fired | Where-Object { $_ -ne $expectedId }).Count -gt 0
+            $verdict = if (-not $expectedId) { "读不到（$value）" } elseif ($sat -and -not $unsat) { '通过' } elseif (-not $sat) { '✗ 应满足的没触发' } else { '✗ 应不满足的触发了' }
+            $results6.Add([pscustomobject]@{ 约束 = $spec.typeId; 应满足 = $(if ($expectedId) { $value } else { '-' }); 应不满足 = '其余取值'; 满足时触发 = $sat; 不满足时触发 = $unsat; 结果 = $verdict; 备注 = "探针 $key=$value" })
+        }
+    }
+    Write-Output ''
+    $results6 | Format-Table -AutoSize | Out-String -Width 190
+    $results6 | Export-Csv -Encoding UTF8 (Join-Path $Work 'phase6-results.csv')
+    $pass6 = @($results6 | Where-Object { $_.结果 -like '通过*' }).Count; $bad6 = @($results6 | Where-Object { $_.结果 -like '✗*' }); $na6 = @($results6 | Where-Object { $_.结果 -like '读不到*' })
+    "通过 $pass6 / $($results6.Count)；✗ $($bad6.Count)：$(($bad6 | ForEach-Object { $_.约束 }) -join ', ')；读不到 $($na6.Count)：$(($na6 | ForEach-Object { $_.约束 }) -join ', ')"
+    Adb @('unroot') | Out-Null
+    exit 0
+}
 
 if ($StartupAudit) {
     # 开机静默审计（2027-01-01）：边沿类触发器每个建「开/关」两版宏，全新安装启动后不做任何刺激等 45 秒，读偏好看哪些自己触发了。
@@ -968,7 +1401,7 @@ $checks = @(
     @{ id = 'sw_idle'; do = { Sh 'dumpsys battery unplug' | Out-Null; Start-Sleep 1; Sh 'dumpsys deviceidle force-idle' | Out-Null }; wait = 5; note = '强制 doze'; after = { Sh 'dumpsys deviceidle unforce' | Out-Null; Sh 'dumpsys battery reset' | Out-Null } }
     @{ id = 'sw_intent'; do = { Sh "am broadcast -a dev.niza.macrorestore.SWEEP --es k v" | Out-Null }; wait = 2; note = '隐式广播（action 按宏配置动态注册）' }
     @{ id = 'sw_notification'; do = { Sh "cmd notification post -t SweepTitle sweeptag SweepBody" | Out-Null }; wait = 3; note = '系统发通知' }
-    @{ id = 'sw_tile'; do = { Sh "cmd statusbar add-tile $Pkg/$Pkg.triggers.QuickTileService; cmd statusbar expand-settings" | Out-Null; Start-Sleep 4; Sh "cmd statusbar click-tile $Pkg/$Pkg.triggers.QuickTileService; cmd statusbar collapse" | Out-Null }; wait = 3; note = '展开快捷设置让磁贴服务绑定后点磁贴' }
+    @{ id = 'sw_tile'; do = { Sh "cmd statusbar add-tile $Pkg/$Pkg.triggers.QuickTileService1; cmd statusbar expand-settings" | Out-Null; Start-Sleep 4; Sh "cmd statusbar click-tile $Pkg/$Pkg.triggers.QuickTileService1; cmd statusbar collapse" | Out-Null }; wait = 3; note = '展开快捷设置让磁贴服务绑定后点磁贴' }
     @{ id = 'sw_location'; do = { Adb @('emu', 'geo', 'fix', '0', '0') | Out-Null; Start-Sleep 3; Adb @('emu', 'geo', 'fix', '-122.0', '37.0') | Out-Null }; wait = 65; note = 'GPS 先挪到远点再回到目标点（边沿触发：设备已在点上时不算进入；定位间隔 1 分钟）' }
     @{ id = 'sw_file'; do = { Sh "run-as $Pkg sh -c 'echo hello > files/sweep-internal.txt'" | Out-Null }; wait = 3; note = '写应用内部文件（触发器配置先于文件存在）' }
     @{ id = 'sw_photo'; do = { $shot = "/sdcard/Pictures/sweep-$([DateTimeOffset]::Now.ToUnixTimeSeconds()).png"; Sh "screencap -p $shot; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://$shot" | Out-Null }; wait = 5; note = '截屏到相册目录并通知媒体库（MediaStore 观察者）' }

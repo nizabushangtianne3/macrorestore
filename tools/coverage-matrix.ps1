@@ -43,7 +43,7 @@ $done = @{
   }
   action = @{
     ToastAction='toast'; NotificationAction='notification'; VibrateAction='vibrate'; SetVariableAction='set_variable'; IfConditionAction='if'; ElseAction='else'; EndIfAction='end_if'
-    LoopAction='repeat_start'; EndLoopAction='repeat_end'; PauseAction='wait'; TerminateRunningAction='stop_macro'; CancelActiveMacroAction='stop_macro'; SetWifiAction='set_wifi_enabled'; SetBluetoothAction='set_bluetooth'
+    LoopAction='repeat_start'; EndLoopAction='repeat_end'; PauseAction='wait'; TerminateRunningAction='stop_macro'; CancelActiveMacroAction='cancel_active_macro'; SetWifiAction='set_wifi_enabled'; SetBluetoothAction='set_bluetooth'
     SetAirplaneModeAction='set_airplane_mode'; SetBrightnessAction='set_brightness'; ScreenOnAction='screen_on'; CameraFlashLightAction='flashlight'; SilentModeVibrateOffAction='ringer_mode'
     ClipboardAction='copy_clipboard'; UpdateClipboardAction='copy_clipboard'; LaunchAppActivityAction='open_app'; OpenWebPageAction='open_url'; SendSMSAction='send_sms'; SpeakTextAction='speak'
     SetVolumeAction='media_volume'; PlaySoundAction='play_tone'; EmptyAction='wait'; ActionBlockAction='run_macro'
@@ -118,7 +118,7 @@ $done = @{
     DrawerStateConstraint='drawer_open'; SpeakingTextConstraint='speaking_text'
     LogicConstraint='logic'
     # 第八批
-    QuickTileStateConstraint='quick_tile_added|quick_tile_pressed'; ShizukuStateConstraint='shizuku_available'; WorkProfileConstraint='work_profile_on'
+    QuickTileStateConstraint='quick_tile_state|quick_tile_pressed'; ShizukuStateConstraint='shizuku_available'; WorkProfileConstraint='work_profile_on'
     CameraCircleShowingConstraint='camera_circle_showing'; PebbleConstraint='pebble_connected'
   }
 }

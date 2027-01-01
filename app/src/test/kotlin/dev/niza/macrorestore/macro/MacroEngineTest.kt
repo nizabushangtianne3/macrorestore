@@ -52,7 +52,7 @@ class MacroEngineTest {
         override fun foregroundPackage() = foreground
     }
 
-    private class RecordingExecutor : ActionExecutor {
+    private open class RecordingExecutor : ActionExecutor {
         val executed = ArrayList<Pair<String, Map<String, String>>>()
         /** 执行当时解析好 {变量} 的 toast 文案——循环结束后 loopIndex 会恢复，不能事后才算。 */
         val resolvedMessages = ArrayList<String>()
@@ -385,7 +385,7 @@ class MacroEngineTest {
     }
 
     @Test
-    fun sameMacroRunsAreSerializedWhileDifferentMacrosRunInParallel() = runTest {
+    fun sameMacroRunsInParallelLikeMacroDroidAndDifferentMacrosToo() = runTest {
         val executor = RecordingExecutor().apply { delayMs = 1_000 }
         val engine = engine(FakeState(), executor)
         val slow = Macro(id = "slow", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "wait")))
@@ -393,15 +393,95 @@ class MacroEngineTest {
         engine.submit(listOf(slow, other))
         engine.fireManual("slow")
         engine.fireManual("slow")
+        runCurrent()
+        assertEquals(2, engine.instanceCount("slow"), "原版 canInvoke 不看是否在运行：同一宏的两个实例并行")
         advanceUntilIdle()
         assertEquals(2, executor.executed.size)
-        assertEquals(1, executor.maxConcurrent, "同一宏的两次触发不能并行")
+        assertEquals(2, executor.maxConcurrent, "同一宏的两次触发并行（原版允许多实例）")
+        assertEquals(0, engine.instanceCount("slow"), "跑完后实例表清空")
+        assertFalse("slow" in engine.running.value)
 
         executor.executed.clear()
         engine.fireManual("slow")
         engine.fireManual("other")
         advanceUntilIdle()
         assertEquals(2, executor.maxConcurrent, "不同宏可以并行")
+    }
+
+    @Test
+    fun cancelActiveMacroCancelsEveryOtherInstance() = runTest {
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val executor = object : RecordingExecutor() {
+            override suspend fun execute(action: Action, context: ExecutionContext): ActionOutcome {
+                executed += action.typeId to action.config
+                // 第一个动作后挂起直到门打开（模拟 wait / 等待触发器）；被取消时协程在这里抛 CancellationException
+                gate.await()
+                return ActionOutcome.OK
+            }
+        }
+        val engine = engine(FakeState(), executor)
+        val slow = Macro(id = "slow", triggers = listOf(Trigger(typeId = "manual")), actions = listOf(Action(typeId = "wait"), Action(typeId = "toast")))
+        engine.submit(listOf(slow))
+        engine.fireManual("slow")
+        engine.fireManual("slow")
+        runCurrent()
+        assertEquals(2, engine.instanceCount("slow"))
+
+        assertEquals(2, engine.cancelMacroInstances("slow"), "「取消活动宏」取消目标宏的全部实例")
+        advanceUntilIdle()
+        assertEquals(0, engine.instanceCount("slow"))
+        assertTrue(engine.running.value.isEmpty())
+        assertEquals(0, executor.executed.count { it.first == "toast" }, "取消后后面的动作不再执行")
+        assertTrue(engine.log.value.any { it.message.contains("已取消") })
+    }
+
+    @Test
+    fun macroConstraintLogicOrRunsWhenAnyConstraintMet() = runTest {
+        val executor = RecordingExecutor()
+        val engine = engine(FakeState(), executor)
+        val never = Constraint(guid = "c1", typeId = "expression", config = mapOf("expression" to "1 == 2"))
+        val always = Constraint(guid = "c2", typeId = "expression", config = mapOf("expression" to "2 == 2"))
+        engine.submit(
+            listOf(
+                Macro(id = "or", constraintLogic = "or", triggers = listOf(Trigger(typeId = "manual")), constraints = listOf(never, always), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "or")))),
+                Macro(id = "and", triggers = listOf(Trigger(typeId = "manual")), constraints = listOf(never, always), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "and")))),
+                Macro(id = "or-none", constraintLogic = "or", triggers = listOf(Trigger(typeId = "manual")), constraints = listOf(never), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "or-none")))),
+                Macro(id = "or-empty", constraintLogic = "or", triggers = listOf(Trigger(typeId = "manual")), constraints = emptyList(), actions = listOf(Action(typeId = "toast", config = mapOf("message" to "or-empty")))),
+            ),
+        )
+        engine.fireManual("or"); engine.fireManual("and"); engine.fireManual("or-none"); engine.fireManual("or-empty")
+        advanceUntilIdle()
+        assertEquals(listOf("or", "or-empty"), executor.executed.map { it.second["message"] }, "或：任一满足就跑；全不满足不跑；没有约束照常跑；与：全部满足才跑")
+        assertTrue(engine.log.value.any { it.message.contains("宏级约束") })
+    }
+
+    @Test
+    fun setVariableSupportsInvertIncrementDecrementAndRandom() = runTest {
+        val executor = RecordingExecutor()
+        val store = InMemoryVariableStore()
+        val engine = engine(FakeState(), executor, store)
+        fun set(name: String, operation: String, value: String = "") = Action(typeId = "set_variable", config = mapOf("name" to name, "scope" to "global", "operation" to operation, "value" to value, "min" to "5", "max" to "7"))
+        engine.submit(
+            listOf(
+                Macro(
+                    id = "v", triggers = listOf(Trigger(typeId = "manual")),
+                    actions = listOf(
+                        set("flag", "set", "false"), set("flag", "invert"),
+                        set("count", "set", "41"), set("count", "increment"), set("count", "increment"), set("count", "decrement"),
+                        set("missing", "increment"),
+                        set("dice", "random"),
+                        set("text", "set", "{count}%"),
+                    ),
+                ),
+            ),
+        )
+        engine.fireManual("v")
+        advanceUntilIdle()
+        assertEquals("true", store.get("flag"), "布尔取反")
+        assertEquals("42", store.get("count"), "整数 +1 +1 -1，结果不带小数点")
+        assertEquals("1", store.get("missing"), "没设过的变量按 0 起算")
+        assertTrue(store.get("dice")!!.toInt() in 5..7, "随机值落在 [min, max] 内：${store.get("dice")}")
+        assertEquals("42%", store.get("text"), "赋值仍支持 {变量}")
     }
 
     @Test

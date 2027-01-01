@@ -1181,7 +1181,7 @@
       "kind": "action",
       "class": "CancelActiveMacroAction",
       "status": "done",
-      "typeId": "stop_macro",
+      "typeId": "cancel_active_macro",
       "reason": null
     },
     {
@@ -3134,7 +3134,7 @@
       "kind": "constraint",
       "class": "QuickTileStateConstraint",
       "status": "done",
-      "typeId": "quick_tile_added|quick_tile_pressed",
+      "typeId": "quick_tile_state|quick_tile_pressed",
       "reason": null
     },
     {

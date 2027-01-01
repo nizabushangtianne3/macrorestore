@@ -36,7 +36,12 @@ class AndroidSystemState(private val context: Context) : SystemState {
     }
 
     override fun isCharging(): Boolean {
-        val status = stickyBattery()?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: return false
+        // 「电源已连接」按插着电源判（原版 PowerConnectedConstraint 同）：只看 status 在模拟器 dumpsys battery unplug 后仍是 CHARGING（2027-01-01 约束扫测抓到）；
+        // 没带 plugged 的旧广播才退回 status
+        val sticky = stickyBattery() ?: return false
+        val plugged = sticky.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1)
+        if (plugged >= 0) return plugged != 0
+        val status = sticky.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
         return status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
     }
 
@@ -94,8 +99,12 @@ class AndroidSystemState(private val context: Context) : SystemState {
 
     override fun accessibilityServiceEnabled(): Boolean = AccessibilityMonitor.instance != null
 
+    // pm disable-user 的状态是 DISABLED_USER（3）不是 DISABLED（2）：只排 DISABLED 会把用户禁用的应用判成「已启用」（2027-01-01 约束扫测抓到）
     override fun appEnabled(packageName: String): Boolean? =
-        runCatching { context.packageManager.getApplicationEnabledSetting(packageName) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED }.getOrNull()
+        runCatching {
+            val setting = context.packageManager.getApplicationEnabledSetting(packageName)
+            setting != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED && setting != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_USER && setting != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USED
+        }.getOrNull()
 
     override fun appInstalled(packageName: String): Boolean? = runCatching { context.packageManager.getPackageInfo(packageName, 0); true }.getOrNull()
 
@@ -194,6 +203,8 @@ class AndroidSystemState(private val context: Context) : SystemState {
 
     override fun deviceAdminActive(): Boolean = Admin.isActive(context)
 
+    override fun quickTileState(index: Int): String? = runCatching { dev.niza.macrorestore.triggers.QuickTiles.state(context, index) }.getOrNull()
+
     override fun pebbleConnected(): Boolean? {
         val resolver = context.contentResolver
         for (authority in listOf("com.getpebble.android.provider.basalt", "com.getpebble.android.provider")) {
@@ -211,8 +222,8 @@ class AndroidSystemState(private val context: Context) : SystemState {
         val manager = context.getSystemService(Context.USAGE_STATS_SERVICE) as? UsageStatsManager ?: return null
         val now = System.currentTimeMillis()
         val stats = runCatching { manager.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, now - 60_000, now) }.getOrNull() ?: return null
-        return stats.filter { it.lastTimeUsed > 0 && it.packageName != context.packageName }
-            .maxByOrNull { it.lastTimeUsed }?.packageName
+        // 不能排除本应用：否则「前台应用为本应用」永远不成立（2027-01-01 约束扫测抓到）
+        return stats.filter { it.lastTimeUsed > 0 }.maxByOrNull { it.lastTimeUsed }?.packageName
     }
 
     private fun stickyBattery(): Intent? = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))

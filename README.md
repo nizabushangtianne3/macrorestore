@@ -55,6 +55,7 @@ Android 自动化应用：**宏 = 触发器（什么时候）+ 动作（做什�
 
 第十三批把剩下没在设备上刺激过的触发器全部过一遍（`tools/device-sweep.ps1 -Phase4`，69 个：`state_*` 家族、按键/快捷方式/分享/链接/文件/NFC 标签/抽屉/设置变化/剪贴板/模式/宏启停/被调用/应用启动/叠层/麦克风/活动识别/解锁失败/天气/最近任务/电源菜单/蓝牙/飞行模式/电源/时间变更/每月某日/日出日落/无障碍开关/键盘/指定 Activity/摇晃/Locale/MCP/引擎恢复）：**65/69 触发**，剩下 4 个全是模拟器环境限制（Android 12 最近任务在 Launcher3、长按电源键不弹全局操作菜单、API 31 模拟器没法经 adb 开省电、camera2 HAL 打不开相机），逐项原因写在结果表备注里。抓到并修掉的真缺陷有 10 处：`day_of_month` 用周几的解析器读「每月几号」（8 号以后全被过滤、闹钟永远排不上）；键盘收起检测不到（无障碍配置没订阅 `typeWindowsChanged`，补上并加打开期间 500 ms 轮询）；`system_setting_changed` 从不派发（观察者按 `uri.host` 判表名，而它永远是 `settings`，改按 `pathSegments[0]`）；`stay_on` 读 System 表（Android 10+ 搬到 Global）、`ambient_display` 三个世代的键「或」起来（旧键让新键为 0 的设备也读成「开」）；没有观察者的开关状态（通话中/已锁定/自动同步/扬声器/铃声模式）只在别的事件碰巧触发时才评估（加 5 秒轮询）；传感器派生的状态（横竖屏/朝向/光线/距离）要等 60 秒轮询（传感器事件到达即重评）；`ACTION_BATTERY_CHANGED` 不重评、`ACTION_POWER_SAVE_MODE_CHANGED` 没注册；清单漏声明 `PACKAGE_USAGE_STATS`（本月流量永远读不到，真机上连授权入口都没有）；设备管理器策略漏 `<watch-login/>`（系统只给声明了它的管理员投递 `ACTION_PASSWORD_FAILED`，「解锁失败」永远收不到）；前台窗口按包名去重把同包不同类的 Activity 事件丢掉（MacroDroid 按 Activity 类名去重；冷启动先来启动窗口再来真正的 Activity，「打开指定 Activity」永远等不到，改为包名变报应用打开/关闭、类名变报 `activity_launched` 并补启动/关闭选项）。环境侧也查清两类会让无障碍类检查假阴性的坏状态：模拟器跑久了 WindowManager 进入 `mCurrentFocus=null` 不再派发窗口事件（只能重启模拟器），刚开机停在锁屏也会 `mCurrentFocus=null`——注入的 `input` 派发不出去，5 秒后 ANR「Application does not have a focused window」把进程杀掉；脚本现在开机后先滑动解锁、焦点为 null 直接终止本轮。另：`am force-stop` 会清掉该应用的 `enabled_accessibility_services`，每次 force-stop 后都要重新关→开无障碍。最终 121 个单元测试全绿。
 
+第十五批把 100 种约束逐个在设备上验证（`tools/device-sweep.ps1 -Phase6`，API 35 模拟器）：每种约束建「应满足 / 应不满足」两个宏（宏级约束 + 「运行 Java 代码」写全局变量），用 `INVOKE_MACRO` 调用（走 `launchMacroById → executeMacro`，宏级约束照常检查），在对应状态下各调用一次、最后读变量判定；59 种状态类按探针（BeanShell 读全部 `SettingSpecs` 当前值）自动判定（开关建开/关两个变体、多值每个取值一个、数值「低于极大/高于极大」），其余 41 种手写配置 + 刺激序列（电源/蓝牙/亮屏/桌面/设置前台/键盘/应用禁用/WRITE_SECURE_SETTINGS 撤销/无障碍/日历/定位/来电/录音/朗读/叠层/抽屉/剪贴板/磁贴/设备管理器/工作资料）；末尾再验引擎语义。终轮 **105/106 行通过**，唯一读不到的是折叠角（非折叠屏模拟器）。抓到并修掉的真缺陷：`app_enabled` 只排 `DISABLED` 漏了 `DISABLED_USER`；没装 Pebble 时 `pebble_connected` 的「已断开」永远为假；`power_connected` 只看 status（模拟器 `dumpsys battery unplug` 后 status 仍是 CHARGING，改按 plugged）；前台应用检测按「可启动」过滤把设置的搜索页（`com.android.settings.intelligence`，无桌面入口）丢掉、前台包名停在上一个应用，且无障碍路径与 UsageStats 兜底都排除本应用。按反编译源码补齐的引擎语义：宏级约束可选「任一满足即可」（原版 `Macro.isConstraintOrCondition`）；同一宏允许多个实例并行（原版 `canInvoke` 不看是否在运行，去掉按宏的 `Mutex`，按实例登记）；「运行宏（等待）」拒绝调用链里已在跑的目标（自己等自己 / A→B→A，原版 `invokeActionsPreventInfiniteLoop`）；「取消活动宏」能取消别的宏的全部/其他实例（原版 `CancelActiveMacroAction`）；「设置变量」补上布尔取反 / 整数 +1 / -1 / 随机值（原版 `SetVariableAction`）；快捷设置磁贴从 1 个固定磁贴改为原版的 3 个可配置磁贴 + 引擎开关磁贴，状态由「设置快捷设置磁贴状态」动作写、「快捷图块状态」约束读（原版 `MacroDroidTileService1~3` / `MacroDroidOnOffTileService` / `SetQuickSettingsStateAction` / `QuickTileStateConstraint`）。扫测脚本本身的坑：`dpm remove-active-admin` 对非 testOnly 管理器是空操作，注销只能由应用自己调 `removeActiveAdmin`（用「运行 Java 代码」动作）；`settings put secure accessibility_enabled 0` 不解绑服务，要清 `enabled_accessibility_services`；`am start -a android.settings.SETTINGS` 会把上次留在顶部的搜索页任务带回前台，要 `-f 0x10008000`；「存在通知」约束按原版不计本应用自己发的通知；布尔类约束的「应不满足」宏只能在状态翻转后调用。128 个单元测试全绿。
 第十四批先修真机闪退：Debug 包装到 Android 15 手机上打开即崩，而 API 31 模拟器上 13 批扫测全绿却查不出——targetSdk≥34 的应用动态注册「不全是系统广播」的 IntentFilter 必须带 `RECEIVER_EXPORTED/RECEIVER_NOT_EXPORTED`，`SystemEventReceiver` 没带，Android 14+ 直接抛 `SecurityException` → `MacroService` 创建失败 → 闪退（拉 `system-images;android-35;google_apis;x86_64` 建 AVD 复现并验证）。随后 Phase 5（`-Phase5`）把前四批没覆盖的 47 种触发器过完：30 种能在模拟器刺激的全部触发（手动/助手/日历/基站/耳机/IP 变化/音乐播停/Pebble/屏幕文字/SIM 变化/飞行/制式/信号/数据/漫游/音量×3/Toast/蓝牙/USB 共享开关/工作资料开关/WiFi 连接断开），19 种（蓝牙设备、BLE 信标、数据短信、邮件、指纹手势、曲目变化、Shizuku、显著运动、折叠角、底座、热点、耳机状态、NFC、手电筒、USB 外设、VPN、Wear×2）写明环境限制；修掉 5 处真缺陷：Pebble 接收器只在 onCreate 注册一次且被紧随其后的重注册注销、`cell_type` 读的变量没人赋值永远「未知」、音量四路只在 60 秒轮询评估、热点开关没人赋值、蜂窝信号按强度等级判在 Android 15 上开关飞行模式都没有边沿（改按原版 `onServiceStateChanged` 的 `STATE_IN_SERVICE`）。再加 `-StartupAudit` 开机静默审计（37 个边沿宏启动后不刺激等 45 秒），抓到并修掉 5 处「开机即误触发」：USB 网络共享已关闭（`TETHER_STATE_CHANGED` 是粘性广播，注册瞬间回放）、蜂窝信号开启（StateMonitor 基线早于电话服务回调）、电量高于（`BATTERY_CHANGED` 粘性回放首次观测即派发）、WiFi 已连接（`registerNetworkCallback` 对现有网络立刻回调）、无障碍服务已启用（每次绑定 `onServiceConnected` 都派发）；原版都是先建基线再比对（`USBTetheringTrigger.lastKnownState`、`BatteryLevelTriggerReceiver.a=-1`、`SignalOnOffTrigger` 的持久化 `lmss`、`AccessibilityServiceStateTrigger` 设置观察者）。终轮只剩基站「进入范围」开机即触发——原版 `CellTowerService` 上一轮小区列表开机为空，是原版行为。125 个单元测试全绿；扫测从此必须含 API 35 镜像。
 
 其他：
@@ -62,7 +63,8 @@ Android 自动化应用：**宏 = 触发器（什么时候）+ 动作（做什�
 - MagicText：文本里写 `{变量}`，来源依次是 `{loop_index}`/`{macro_name}` → 局部变量 → 全局变量 → 触发上下文数据（`{sms_sender}`、`{notif_title}`、`{app_package}`……）→ 内置时间变量（`{year}` `{month}` `{day}` `{hour}` `{minute}` `{weekday_name}` `{date}` `{time}`）。
 - 表达式：`&& || ! ( )` 与 `== != > >= < <=`，如 `{battery_level} <= 20 && {wifi_connected} == true`；字符串比较不分大小写。
 - 边沿触发：电量、WiFi/蓝牙/飞行模式这类状态型触发器只在「不满足→满足」时触发一次。
-- 同一宏的事件串行执行（排队的下一次触发不会并行跑两份），不同宏并行；动作失败记录后继续，不中断宏。
+- 同一宏允许多个实例并行（原版行为），每个实例独立登记；「运行宏（等待）」拒绝调用链里已在跑的目标（自己等自己 / A→B→A 没有尽头）；「取消活动宏」可取消别的宏的全部实例或除自己外的实例；动作失败记录后继续，不中断宏。
+- 宏级约束默认「全部满足」，编辑器里约束 ≥2 个时可切「任一满足即可」（原版 `isConstraintOrCondition`）；动作自带的约束永远是「与」。
 - 运行日志最多保留 300 条，界面里可隐藏调试级。
 - 宏列表存为 `files/macros.json`，支持导入（按 id 合并）与导出。
 
@@ -89,11 +91,11 @@ pwsh -File tools/device-sweep.ps1  # 模拟器系统性扫测（第一批 37 个
 - 飞行模式需要 `WRITE_SECURE_SETTINGS`：`adb shell pm grant dev.niza.macrorestore android.permission.WRITE_SECURE_SETTINGS`。
 - 后台打开应用/网址需要「显示在其他应用上层」。
 
-## 路线图
+## 路线图（与原版仍有的差距）
 
-- 触发器 AND/OR 组合宏、宏「多实例」策略、宏间调用（Run Macro）、动作组（ActionBlock）。
-- 变量类型（整数/小数/字典）、`{变量}` 的更多内置变量、系统设置类动作。
-- 场景（Scene）、桌面小部件、模板库。
+- 变量只有字符串一种类型：整数/小数靠表达式与「设置变量」的 +1/-1/随机值隐式转换，字典/数组由 dictionary/array 动作维护；原版的变量表按类型（布尔/整数/小数/字符串/字典）声明并按类型弹出不同的输入界面。
+- 模板库（MacroDroid 云端模板）、账号同步、Pro 授权、崩溃上报依赖其服务器，不在本工程范围；导入导出是本工程自己的 JSON，不兼容 MacroDroid 的备份文件。
+- 界面是 Compose 自绘（宏列表/编辑器/日志/权限/快捷设置磁贴/抽屉/小部件/磁贴），不是原版 219 个 Activity 的逐屏复刻。
 
 ## 许可
 

@@ -163,18 +163,31 @@ fun MacroEditorScreen(macroId: String, onBack: () -> Unit) {
                     onRemove = { item -> viewModel.remove(ItemKind.Action, item.guid) },
                     onRemoveConstraint = { item, constraint -> viewModel.remove(ItemKind.Constraint, constraint.guid, ConstraintHost.Item(ItemKind.Action, item.guid)) },
                 )
-                2 -> ItemListPanel(
-                    kind = ItemKind.Constraint,
-                    hint = "所有启用的约束都满足，宏才会执行。",
-                    items = macro.constraints,
-                    onAdd = { picker = PickerRequest(ItemKind.Constraint, ConstraintHost.Macro) },
-                    onEdit = { item -> configuring = ConfigRequest(ItemKind.Constraint, item.typeId, item, ConstraintHost.Macro) },
-                    onAddConstraint = null,
-                    onToggle = { item, enabled -> viewModel.setEnabled(ItemKind.Constraint, item.guid, enabled) },
-                    onMove = { item, up -> viewModel.move(ItemKind.Constraint, item.guid, up) },
-                    onRemove = { item -> viewModel.remove(ItemKind.Constraint, item.guid) },
-                    onRemoveConstraint = null,
-                )
+                2 -> Column {
+                    ItemListPanel(
+                        kind = ItemKind.Constraint,
+                        hint = if (macro.constraintLogic == "or") "任一启用的约束满足，宏就会执行（或）。" else "所有启用的约束都满足，宏才会执行（与）。",
+                        items = macro.constraints,
+                        onAdd = { picker = PickerRequest(ItemKind.Constraint, ConstraintHost.Macro) },
+                        onEdit = { item -> configuring = ConfigRequest(ItemKind.Constraint, item.typeId, item, ConstraintHost.Macro) },
+                        onAddConstraint = null,
+                        onToggle = { item, enabled -> viewModel.setEnabled(ItemKind.Constraint, item.guid, enabled) },
+                        onMove = { item, up -> viewModel.move(ItemKind.Constraint, item.guid, up) },
+                        onRemove = { item -> viewModel.remove(ItemKind.Constraint, item.guid) },
+                        onRemoveConstraint = null,
+                    )
+                    // 宏级约束的组合方式（原版 Macro.isConstraintOrCondition）：多个约束时才有「或」的意义
+                    if (macro.constraints.size >= 2) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                        ) {
+                            Text("任一约束满足即可（或）", style = MaterialTheme.typography.bodyMedium)
+                            Switch(checked = macro.constraintLogic == "or", onCheckedChange = { or -> viewModel.update { it.copy(constraintLogic = if (or) "or" else "and") } })
+                        }
+                    }
+                }
                 else -> VariablesPanel(viewModel)
             }
         }

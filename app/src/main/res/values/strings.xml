@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MacroRestore</string>
+    <string name="tile_1">MacroRestore 1</string>
+    <string name="tile_2">MacroRestore 2</string>
+    <string name="tile_3">MacroRestore 3</string>
+    <string name="tile_engine">MacroRestore 引擎开关</string>
     <string name="notification_listener_label">MacroRestore 通知监听</string>
     <string name="accessibility_label">MacroRestore 自动化</string>
     <string name="service_channel_name">自动化引擎</string>

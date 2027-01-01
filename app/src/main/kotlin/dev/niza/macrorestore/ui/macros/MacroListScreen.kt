@@ -61,7 +61,7 @@ import java.time.format.DateTimeFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MacroListScreen(onOpenMacro: (String) -> Unit, onOpenLog: () -> Unit) {
+fun MacroListScreen(onOpenMacro: (String) -> Unit, onOpenLog: () -> Unit, onOpenTiles: () -> Unit) {
     val viewModel = LocalAppViewModel.current
     val macros by viewModel.macros.collectAsStateWithLifecycle()
     val running by viewModel.running.collectAsStateWithLifecycle()
@@ -93,6 +93,7 @@ fun MacroListScreen(onOpenMacro: (String) -> Unit, onOpenLog: () -> Unit) {
                     IconButton(onClick = onOpenLog) { Icon(Icons.Default.History, contentDescription = "运行日志") }
                     IconButton(onClick = { menuOpen = true }) { Icon(Icons.Default.MoreVert, contentDescription = "更多") }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(text = { Text("快捷设置磁贴") }, onClick = { menuOpen = false; onOpenTiles() })
                         DropdownMenuItem(text = { Text("导入 JSON") }, onClick = { menuOpen = false; importLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) })
                         DropdownMenuItem(text = { Text("导出 JSON") }, onClick = {
                             menuOpen = false

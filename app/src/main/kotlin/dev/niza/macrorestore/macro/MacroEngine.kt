@@ -18,9 +18,13 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 enum class LogLevel { Debug, Info, Warn, Error }
@@ -86,10 +90,17 @@ class MacroEngine(
     private val lock = Any()
     private var logCounter = 0L
     private val edgeMemory = HashMap<String, Boolean>()
-    private val macroLocks = ConcurrentHashMap<String, Mutex>()
+    /** 每个宏正在运行的实例（原版允许一个宏同时跑多个实例；「取消活动宏」按实例取消）。 */
+    private val instances = ConcurrentHashMap<String, CopyOnWriteArrayList<MacroInstance>>()
     private val waiters = CopyOnWriteArrayList<Pair<(TriggerContextInfo) -> Boolean, CompletableDeferred<TriggerContextInfo>>>()
     private val namedMutexes = ConcurrentHashMap<String, Mutex>()
     private val lastRun = ConcurrentHashMap<String, Long>()
+
+    private class MacroInstance(val job: Job, val exec: ExecutionContext)
+
+    private class MacroCallStack(val ids: Set<String>) : kotlin.coroutines.AbstractCoroutineContextElement(Key) {
+        companion object Key : kotlin.coroutines.CoroutineContext.Key<MacroCallStack>
+    }
 
     private class RunCounter {
         var run = 0
@@ -112,8 +123,6 @@ class MacroEngine(
         synchronized(lock) {
             val aliveTriggers = macros.flatMap { macro -> macro.triggers.map { "${macro.id}:${it.guid}" } }.toHashSet()
             edgeMemory.keys.retainAll(aliveTriggers)
-            val aliveMacros = macros.map { it.id }.toHashSet()
-            macroLocks.keys.retainAll(aliveMacros)
         }
         macros.filter { other -> before[other.id]?.enabled != null && before[other.id]?.enabled != other.enabled }.forEach { macro ->
             onEvent(
@@ -195,10 +204,10 @@ class MacroEngine(
         dispatch(TriggerContextInfo("engine_paused_changed", variables = mapOf("enabled" to (!value).toString())))
     }
 
-    /** 运行另一个宏（动作「运行宏」）。目标正在运行时返回 null，不等待——调用方若就是它自己会死锁。 */
+    /** 运行另一个宏（动作「运行宏」）。目标不存在、或在当前调用链里已经在跑（自己等自己、A→B→A 没有尽头，原版 invokeActionsPreventInfiniteLoop）返回 null。 */
     suspend fun runMacroById(macroId: String): MacroRunResult? {
         val macro = _macros.value.firstOrNull { it.id == macroId } ?: return null
-        if (macroId in _running.value) return null
+        if (macroId in currentCoroutineContext()[MacroCallStack]?.ids.orEmpty()) return null
         val context = TriggerContextInfo(
             "invoked",
             macroId = macro.id,
@@ -207,10 +216,9 @@ class MacroEngine(
         return executeMacro(macro, macro.triggers.firstOrNull { it.enabled }, context, true)
     }
 
-    /** 「运行宏（不等待）」：目标不存在或正在运行返回 false；否则排进调度立即返回。[source] 记录调用来源（场景/悬浮按钮/通知按钮…）。 */
+    /** 「运行宏（不等待）」：目标不存在返回 false；否则排进调度立即返回（原版允许同一宏多个实例并行，不再因「正在运行」拒绝）。[source] 记录调用来源（场景/悬浮按钮/通知按钮…）。 */
     fun launchMacroById(macroId: String, source: String = "run_macro"): Boolean {
         val macro = _macros.value.firstOrNull { it.id == macroId } ?: return false
-        if (macroId in _running.value) return false
         val context = TriggerContextInfo(
             "invoked",
             macroId = macro.id,
@@ -264,55 +272,100 @@ class MacroEngine(
         context: TriggerContextInfo,
         checkConstraints: Boolean,
     ): MacroRunResult {
-        val mutex = macroLocks.getOrPut(macro.id) { Mutex() }
-        return mutex.withLock {
-            _running.update { it + macro.id }
-            val exec = ExecutionContext(macro, trigger, context, global, state, state.now(), state.zone())
-            exec.onGlobalVariableChanged = { name, value ->
-                scope.launch { dispatch(TriggerContextInfo("variable_changed", variables = mapOf("variable_name" to name, "variable_value" to value))) }
-            }
-            try {
-                val started = exec.startedAt
-                lastRun[macro.id] = started
-                val triggerName = trigger?.let { catalogs.trigger(it.typeId)?.name }
-                val header = buildString {
-                    append("开始执行")
-                    if (triggerName != null) append("（触发：").append(triggerName).append("）")
-                }
-                log(LogLevel.Info, macro, header)
-                if (checkConstraints && !checkConstraints(macro.constraints, exec, macro, "宏级")) {
-                    val result = MacroRunResult(macro.id, triggerName, started, state.now(), 0, emptyList(), skipped = true, reason = "宏级约束不满足")
-                    log(LogLevel.Info, macro, "未执行：宏级约束不满足")
-                    return result
-                }
-                val counter = RunCounter()
-                runRange(macro.actions, exec, 0, macro.actions.size, counter, 0)
-                val finished = state.now()
-                val summary = if (counter.failures.isEmpty()) {
-                    "执行完成：${counter.run} 个动作"
-                } else {
-                    "执行完成：${counter.run} 个动作，${counter.failures.size} 个失败"
-                }
-                log(if (counter.failures.isEmpty()) LogLevel.Info else LogLevel.Warn, macro, summary)
-                scope.launch {
-                    onEvent(
-                        TriggerContextInfo(
-                            "macro_finished",
-                            macroId = macro.id,
-                            variables = mapOf(
-                                "macro_id" to macro.id, "macro_name" to macro.name,
-                                "failures" to counter.failures.size.toString(), "actions_run" to counter.run.toString(),
-                            ),
-                        ),
-                    )
-                }
-                MacroRunResult(macro.id, triggerName, started, finished, counter.run, counter.failures.toList())
-            } finally {
-                exec.onFinish.forEach { runCatching(it) }
-                _running.update { it - macro.id }
-            }
+        // 原版允许一个宏同时跑多个实例（canInvoke 不看是否正在运行），这里不再按宏加互斥锁串行化；
+        // 每个运行中的实例登记在表里，「取消活动宏」动作按实例取消（取消协程 + 置 cancelled 标志）。
+        val exec = ExecutionContext(macro, trigger, context, global, state, state.now(), state.zone())
+        val instance = MacroInstance(currentCoroutineContext().job, exec)
+        instances.getOrPut(macro.id) { CopyOnWriteArrayList() } += instance
+        _running.update { it + macro.id }
+        try {
+            // 调用链：本宏 + 触发它的宏（run_macro 等待）……，供 runMacroById 拒绝自等待
+            val stack = currentCoroutineContext()[MacroCallStack]?.ids.orEmpty() + macro.id
+            return withContext(MacroCallStack(stack)) { runInstance(macro, trigger, context, checkConstraints, exec) }
+        } catch (e: CancellationException) {
+            log(LogLevel.Info, macro, "已取消：实例被「取消活动宏」或调用方终止")
+            throw e
+        } finally {
+            exec.onFinish.forEach { runCatching(it) }
+            instances[macro.id]?.let { list -> list -= instance; if (list.isEmpty()) instances.remove(macro.id, list) }
+            _running.update { current -> if (instances[macro.id]?.isEmpty() != false) current - macro.id else current }
         }
     }
+
+    private suspend fun runInstance(
+        macro: Macro,
+        trigger: Trigger?,
+        context: TriggerContextInfo,
+        checkConstraints: Boolean,
+        exec: ExecutionContext,
+    ): MacroRunResult {
+        exec.onGlobalVariableChanged = { name, value ->
+            scope.launch { dispatch(TriggerContextInfo("variable_changed", variables = mapOf("variable_name" to name, "variable_value" to value))) }
+        }
+        val started = exec.startedAt
+        lastRun[macro.id] = started
+        val triggerName = trigger?.let { catalogs.trigger(it.typeId)?.name }
+        val header = buildString {
+            append("开始执行")
+            if (triggerName != null) append("（触发：").append(triggerName).append("）")
+        }
+        log(LogLevel.Info, macro, header)
+        if (checkConstraints && !checkMacroConstraints(macro, exec)) {
+            val result = MacroRunResult(macro.id, triggerName, started, state.now(), 0, emptyList(), skipped = true, reason = "宏级约束不满足")
+            log(LogLevel.Info, macro, "未执行：宏级约束不满足")
+            return result
+        }
+        val counter = RunCounter()
+        runRange(macro.actions, exec, 0, macro.actions.size, counter, 0)
+        val finished = state.now()
+        val summary = if (counter.failures.isEmpty()) {
+            "执行完成：${counter.run} 个动作"
+        } else {
+            "执行完成：${counter.run} 个动作，${counter.failures.size} 个失败"
+        }
+        log(if (counter.failures.isEmpty()) LogLevel.Info else LogLevel.Warn, macro, summary)
+        scope.launch {
+            onEvent(
+                TriggerContextInfo(
+                    "macro_finished",
+                    macroId = macro.id,
+                    variables = mapOf(
+                        "macro_id" to macro.id, "macro_name" to macro.name,
+                        "failures" to counter.failures.size.toString(), "actions_run" to counter.run.toString(),
+                    ),
+                ),
+            )
+        }
+        return MacroRunResult(macro.id, triggerName, started, finished, counter.run, counter.failures.toList())
+    }
+
+    /** 宏级约束：[Macro.constraintLogic] 为 or 时任一启用的约束满足即可（原版 isConstraintOrCondition）；and 时全部满足。 */
+    private fun checkMacroConstraints(macro: Macro, exec: ExecutionContext): Boolean {
+        if (macro.constraintLogic != "or") return checkConstraints(macro.constraints, exec, macro, "宏级")
+        val enabled = macro.constraints.filter { it.enabled }
+        if (enabled.isEmpty()) return true
+        val met = enabled.any { constraint ->
+            val info = catalogs.constraint(constraint.typeId)
+            if (info == null) false else runCatching { info.evaluate(constraint, exec) }.getOrElse { false }
+        }
+        if (!met) log(LogLevel.Info, macro, "未执行：宏级约束（或）全都不满足")
+        return met
+    }
+
+    /** 数值转字符串：整数值不带小数点（整数 +1/-1 不变成 "3.0"）。 */
+    private fun formatNumber(value: Double): String = if (value.isFinite() && value == Math.floor(value)) value.toLong().toString() else value.toString()
+
+    /** 「取消活动宏」：取消 [macroId] 的全部运行实例，[except] 指向的实例除外（「仅其他实例」）。返回取消的实例数。 */
+    fun cancelMacroInstances(macroId: String, except: ExecutionContext? = null): Int {
+        val targets = instances[macroId]?.filter { it.exec !== except } ?: return 0
+        targets.forEach { instance ->
+            instance.exec.cancelled = true
+            instance.job.cancel(CancellationException("cancelled by cancel_active_macro"))
+        }
+        return targets.size
+    }
+
+    fun instanceCount(macroId: String): Int = instances[macroId]?.size ?: 0
 
     /** 「等待触发器」：把匹配器挂到事件总线上，直到事件到来或超时；宏被取消时由调用方的协程取消兜底。 */
     suspend fun awaitEvent(timeoutMs: Long, matcher: (TriggerContextInfo) -> Boolean): TriggerContextInfo? {
@@ -486,7 +539,22 @@ class MacroEngine(
                         counter.fail("${info.name}：变量名为空")
                         log(LogLevel.Error, exec.macro, "✗ ${info.name}：变量名为空")
                     } else {
-                        val value = exec.magic(action.string("value"))
+                        val operation = action.string("operation", "set")
+                        // 原版 SetVariableAction 除了直接赋值还有：布尔「取反」、整数「+1」「-1」、「随机值 min -> max」（2027-01-01 对照反编译源码补齐）
+                        val value = when (operation) {
+                            "invert" -> if (exec.resolve(name)?.equals("true", ignoreCase = true) == true) "false" else "true"
+                            "increment", "decrement" -> {
+                                val current = exec.resolve(name)?.trim()?.toDoubleOrNull() ?: 0.0
+                                formatNumber(if (operation == "increment") current + 1 else current - 1)
+                            }
+                            "random" -> {
+                                val min = exec.magic(action.string("min")).trim().toDoubleOrNull() ?: 0.0
+                                val max = exec.magic(action.string("max")).trim().toDoubleOrNull() ?: min
+                                if (min == Math.floor(min) && max == Math.floor(max)) min.toLong() + kotlin.random.Random.nextLong((max - min).toLong() + 1)
+                                else min + kotlin.random.Random.nextDouble() * (max - min)
+                            }
+                            else -> exec.magic(action.string("value"))
+                        }.toString()
                         exec.setVariable(action.string("scope", "local"), name, value)
                         log(LogLevel.Debug, exec.macro, "✓ ${info.name}：$name = $value")
                     }

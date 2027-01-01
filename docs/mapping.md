@@ -10,7 +10,7 @@
 | ActivityRecognitionTrigger | 活动识别 | `user_activity` | 用户活动变化 |
 | AirplaneModeTrigger | 飞行模式已更改 | `airplane_mode_on|airplane_mode_off` | 状态规格 |
 | AndroidWearTrigger | Android Wear (Wear OS) | `wear_message` | 手表发来消息（Wear OS） |
-| AppActivityLaunchedTrigger | 应用 Activity 启动/关闭 | `app_activity_launched` | 打开指定 Activity |
+| AppActivityLaunchedTrigger | 应用 Activity 启动/关闭 | `app_activity_launched` | 指定 Activity 启动/关闭 |
 | AppEnabledTrigger | 应用启用/停用 | `app_enabled_changed` | 应用被启用/禁用 |
 | ApplicationInstalledRemovedTrigger | 应用安装/卸载/更新 | `app_installed|app_removed` | 状态规格 |
 | ApplicationLaunchedTrigger | 应用启动/关闭 | `app_opened` | 应用打开 |
@@ -176,7 +176,7 @@
 | BubbleNotificationAction | 显示气泡通知 | `overlay_bubble` | 气泡通知 |
 | CameraFlashLightAction | 手电筒 开/关 | `flashlight` | 手电筒 |
 | CameraNotificationCircleAction | 摄像头通知圆环 | `camera_circle` | 相机圈（挖孔摄像头环形叠层/进度环） |
-| CancelActiveMacroAction | 取消宏动作 | `stop_macro` | 停止当前宏 |
+| CancelActiveMacroAction | 取消宏动作 | `cancel_active_macro` | 取消活动宏 |
 | CaptureNextClickXYAction | 捕获下一次点击坐标 (X, Y) | `capture_next_click_xy` | 捕获下一次点击坐标 |
 | CarModeAction | 驾驶模式 | `car_mode` | 进入/退出车载模式 |
 | ChangeKeyboardAction | 输入法 - 设置默认 | `set_keyboard` | 切换输入法 |
@@ -347,7 +347,7 @@
 | SetNotificationBarIconAction | 设置通知栏按钮图标 | `set_status_bar_icon` | 切换常驻通知图标 |
 | SetNotificationSoundAction | 设置通知提示音 | `set_ringtone` | 设置铃声 |
 | SetPriorityMode | 免打扰 / 优先模式 | `set_priority_mode` | 状态规格 |
-| SetQuickSettingsStateAction | 配置快捷设置图块 | `quick_settings_toggle` | 点按快捷设置磁贴 |
+| SetQuickSettingsStateAction | 配置快捷设置图块 | `quick_settings_toggle` | 设置快捷设置磁贴状态 |
 | SetRingtoneAction | 配置来电铃声 | `set_ringtone` | 设置铃声 |
 | SetScreenTimeoutAction | 设置屏幕超时时间 | `set_screen_timeout` | 状态规格 |
 | SetVariableAction | 设置变量 | `set_variable` | 设置变量 |
@@ -460,7 +460,7 @@
 | PhoneRingingConstraint | 电话响铃中 | `phone_ringing` | 电话正在响铃 |
 | PriorityModeConstraint | 优先模式 / 请勿打扰 | `state_priority_mode` | 状态规格 |
 | ProximitySensorConstraint | 距离传感器 | `state_proximity` | 状态规格 |
-| QuickTileStateConstraint | 快捷图块状态 | `quick_tile_added|quick_tile_pressed` | 状态规格 |
+| QuickTileStateConstraint | 快捷图块状态 | `quick_tile_state|quick_tile_pressed` | 状态规格 |
 | RoamingOnOffConstraint | 漫游已启用 | `state_roaming` | 状态规格 |
 | ScreenOnOffConstraint | 屏幕开启/关闭 | `screen_on` | 屏幕已点亮 |
 | SensorValueConstraint | 传感器数值 | `sensor_value` | 传感器高于/低于 |

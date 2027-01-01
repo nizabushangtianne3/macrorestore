@@ -17,6 +17,7 @@ class MacroControlActions(private val ctx: ActionContext) : ActionHandler {
     override suspend fun handle(action: Action, exec: ExecutionContext): ActionOutcome? =
         when (action.typeId) {
             "run_macro" -> runMacro(action, exec)
+            "cancel_active_macro" -> cancelActiveMacro(action, exec)
             "set_macro_enabled" -> setMacroEnabled(action, exec)
             "delete_macro" -> deleteMacro(action, exec)
             "disable_macrodroid" -> {
@@ -55,15 +56,30 @@ class MacroControlActions(private val ctx: ActionContext) : ActionHandler {
         if (target.isBlank()) return ActionOutcome.failure("未选择要运行的宏")
         if (action.string("wait", "true") == "false") {
             return if (ctx.engine.launchMacro(target)) ActionOutcome(true, "已排进调度，不等待")
-            else ActionOutcome.failure("目标宏不存在或正在运行：$target")
+            else ActionOutcome.failure("目标宏不存在：$target")
         }
         if (target == exec.macro.id) return ActionOutcome.failure("不能等待自己结束（会死锁）；请改选「不等待」")
-        val result = ctx.engine.runMacro(target) ?: return ActionOutcome.failure("目标宏不存在或正在运行：$target")
+        val result = ctx.engine.runMacro(target) ?: return ActionOutcome.failure("目标宏不存在：$target")
         return when {
             result.skipped -> ActionOutcome(false, "目标宏未执行：${result.reason}")
             result.failures.isNotEmpty() -> ActionOutcome(false, "目标宏执行了 ${result.actionsRun} 个动作，${result.failures.size} 个失败：${result.failures.first()}")
             else -> ActionOutcome(true, "目标宏执行了 ${result.actionsRun} 个动作")
         }
+    }
+
+    /**
+     * 「取消活动宏」（原版 CancelActiveMacroAction）：取消目标宏还没执行的动作。宏留空 = 本宏；
+     * scope=all 取消包括本实例在内的全部实例（本实例走到下一个动作前就停），scope=other 只取消其他实例、本实例继续。
+     */
+    private fun cancelActiveMacro(action: Action, exec: ExecutionContext): ActionOutcome {
+        val target = exec.magic(action.string("macro_id")).trim().ifBlank { exec.macro.id }
+        val includeCurrent = action.string("scope", "all") == "all"
+        if (ctx.engine.macroEnabled(target) == null) return ActionOutcome.failure("宏不存在：$target")
+        // 本实例不取消协程（取消后这条动作的说明就没了），只置 cancelled 标志，引擎在下一个动作前停下；其他实例直接取消协程
+        val except = if (target == exec.macro.id) exec else null
+        val count = ctx.engine.cancelMacroInstances(target, except)
+        val message = "已取消「$target」的 $count 个其他实例"
+        return if (target == exec.macro.id && includeCurrent) ActionOutcome.cancel("$message，并终止本实例的后续动作") else ActionOutcome(true, message)
     }
 
     private fun setMacroEnabled(action: Action, exec: ExecutionContext): ActionOutcome {

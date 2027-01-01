@@ -13,6 +13,7 @@ import androidx.navigation.navArgument
 import dev.niza.macrorestore.ui.editor.MacroEditorScreen
 import dev.niza.macrorestore.ui.log.LogScreen
 import dev.niza.macrorestore.ui.macros.MacroListScreen
+import dev.niza.macrorestore.ui.tiles.QuickTilesScreen
 
 val LocalAppViewModel = staticCompositionLocalOf<AppViewModel> { error("AppViewModel not provided") }
 
@@ -27,7 +28,11 @@ fun MacroRestoreApp(startOnLog: Boolean = false) {
                 MacroListScreen(
                     onOpenMacro = { id -> navController.navigate("macro/$id") },
                     onOpenLog = { navController.navigate("log") },
+                    onOpenTiles = { navController.navigate("tiles") },
                 )
+            }
+            composable("tiles") {
+                QuickTilesScreen(onBack = { navController.popBackStack() })
             }
             composable(
                 route = "macro/{id}",

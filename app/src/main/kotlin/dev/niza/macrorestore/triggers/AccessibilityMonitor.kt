@@ -86,7 +86,7 @@ class AccessibilityMonitor : AccessibilityService() {
 
     private fun onWindowState(event: AccessibilityEvent) {
         val packageName = event.packageName?.toString() ?: return
-        if (packageName == this.packageName) return
+        // 本应用自己的窗口也要记进前台（原版前台应用检测包含 MacroDroid 自己）：否则「前台应用为本应用」永远不成立（2027-01-01 约束扫测抓到）
         val className = event.className?.toString().orEmpty()
         if (className.contains("Recents", ignoreCase = true) || className.contains("Overview", ignoreCase = true)) {
             AppGraph.graph(this).dispatch(TriggerContextInfo("recent_apps"))
@@ -104,9 +104,9 @@ class AccessibilityMonitor : AccessibilityService() {
         }
         // 输入法自己的窗口事件不看（键盘开关由 checkKeyboard 按窗口类型判定）
         if (isInputMethod(packageName)) return
-        // 桌面不一定「可启动」：Pixel 系列的 NexusLauncherActivity 在清单里是 disabled，getLaunchIntentForPackage 返回 null（模拟器实测），
-        // 按可启动过滤会把回桌面当成「没有应用在前台」，前一个应用就永远等不到 closed。所以 HOME 角色的桌面也算有效前台。
-        if (packageName in IGNORED_PACKAGES || !(isLaunchable(packageName) || isLauncher(packageName))) return
+        // 任何应用的 Activity 窗口都算前台（原版用 UsageStats 看 MOVE_TO_FOREGROUND，不分可不可启动）：原来按「可启动」过滤，
+        // 设置的搜索页（com.android.settings.intelligence，没有 LAUNCHER 入口）在前台时前台包名一直停在上一个应用（2027-01-01 约束扫测抓到）
+        if (packageName in IGNORED_PACKAGES) return
         val graph = AppGraph.graph(this)
         windowStateTransitions(packageName, className, lastForegroundPackage, lastActivityClass).forEach { graph.dispatch(it) }
         lastForegroundPackage = packageName
@@ -308,14 +308,6 @@ class AccessibilityMonitor : AccessibilityService() {
         val stroke = GestureDescription.StrokeDescription(path, 0, durationMs)
         return dispatchGesture(GestureDescription.Builder().addStroke(stroke).build(), null, null)
     }
-
-    private fun isLaunchable(packageName: String): Boolean =
-        packageManager.getLaunchIntentForPackage(packageName) != null
-
-    private fun isLauncher(packageName: String): Boolean =
-        runCatching {
-            packageManager.resolveActivity(android.content.Intent(android.content.Intent.ACTION_MAIN).addCategory(android.content.Intent.CATEGORY_HOME), 0)?.activityInfo?.packageName
-        }.getOrNull() == packageName
 
     companion object {
         /** 无障碍服务上一次已知状态；null = 还没有基线。 */

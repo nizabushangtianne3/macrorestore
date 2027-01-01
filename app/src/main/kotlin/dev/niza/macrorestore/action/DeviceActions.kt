@@ -152,15 +152,12 @@ class DeviceActions(private val ctx: ActionContext) : ActionHandler {
         return ActionOutcome(true, if (on) "麦克风已静音（对本应用的录音/通话生效）" else "麦克风已取消静音")
     }
 
-    private suspend fun quickSettings(action: Action, exec: ExecutionContext): ActionOutcome {
-        val service = AccessibilityMonitor.instance ?: return missingAccessibility()
-        if (!service.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_NOTIFICATIONS)) return ActionOutcome.failure("无法展开通知栏")
-        delay(800)
-        val label = exec.magic(action.string("label"))
-        val clicked = service.clickByText(label)
-        delay(400)
-        runCatching { ctx.context.sendBroadcast(Intent(Intent.ACTION_CLOSE_SYSTEM_DIALOGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-        return if (clicked) ActionOutcome(true, "已点按磁贴「$label」") else ActionOutcome.failure("快捷设置里没有找到「$label」")
+    private fun quickSettings(action: Action, exec: ExecutionContext): ActionOutcome {
+        val index = exec.magic(action.string("tile", "1")).trim().toIntOrNull() ?: 1
+        val state = exec.magic(action.string("state", "on")).trim()
+        if (!dev.niza.macrorestore.triggers.QuickTiles.setState(ctx.context, index, state)) return ActionOutcome.failure("磁贴或状态不合法：磁贴 $index 状态 $state")
+        val name = when (state) { "on" -> "开"; "inactive" -> "未激活"; else -> "关" }
+        return ActionOutcome(true, "磁贴 $index（${dev.niza.macrorestore.triggers.QuickTiles.label(ctx.context, index)}）已置为「$name」")
     }
 
     private fun hotspot(action: Action): ActionOutcome {

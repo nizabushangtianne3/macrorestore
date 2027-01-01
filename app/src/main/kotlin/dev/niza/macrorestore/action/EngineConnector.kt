@@ -1,6 +1,7 @@
 package dev.niza.macrorestore.action
 
 import dev.niza.macrorestore.macro.Macro
+import dev.niza.macrorestore.macro.ExecutionContext
 import dev.niza.macrorestore.macro.MacroEngine
 import dev.niza.macrorestore.triggers.TriggerContextInfo
 
@@ -50,6 +51,9 @@ interface EngineConnector {
     /** 直接派发一个事件（「设置模式」等动作要触发对应触发器）。 */
     fun dispatchEvent(event: TriggerContextInfo)
 
+    /** 「取消活动宏」：取消目标宏的全部运行实例，[except] 指向的实例除外（「仅其他实例」）。返回取消的实例数。 */
+    fun cancelMacroInstances(macroId: String, except: ExecutionContext?): Int = 0
+
     fun setMinLogLevel(level: String)
 }
 
@@ -94,6 +98,8 @@ class EngineBridge(
     override fun importMacros(json: String) = import(json)
 
     override fun dispatchEvent(event: TriggerContextInfo) = engine.onEvent(event)
+
+    override fun cancelMacroInstances(macroId: String, except: ExecutionContext?) = engine.cancelMacroInstances(macroId, except)
 
     override fun setMinLogLevel(level: String) {
         runCatching { engine.minLogLevel = dev.niza.macrorestore.macro.LogLevel.valueOf(level.uppercase()) }

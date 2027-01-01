@@ -24,6 +24,8 @@ data class Macro(
     val triggers: List<Trigger> = emptyList(),
     val actions: List<Action> = emptyList(),
     val constraints: List<Constraint> = emptyList(),
+    /** 宏级约束的组合方式：and = 全部满足；or = 任一满足（原版 Macro.isConstraintOrCondition）。 */
+    val constraintLogic: String = "and",
     val variables: List<MacroVariable> = emptyList(),
     val createdAt: Long = 0L,
     val updatedAt: Long = 0L,

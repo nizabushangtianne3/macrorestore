@@ -39,6 +39,14 @@ object ActionCatalog {
         ActionInfo(typeId = "repeat_end", name = "Repeat 结束", category = "control_flow", icon = "🔁", controlFlow = ControlFlow.RepeatEnd, searchTerms = listOf("循环", "loop")),
         ActionInfo(typeId = "stop_macro", name = "停止当前宏", category = "control_flow", icon = "⏹", controlFlow = ControlFlow.Stop, searchTerms = listOf("停止", "终止", "stop", "cancel")),
         ActionInfo(
+            typeId = "cancel_active_macro", name = "取消活动宏", category = "control_flow", icon = "🛑",
+            fields = listOf(
+                FieldSpec("macro_id", "宏（留空=本宏）", FieldType.Macro),
+                FieldSpec("scope", "实例", FieldType.Choice(listOf(ChoiceOption("all", "全部实例（含本实例）"), ChoiceOption("other", "仅其他实例（本实例继续）"))), default = "all"),
+            ),
+            searchTerms = listOf("取消", "活动", "宏", "实例", "cancel", "active"),
+        ),
+        ActionInfo(
             typeId = "wait", name = "等待", category = "control_flow", icon = "⏳",
             fields = listOf(
                 FieldSpec("duration", "时长", FieldType.Number, default = "5", required = true),
@@ -146,7 +154,10 @@ object ActionCatalog {
             typeId = "set_variable", name = "设置变量", category = "variables", icon = "📝",
             fields = listOf(
                 FieldSpec("name", "变量名", FieldType.Text, required = true),
+                FieldSpec("operation", "操作", FieldType.Choice(listOf(ChoiceOption("set", "赋值"), ChoiceOption("invert", "布尔取反"), ChoiceOption("increment", "整数 +1"), ChoiceOption("decrement", "整数 -1"), ChoiceOption("random", "随机值"))), default = "set"),
                 FieldSpec("value", "值", FieldType.Text, required = true, help = "支持 {变量}，如 {battery_level}%"),
+                FieldSpec("min", "随机最小值", FieldType.Text, default = "0"),
+                FieldSpec("max", "随机最大值", FieldType.Text, default = "100"),
                 FieldSpec("scope", "作用域", FieldType.Choice(listOf(ChoiceOption("local", "局部（仅本宏）"), ChoiceOption("global", "全局"))), default = "local"),
             ),
             controlFlow = ControlFlow.SetVariable,
@@ -277,7 +288,15 @@ object ActionCatalog {
         ActionInfo(typeId = "set_keyboard", name = "切换输入法", category = "device", icon = "⌨️", fields = listOf(FieldSpec("ime_id", "输入法 ID（设置里查看，如 com.example/.IME）", FieldType.Text, required = true)), searchTerms = listOf("输入法", "键盘", "ime", "keyboard")),
         ActionInfo(typeId = "show_volume_popup", name = "显示音量面板", category = "media", icon = "🔊", fields = listOf(FieldSpec("stream", "音量流", FieldType.Choice(listOf(ChoiceOption("media", "媒体"), ChoiceOption("ring", "铃声"), ChoiceOption("notification", "通知"), ChoiceOption("alarm", "闹钟"))), default = "media")), searchTerms = listOf("音量", "面板", "volume")),
         ActionInfo(typeId = "mute_mic", name = "静音麦克风", category = "media", icon = "🎙️", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("麦克风", "静音", "microphone")),
-        ActionInfo(typeId = "quick_settings_toggle", name = "点按快捷设置磁贴", category = "device", icon = "🔲", fields = listOf(FieldSpec("label", "磁贴文字", FieldType.Text, required = true)), searchTerms = listOf("快捷设置", "磁贴", "quick settings")),
+        // 原版 SetQuickSettingsStateAction：把某个快捷图块置为 开/关/未激活（原来做成用无障碍去点磁贴文字，不是这个语义）
+        ActionInfo(
+            typeId = "quick_settings_toggle", name = "设置快捷设置磁贴状态", category = "device", icon = "🔲",
+            fields = listOf(
+                FieldSpec("tile", "磁贴", FieldType.Choice(listOf(ChoiceOption("1", "磁贴 1"), ChoiceOption("2", "磁贴 2"), ChoiceOption("3", "磁贴 3"))), default = "1"),
+                FieldSpec("state", "状态", FieldType.Choice(listOf(ChoiceOption("on", "开"), ChoiceOption("off", "关"), ChoiceOption("inactive", "未激活"))), default = "on"),
+            ),
+            searchTerms = listOf("快捷设置", "磁贴", "图块", "quick settings", "tile"),
+        ),
         ActionInfo(typeId = "toggle_hotspot", name = "开关 WiFi 热点", category = "connectivity", icon = "📡", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("热点", "hotspot", "tethering")),
         ActionInfo(typeId = "toggle_nfc", name = "开关 NFC", category = "connectivity", icon = "📶", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("NFC")),
         ActionInfo(typeId = "set_mobile_data", name = "开关移动数据", category = "connectivity", icon = "📶", fields = listOf(FieldSpec.onOffToggle), searchTerms = listOf("数据", "流量", "data")),

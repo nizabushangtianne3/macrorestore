@@ -90,6 +90,9 @@ interface SystemState {
 
     /** Pebble 手表是否已连接（经 Pebble 官方应用的 state 提供者；没装则 null）。 */
     fun pebbleConnected(): Boolean? = null
+
+    /** 快捷设置磁贴 [index]（1 起）的状态：on / off / inactive；不知道返回 null。 */
+    fun quickTileState(index: Int): String? = null
 }
 
 /** 全局变量存储：跨宏共享、重启后仍在。 */
