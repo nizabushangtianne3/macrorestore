@@ -46,6 +46,8 @@ class MacroService : android.app.Service() {
     private var extraMonitors: dev.niza.macrorestore.triggers.ExtraMonitors? = null
     private var recordingCallback: AudioManager.AudioRecordingCallback? = null
     private val dataSmsReceivers = ArrayList<BroadcastReceiver>()
+    private val pebbleReceivers = ArrayList<Pair<String, BroadcastReceiver>>()
+    private var pebbleUuids: Set<String> = emptySet()
     private val intentReceivers = ArrayList<BroadcastReceiver>()
     private var intentActions: Set<String> = emptySet()
     private var bluetoothDeviceReceiver: BroadcastReceiver? = null
@@ -57,12 +59,12 @@ class MacroService : android.app.Service() {
         startForegroundNotification()
         val graph = AppGraph.graph(this)
         receiver = SystemEventReceiver(graph::dispatch).also { it.register(this) }
+        // StateMonitor 先起：它的首次 refreshAll 给各状态读基线，之后电话/传感器回调经 requestRefresh 才能构成边沿
+        stateMonitor = dev.niza.macrorestore.triggers.StateMonitor(this, graph::dispatch).also { it.start() }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
-            val fineLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
-            callMonitor = CallMonitor(getSystemService(TelephonyManager::class.java), graph::dispatch, hasFineLocation = fineLocation).also { it.start() }
+            callMonitor = CallMonitor(getSystemService(TelephonyManager::class.java), graph::dispatch).also { it.start() }
         }
         registerWifiCallback(graph)
-        stateMonitor = dev.niza.macrorestore.triggers.StateMonitor(this, graph::dispatch).also { it.start() }
         startExtraMonitors(graph)
         startRecordingCallback(graph)
         startWebhookServer()
@@ -75,8 +77,8 @@ class MacroService : android.app.Service() {
         val scope = CoroutineScope(Dispatchers.Main.immediate)
         widgetScope = scope
         scope.launch {
-            // 宏列表一变就重新对齐按配置动态注册的接收器（指定 Intent 广播 / 数据短信端口），新增触发器不用重启服务
-            graph.engine.macros.collect { registerIntentReceivers(graph); registerDataSmsReceivers(graph) }
+            // 宏列表一变就重新对齐按配置动态注册的接收器（指定 Intent 广播 / 数据短信端口 / Pebble 消息），新增触发器不用重启服务
+            graph.engine.macros.collect { registerIntentReceivers(graph); registerDataSmsReceivers(graph); registerPebbleReceivers(graph) }
         }
         scope.launch {
             var previous: Set<String> = emptySet()
@@ -108,6 +110,7 @@ class MacroService : android.app.Service() {
         widgetScope?.cancel()
         recordingCallback?.let { runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(it) } }
         dataSmsReceivers.forEach { runCatching { unregisterReceiver(it) } }
+        pebbleReceivers.forEach { runCatching { unregisterReceiver(it.second) } }
         intentReceivers.forEach { runCatching { unregisterReceiver(it) } }
         bluetoothDeviceReceiver?.let { runCatching { unregisterReceiver(it) } }
         super.onDestroy()
@@ -160,17 +163,27 @@ class MacroService : android.app.Service() {
         }
     }
 
-    /** Pebble AppMessage：每个配置了的 UUID 一个动态接收器（PebbleKit 的 action 是 RECEIVE_<uuid>）。 */
+    /**
+     * Pebble AppMessage：每个配置了的 UUID 一个动态接收器（PebbleKit 的 action 是 RECEIVE_<uuid>）。
+     * 原来只在 onCreate 注册一次且塞进 dataSmsReceivers，紧接着 registerDataSmsReceivers 清列表时把它注销了（扫测抓到：广播入队 0 个接收器）；
+     * 现在独立列表、按 UUID 集合去重，宏列表变化时重注册。
+     */
     private fun registerPebbleReceivers(graph: AppGraph) {
-        graph.engine.macros.value.flatMap { it.triggers }.filter { it.enabled && it.typeId == "pebble_message" }
+        val wanted = graph.engine.macros.value.flatMap { it.triggers }.filter { it.enabled && it.typeId == "pebble_message" }
             .mapNotNull { it.config["uuid"]?.trim()?.takeIf { uuid -> uuid.isNotEmpty() } }
             .distinct()
+            .toSet()
+        if (wanted == pebbleUuids) return
+        pebbleReceivers.forEach { runCatching { unregisterReceiver(it.second) } }
+        pebbleReceivers.clear()
+        pebbleUuids = wanted
+        wanted
             .forEach { uuid ->
                 runCatching {
                     val receiver = dev.niza.macrorestore.triggers.PebbleMessageReceiver()
                     // Pebble 应用发的自定义广播不是系统广播，Android 14+（targetSdk≥34）必须声明导出，否则注册抛 SecurityException
                     androidx.core.content.ContextCompat.registerReceiver(this, receiver, IntentFilter("com.getpebble.action.RECEIVE_$uuid"), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
-                    dataSmsReceivers += receiver
+                    pebbleReceivers += uuid to receiver
                 }
             }
     }
@@ -232,11 +245,22 @@ class MacroService : android.app.Service() {
 
     private fun registerWifiCallback(graph: AppGraph) {
         val manager = getSystemService(ConnectivityManager::class.java)
+        // registerNetworkCallback 会对当前已满足条件的网络立刻回调一次 onAvailable：这是「现状」不是「变化」。
+        // 原版 WifiConnectionTriggerReceiver 只收网络状态变化广播，开机不会触发；这里先记下注册前的连接状态，首个回调与之相同就不派发，否则 WiFi 连着时每次开机都误触发「WiFi 已连接」
+        // 基线按「有没有 WiFi 网络」判（与回调的触发条件一致），不能按默认网络判：没有外网的 WiFi 不会成为默认网络，但回调照样会来
+        @Suppress("DEPRECATION")
+        var connectedAtRegistration: Boolean? = manager.allNetworks.any { network ->
+            manager.getNetworkCapabilities(network)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+        }
+        // 基线偶发读不到刚注册、还在校验的 WiFi 网络（Android 15 模拟器审计抓到一次）：注册后 3 秒内的首个回调就是系统补发的现状（主线程启动期拥堵时回调可能排队），一并视为回放
+        val registeredAt = android.os.SystemClock.elapsedRealtime()
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 // 事件里明确带上连接状态：刚连上时 INTERNET 能力可能还没校验完，500 ms 后读实时状态会读成"未连接"（模拟器实测）
                 val variables = mapOf("wifi_connected" to "true", "wifi_ssid" to (graph.state.wifiSsid() ?: ""))
-                mainHandler.postDelayed({ graph.dispatch(TriggerContextInfo("wifi_state", variables = variables)) }, 500L)
+                val replay = connectedAtRegistration == true || android.os.SystemClock.elapsedRealtime() - registeredAt < WIFI_REPLAY_WINDOW_MS
+                connectedAtRegistration = null
+                mainHandler.postDelayed({ if (!replay) graph.dispatch(TriggerContextInfo("wifi_state", variables = variables)) }, 500L)
             }
 
             override fun onLost(network: Network) {
@@ -251,6 +275,7 @@ class MacroService : android.app.Service() {
     companion object {
         const val ACTION_STOP = "dev.niza.macrorestore.STOP_ENGINE"
         private const val NOTIFICATION_ID = 1
+        private const val WIFI_REPLAY_WINDOW_MS = 3_000L
 
         fun start(context: Context) {
             ContextCompat.startForegroundService(context, Intent(context, MacroService::class.java))

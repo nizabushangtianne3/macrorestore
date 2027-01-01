@@ -192,6 +192,11 @@ class AccessibilityMonitor : AccessibilityService() {
     }
 
     private fun dispatchState(enabled: Boolean) {
+        // 原版 AccessibilityServiceStateTrigger 是设置表观察者，只在用户切换无障碍开关时比对触发；服务每次绑定都会回调 onServiceConnected，
+        // 没有基线就会每次开机都误触发「无障碍服务已启用」。首次观测只建基线，之后只在状态变化时派发（绑定/解绑落在不同实例上，所以记在伴生对象里）
+        val previous = lastEnabledState
+        lastEnabledState = enabled
+        if (previous == null || previous == enabled) return
         runCatching { AppGraph.graph(this).dispatch(TriggerContextInfo("accessibility_state", variables = mapOf("enabled" to enabled.toString()))) }
     }
 
@@ -313,6 +318,10 @@ class AccessibilityMonitor : AccessibilityService() {
         }.getOrNull() == packageName
 
     companion object {
+        /** 无障碍服务上一次已知状态；null = 还没有基线。 */
+        @Volatile
+        private var lastEnabledState: Boolean? = null
+
         @Volatile
         var instance: AccessibilityMonitor? = null
             private set

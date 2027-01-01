@@ -20,6 +20,8 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
 
     fun register(context: Context) {
         registeredAt = SystemClock.uptimeMillis()
+        // 粘性广播的回放代表的是「现状」不是「变化」：注册前先把 USB 网络共享/热点的现状记成基线（见 onReceive 的 TETHER_STATE_CHANGED 分支）
+        lastUsbTethering = usbTetheringNow(context)
         // 两个过滤器分开注册：声明了 data scheme 的过滤器不匹配没有 data 的 Intent，混在一起会让亮屏/电量/解锁全部收不到（模拟器实测）。
         // Android 14+ 目标应用注册「不全是系统广播」的过滤器必须显式声明 exported/not exported，否则 SecurityException → 服务创建失败 → 打开即闪退
         // （真机 Android 15 实测；API 31 模拟器不查这条，扫测一直没暴露）。这些广播都来自系统或别的应用，用 EXPORTED。
@@ -60,11 +62,16 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
                 if (state == 1 || state == 3) dispatch(TriggerContextInfo("nfc_state", variables = mapOf("nfc" to if (state == 3) "on" else "off")))
             }
             "android.net.conn.TETHER_STATE_CHANGED" -> {
-                val tethered = intent.getStringArrayExtra("tetherArray")?.toList().orEmpty()
-                val usb = tethered.any { it.startsWith("rndis") || it.startsWith("usb") || it.startsWith("ncm") }
+                val tethered = tetheredInterfaces(intent)
+                val usb = tethered.any { isUsbTetherInterface(it) }
                 // 非_usb 的共享接口就是 WiFi 热点（ap0/wlan1/softap0…）：热点开关没有别的公开信号，这里顺带更新 StateMonitor.hotspotOn
-                dev.niza.macrorestore.triggers.StateMonitor.hotspotOn = tethered.any { !(it.startsWith("rndis") || it.startsWith("usb") || it.startsWith("ncm")) }
+                dev.niza.macrorestore.triggers.StateMonitor.hotspotOn = tethered.any { !isUsbTetherInterface(it) }
                 dev.niza.macrorestore.triggers.StateMonitor.requestRefresh()
+                // 原版 USBTetheringTrigger：注册前先读一次基线 lastKnownState，之后只在变化时触发。这条是粘性广播，注册瞬间会回放一次，
+                // 没有基线就会每次开机都误触发「USB 网络共享已关闭」（Android 15 模拟器实测）
+                val previous = lastUsbTethering
+                lastUsbTethering = usb
+                if (previous != null && previous == usb) return
                 dispatch(TriggerContextInfo("tethering_state", variables = mapOf("usb" to usb.toString(), "interfaces" to tethered.joinToString(","))))
             }
             "android.telephony.action.CARRIER_CONFIG_CHANGED" -> dispatch(TriggerContextInfo("sim_changed"))
@@ -76,9 +83,12 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
                 val percent = if (raw >= 0 && scale > 0) raw * 100 / scale else -1
                 val status = intent.getIntExtra(BatteryManager.EXTRA_STATUS, -1)
                 val charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
-                if (percent == lastBatteryPercent && charging == lastCharging) return
+                // 原版 BatteryLevelTriggerReceiver：首次观测只建基线（不触发），之后只在电量数值变化时评估。
+                // 这条是粘性广播，注册瞬间回放的那次若直接派发，「电量高于 X%」每次开机都会误触发
+                val levelChanged = lastBatteryPercent >= 0 && percent != lastBatteryPercent
                 lastBatteryPercent = percent
                 lastCharging = charging
+                if (!levelChanged) return
                 dispatch(
                     TriggerContextInfo(
                         "battery_changed",
@@ -105,6 +115,38 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
         private const val STICKY_GRACE_MS = 800L
         private const val POWER_PRESS_WINDOW_MS = 3500L
 
+        /** USB 网络共享上一次已知状态；null = 还没有基线（对应原版 USBTetheringTrigger.lastKnownState）。internal 供测试直接置基线。 */
+        @Volatile
+        internal var lastUsbTethering: Boolean? = null
+
+        private const val TETHER_STATE_CHANGED = "android.net.conn.TETHER_STATE_CHANGED"
+
+        fun isUsbTetherInterface(name: String): Boolean = name.startsWith("rndis") || name.startsWith("usb") || name.startsWith("ncm")
+
+        /**
+         * 共享中的接口列表。系统发的 tetherArray 是 ArrayList<String>（Android 14+ 还可能是懒解包的 LazyValue，getStringArrayExtra 会读成 null 并打
+         * 「expected String[] but value was a Parcel$LazyValue」警告），shell 的 am broadcast --esa 发的是 String[]，两种都认。
+         */
+        fun tetheredInterfaces(intent: Intent): List<String> {
+            intent.getStringArrayListExtra("tetherArray")?.let { return it }
+            intent.getStringArrayExtra("tetherArray")?.let { return it.toList() }
+            @Suppress("DEPRECATION")
+            (intent.getExtras()?.get("tetherArray") as? Array<*>)?.mapNotNull { it?.toString() }?.let { return it }
+            return emptyList()
+        }
+
+        /** 当前 USB 网络共享是否开着：原版反射 ConnectivityManager.getTetheredIfaces（隐藏 API，新系统可能被拦）；读不到就从粘性广播的现状里取。 */
+        private fun usbTetheringNow(context: Context): Boolean? {
+            val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE)
+            val reflected = runCatching { manager?.javaClass?.getDeclaredMethod("getTetheredIfaces")?.invoke(manager) as? Array<*> }.getOrNull()
+            if (reflected != null) return reflected.any { isUsbTetherInterface(it.toString()) }
+            return stickyTetherState(context)?.let { tetheredInterfaces(it).any { iface -> isUsbTetherInterface(iface) } }
+        }
+
+        /** 注册一个空接收器只为拿到粘性广播里的现状（registerReceiver 返回最近的粘性 Intent），不会留下注册。 */
+        private fun stickyTetherState(context: Context): Intent? =
+            runCatching { androidx.core.content.ContextCompat.registerReceiver(context, null, IntentFilter(TETHER_STATE_CHANGED), androidx.core.content.ContextCompat.RECEIVER_EXPORTED) }.getOrNull()
+
         fun filter() = IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON)
             addAction(Intent.ACTION_SCREEN_OFF)
@@ -116,7 +158,7 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
             addAction(Intent.ACTION_BATTERY_CHANGED)
             addAction(Intent.ACTION_USER_PRESENT)
             addAction("android.nfc.action.ADAPTER_STATE_CHANGE")
-            addAction("android.net.conn.TETHER_STATE_CHANGED")
+            addAction(TETHER_STATE_CHANGED)
             addAction("android.telephony.action.CARRIER_CONFIG_CHANGED")
         }
 

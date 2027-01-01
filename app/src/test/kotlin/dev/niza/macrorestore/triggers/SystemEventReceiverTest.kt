@@ -63,18 +63,45 @@ class SystemEventReceiverTest {
     }
 
     @Test
-    fun batteryOnlyDispatchesWhenLevelOrChargingChanges() {
+    fun batteryLevelIsAnEdgeOnLevelChangesOnly() {
+        // 原版 BatteryLevelTriggerReceiver：首次观测只建基线（BATTERY_CHANGED 是粘性广播，注册瞬间的回放不是「变化」），之后只在电量数值变化时派发；
+        // 充电状态变化走 StateMonitor 的 battery_charging 开关类触发器，不在这里
         fun battery(level: Int, charging: Boolean) = Intent(Intent.ACTION_BATTERY_CHANGED)
             .putExtra(BatteryManager.EXTRA_LEVEL, level)
             .putExtra(BatteryManager.EXTRA_SCALE, 100)
             .putExtra(BatteryManager.EXTRA_STATUS, if (charging) BatteryManager.BATTERY_STATUS_CHARGING else BatteryManager.BATTERY_STATUS_DISCHARGING)
 
-        receiver.onReceive(context, battery(50, false))
-        receiver.onReceive(context, battery(50, false))
-        receiver.onReceive(context, battery(50, true))
-        receiver.onReceive(context, battery(49, true))
+        receiver.onReceive(context, battery(50, false)) // 首次观测：基线
+        receiver.onReceive(context, battery(50, true)) // 只是充电状态变了，电量没变
+        receiver.onReceive(context, battery(49, true)) // 电量变化
+        receiver.onReceive(context, battery(49, true)) // 重复
 
-        assertEquals(listOf("50" to "false", "50" to "true", "49" to "true"), events.map { it.variables["battery_level"]!! to it.variables["battery_charging"]!! })
+        assertEquals(listOf("49" to "true"), events.map { it.variables["battery_level"]!! to it.variables["battery_charging"]!! })
         assertEquals("battery_changed", events.first().eventType)
+    }
+
+    @Test
+    fun tetheringStickyReplayIsABaselineNotAnEdge() {
+        // 2027-01-01 Android 15 模拟器实测：TETHER_STATE_CHANGED 是粘性广播，注册瞬间回放一次，没有基线就每次开机都误触发「USB 网络共享已关闭」
+        fun tether(interfaces: List<String>) = Intent("android.net.conn.TETHER_STATE_CHANGED").putStringArrayListExtra("tetherArray", ArrayList(interfaces))
+        SystemEventReceiver.lastUsbTethering = false
+        receiver.onReceive(context, tether(emptyList()))
+        assertEquals(emptyList<TriggerContextInfo>(), events)
+        receiver.onReceive(context, tether(listOf("rndis0")))
+        assertEquals(listOf("true"), events.map { it.variables["usb"] })
+        receiver.onReceive(context, tether(listOf("rndis0")))
+        assertEquals(1, events.size)
+        receiver.onReceive(context, tether(listOf("wlan1")))
+        assertEquals(listOf("true", "false"), events.map { it.variables["usb"] })
+        assertEquals("wlan1", events.last().variables["interfaces"])
+        SystemEventReceiver.lastUsbTethering = null
+    }
+
+    @Test
+    fun tetherArrayReadsBothArrayListAndStringArray() {
+        // 系统发的是 ArrayList<String>（Android 14+ 可能是懒解包值，getStringArrayExtra 读成 null），shell 的 --esa 是 String[]
+        assertEquals(listOf("rndis0"), SystemEventReceiver.tetheredInterfaces(Intent().putStringArrayListExtra("tetherArray", arrayListOf("rndis0"))))
+        assertEquals(listOf("wlan1", "ap0"), SystemEventReceiver.tetheredInterfaces(Intent().putExtra("tetherArray", arrayOf("wlan1", "ap0"))))
+        assertTrue(SystemEventReceiver.tetheredInterfaces(Intent()).isEmpty())
     }
 }

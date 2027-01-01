@@ -7,6 +7,8 @@ param(
     [switch]$Phase2,
     [switch]$Phase3,
     [switch]$Phase4,
+    [switch]$Phase5,
+    [switch]$StartupAudit,
     [switch]$SkipBoot
 )
 $ErrorActionPreference = 'Continue'
@@ -49,6 +51,24 @@ function Unlock-Device([string]$Pin = '') {
     if ($focusLine -match 'mCurrentFocus=null') { Write-Warning "解锁后焦点仍为 null（$focusLine）：窗口状态事件不会派发，界面类检查会假阴性" }
     $inputFocus = Sh "dumpsys input | grep -A1 'FocusedWindows:' | tail -1"
     if ($inputFocus -notmatch 'name=') { Write-Warning "InputDispatcher 的 FocusedWindows 为空（$inputFocus）：input tap/swipe/keyevent 送不到任何窗口，界面类检查会假阴性；重启模拟器" }
+}
+function Ui-HasFocus { $f = Sh "dumpsys window | grep -m1 mCurrentFocus"; return ($f -notmatch 'mCurrentFocus=null') }
+function Assert-DeviceHealthy([string]$stage) {
+    $focusLine = Sh "dumpsys window | grep -m1 mCurrentFocus"
+    if ($focusLine -match 'mCurrentFocus=null') { Write-Output "[$stage] 焦点为 null（$focusLine），终止本轮，不产出假结果；重启模拟器后再跑"; Adb @('unroot') | Out-Null; exit 2 }
+    $inputFocus = Sh "dumpsys input | grep -A1 'FocusedWindows:' | tail -1"
+    if ($inputFocus -notmatch 'name=') { Write-Output "[$stage] InputDispatcher 的 FocusedWindows 为空（$inputFocus），终止本轮，不产出假结果；重启模拟器后再跑"; Adb @('unroot') | Out-Null; exit 2 }
+}
+# uiautomator 找节点（text= 或 content-desc= 精确匹配）并点中心；返回是否点到
+function Ui-Tap([string]$attr, [string]$value, [int]$times = 1) {
+    Sh 'uiautomator dump /sdcard/ui.xml >/dev/null 2>&1' | Out-Null
+    $xml = (Sh 'cat /sdcard/ui.xml') -join ''
+    $esc = [regex]::Escape($value)
+    $m = [regex]::Match($xml, "<node[^>]*$attr=`"$esc`"[^>]*?bounds=`"\[(\d+),(\d+)\]\[(\d+),(\d+)\]`"")
+    if (-not $m.Success) { return $false }
+    $x = [int](([int]$m.Groups[1].Value + [int]$m.Groups[3].Value) / 2); $y = [int](([int]$m.Groups[2].Value + [int]$m.Groups[4].Value) / 2)
+    for ($i = 0; $i -lt $times; $i++) { Sh "input tap $x $y" | Out-Null; Start-Sleep -Milliseconds 400 }
+    return $true
 }
 
 $hmNow = [datetime]::ParseExact((Sh 'date +%H:%M'), 'HH:mm', $null)
@@ -613,6 +633,240 @@ if ($Phase4) {
     # 恢复系统状态
     Sh "settings put system screen_brightness 120; settings put system screen_brightness_mode 0; settings put system screen_off_timeout 60000; settings put global stay_on_while_plugged_in 0; settings put secure doze_always_on 0; settings put secure screensaver_enabled 0; settings put system vibrate_when_ringing 0; settings put secure location_mode 3; cmd power set-mode 0; dumpsys battery reset; cmd notification set_dnd off; svc bluetooth enable; svc wifi enable; cmd location set-location-enabled true; locksettings clear --old 1234; input keyevent KEYCODE_HOME" | Out-Null
     Sh "cmd alarm set-time $($timeBefore * 1000)" | Out-Null
+    Adb @('unroot') | Out-Null
+    exit 0
+}
+
+
+if ($StartupAudit) {
+    # 开机静默审计（2027-01-01）：边沿类触发器每个建「开/关」两版宏，全新安装启动后不做任何刺激等 45 秒，读偏好看哪些自己触发了。
+    # 抓到过：USB 网络共享已关闭（TETHER_STATE_CHANGED 是粘性广播，注册瞬间回放）、蜂窝信号开启（StateMonitor 基线早于电话服务回调，
+    # 等级 -1 读成「关」）、电量高于（BATTERY_CHANGED 粘性回放首次观测即派发）、WiFi 已连接（registerNetworkCallback 对现有网络立刻回调）、
+    # 无障碍服务已启用（每次绑定 onServiceConnected 都派发）。基站「进入范围」开机即触发是原版行为（CellTowerService 上一轮小区列表开机为空），不算缺陷。
+    $Work = 'D:\Codex\work\macrorestore-startup'
+    New-Item -ItemType Directory -Force -Path $Work | Out-Null
+    Adb @('install', '-r', '-g', (Resolve-Path $Apk).Path) | Out-Null
+    Sh "am force-stop $Pkg" | Out-Null
+    Sh "run-as $Pkg rm -f shared_prefs/global_variables.xml files/macros.json" | Out-Null
+    $macrosS = @(
+        (Mark 'su_celltower' 'cell_tower' @{ ids = '47108' }),
+        (Mark 'su_airplane_on' 'airplane_mode_on' @{}), (Mark 'su_airplane_off' 'airplane_mode_off' @{}),
+        (Mark 'su_battery_above' 'battery_level' @{ mode = 'above'; level = '50' }), (Mark 'su_battery_below' 'battery_level' @{ mode = 'below'; level = '50' }),
+        (Mark 'su_bluetooth_on' 'bluetooth_on' @{}), (Mark 'su_bluetooth_off' 'bluetooth_off' @{}),
+        (Mark 'su_wifi_connected' 'wifi_connected' @{}), (Mark 'su_wifi_disconnected' 'wifi_disconnected' @{}),
+        (Mark 'su_a11y_enabled' 'accessibility_enabled' @{}), (Mark 'su_a11y_disabled' 'accessibility_disabled' @{}),
+        (Mark 'su_music_playing' 'music_playing' @{}), (Mark 'su_music_stopped' 'music_stopped' @{}),
+        (Mark 'su_nfc_on' 'nfc_on' @{}), (Mark 'su_nfc_off' 'nfc_off' @{}),
+        (Mark 'su_usb_on' 'usb_tethering_on' @{}), (Mark 'su_usb_off' 'usb_tethering_off' @{}),
+        (Mark 'su_work_on' 'work_profile_on' @{}), (Mark 'su_work_off' 'work_profile_off' @{}),
+        (Mark 'su_shizuku_started' 'shizuku_started' @{}), (Mark 'su_shizuku_stopped' 'shizuku_stopped' @{}),
+        (Mark 'su_st_signal_on' 'state_signal' @{ mode = 'on' }), (Mark 'su_st_signal_off' 'state_signal' @{ mode = 'off' }),
+        (Mark 'su_st_wifi_on' 'state_wifi_enabled' @{ mode = 'on' }), (Mark 'su_st_wifi_off' 'state_wifi_enabled' @{ mode = 'off' }),
+        (Mark 'su_st_bluetooth_on' 'state_bluetooth' @{ mode = 'on' }), (Mark 'su_st_bluetooth_off' 'state_bluetooth' @{ mode = 'off' }),
+        (Mark 'su_st_airplane_on' 'state_airplane_mode' @{ mode = 'on' }), (Mark 'su_st_airplane_off' 'state_airplane_mode' @{ mode = 'off' }),
+        (Mark 'su_st_hotspot_on' 'state_hotspot' @{ mode = 'on' }), (Mark 'su_st_hotspot_off' 'state_hotspot' @{ mode = 'off' }),
+        (Mark 'su_st_data_on' 'state_data' @{ mode = 'on' }), (Mark 'su_st_data_off' 'state_data' @{ mode = 'off' }),
+        (Mark 'su_st_nfc_on' 'state_nfc' @{ mode = 'on' }), (Mark 'su_st_nfc_off' 'state_nfc' @{ mode = 'off' }),
+        (Mark 'su_st_roaming_on' 'state_roaming' @{ mode = 'on' }), (Mark 'su_st_roaming_off' 'state_roaming' @{ mode = 'off' })
+    )
+    $jsonS = Join-Path $Work 'macros-startup.json'
+    [IO.File]::WriteAllText($jsonS, ([ordered]@{ version = 1; exportedAt = 0; macros = $macrosS } | ConvertTo-Json -Depth 8), (New-Object System.Text.UTF8Encoding $false))
+    Get-Content $jsonS -Raw | & $Adb shell "run-as $Pkg sh -c 'cat > files/macros.json'"
+    Sh "pm grant $Pkg android.permission.READ_PHONE_STATE; pm grant $Pkg android.permission.ACCESS_FINE_LOCATION; pm grant $Pkg android.permission.WRITE_SETTINGS; pm grant $Pkg android.permission.WRITE_SECURE_SETTINGS" | Out-Null
+    Sh 'svc bluetooth enable' | Out-Null
+    # WiFi 要在启动应用之前连好：cmd wifi connect-network 对已连网络会重连（onLost→onAvailable），启动后再连就是「WiFi 已连接/断开」的刺激
+    if ((Sh 'cmd wifi status') -notmatch 'Wifi is connected') {
+        Sh 'svc wifi enable' | Out-Null; Start-Sleep 3
+        Sh 'cmd wifi connect-network AndroidWifi open' | Out-Null
+        for ($i = 0; $i -lt 20 -and (Sh 'cmd wifi status') -notmatch 'Wifi is connected'; $i++) { Start-Sleep 2 }
+    }
+    # 无障碍不能在进程活着时切换：2027-01-01 logcat 实测，「关」阶段系统照样拉起进程绑定，紧接着解绑、再绑定，
+    # 活进程里走了一遍「已启用→已禁用→已启用」，那是脚本自己造的真刺激。先关、force-stop 杀干净进程、再开：绑定拉起全新进程，onServiceConnected 只建基线
+    $a11yComponent = "$Pkg/$Pkg.triggers.AccessibilityMonitor"
+    Sh "settings put secure accessibility_enabled 0; settings put secure enabled_accessibility_services null" | Out-Null
+    Start-Sleep 2
+    Sh "am force-stop $Pkg" | Out-Null
+    Start-Sleep 1
+    Sh "settings put secure enabled_accessibility_services $a11yComponent; settings put secure accessibility_enabled 1" | Out-Null
+    Start-Sleep 6
+    $crashed = Sh "dumpsys accessibility | grep 'Crashed services'"
+    if ($crashed -match 'macrorestore') { Write-Warning "无障碍服务仍在 Crashed 列表：$crashed" }
+    Sh "am start -W -n $Pkg/.ui.MainActivity" | Out-Null
+    Start-Sleep 45
+    $prefsS = Prefs
+    $rows = foreach ($macro in $macrosS) { [pscustomobject]@{ 触发器 = $macro.triggers[0].typeId; 配置 = (($macro.triggers[0].config.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join ','); 结果 = $(if ($prefsS -match "name=`"$($macro.id)`"") { '开机即触发' } else { '静默' }) } }
+    Write-Output ''
+    $rows | Format-Table -AutoSize | Out-String -Width 170
+    $rows | Export-Csv -Encoding UTF8 (Join-Path $Work 'startup-audit.csv')
+    $noisy = @($rows | Where-Object { $_.结果 -eq '开机即触发' })
+    "开机静默 45 秒：$($rows.Count) 个边沿宏里 $($noisy.Count) 个自己触发：$(($noisy | ForEach-Object { $_.触发器 + '(' + $_.配置 + ')' }) -join ', ')"
+    Adb @('unroot') | Out-Null
+    exit 0
+}
+
+if ($Phase5) {
+    # 第十四批：前四批没覆盖的 47 种触发器。能在模拟器上刺激的 31 种逐个过（部分系统广播要 adb root 才能发受保护广播），
+    # 需要硬件/第三方生态的 16 种直接写明环境限制。同一套「标记宏 + 刺激 + 读偏好」。
+    $Work = 'D:\Codex\work\macrorestore-sweep5'
+    New-Item -ItemType Directory -Force -Path $Work | Out-Null
+    $errCollector = [ordered]@{ id = 'p5-err'; name = 'p5-err'; enabled = $true
+        triggers = @([ordered]@{ guid = 'p5e'; typeId = 'system_log'; enabled = $true; config = @{ text = '✗' } })
+        actions = @(Act 'java_script' @{ script = 'String p = macro.getVariable("errs"); String t = macro.getVariable("log_text"); macro.setGlobalVariable("errs", (p == null ? "" : p) + macro.getVariable("log_macro") + "|" + t + "\n"); return "ok";'; variable = 'o'; scope = 'local' }) }
+    $envNote = '环境限制：需要'
+    $macros5 = @(
+        (Mark 'sw_manual' 'manual' @{}),
+        $errCollector,
+        (Mark 'sw_assistant' 'assistant_activated' @{}),
+        (Mark 'sw_calendarev' 'calendar_event' @{ title = 'MR' }),
+        (Mark 'sw_celltower' 'cell_tower' @{ ids = '47108' }),
+        (Mark 'sw_headphonesin' 'headphones_plugged' @{}), (Mark 'sw_headphonesout' 'headphones_unplugged' @{}),
+        (Mark 'sw_ipchange' 'ip_address_changed' @{ mode = 'any' }),
+        (Mark 'sw_musicplaying' 'music_playing' @{}), (Mark 'sw_musicstopped' 'music_stopped' @{}),
+        (Mark 'sw_pebble' 'pebble_message' @{ uuid = 'p5' }),
+        (Mark 'sw_screencontent' 'screen_content' @{ text = 'Network' }),
+        (Mark 'sw_simchanged' 'sim_changed' @{}),
+        (Mark 'sw_st_airplane' 'state_airplane_mode' @{ mode = 'on' }),
+        (Mark 'sw_st_bluetooth' 'state_bluetooth' @{ mode = 'on' }),
+        (Mark 'sw_st_celltype' 'state_cell_type' @{ value = '3g' }),
+        (Mark 'sw_st_data' 'state_data' @{ mode = 'off' }),
+        (Mark 'sw_st_roaming' 'state_roaming' @{ mode = 'on' }),
+        (Mark 'sw_st_signal' 'state_signal' @{ mode = 'on' }),
+        (Mark 'sw_st_valarm' 'state_volume_alarm' @{ mode = 'above'; level = '50' }),
+        (Mark 'sw_st_vnotif' 'state_volume_notification' @{ mode = 'above'; level = '50' }),
+        (Mark 'sw_st_vring' 'state_volume_ring' @{ mode = 'above'; level = '50' }),
+        (Mark 'sw_toast' 'toast_posted' @{ app = 'com.android.settings'; text = '' }),
+        (Mark 'sw_usbtrethon' 'usb_tethering_on' @{}), (Mark 'sw_usbrethoff' 'usb_tethering_off' @{}),
+        (Mark 'sw_wificonn' 'wifi_connected' @{ ssid = '' }), (Mark 'sw_wifidisc' 'wifi_disconnected' @{}),
+        (Mark 'sw_workoff' 'work_profile_off' @{}), (Mark 'sw_workon' 'work_profile_on' @{}),
+        (Setter 'p5-speak' @((Act 'speak' @{ text = 'MacroRestore 第十四批扫测，朗读一段较长的文字，让音乐活跃状态维持足够久，以便三秒一次的轮询能观察到。' })))
+    )
+    Adb @('install', '-r', '-g', (Resolve-Path $Apk).Path) | Out-Null
+    Sh "appops set $Pkg GET_USAGE_STATS allow" | Out-Null
+    Adb @('root') | Out-Null; Start-Sleep 3; Adb @('wait-for-device') | Out-Null
+    Unlock-Device
+    # 基线：WiFi/蓝牙/热点/飞行模式关，三路音量低，数据开、漫游关，工作资料停止（安静模式 = 关），日历里放一个 4 分钟后开始的事件
+    $nowMs = [long](([datetimeoffset]::UtcNow.ToUnixTimeMilliseconds()))
+    # 工作资料：没有就建（已存在会报错，忽略）；音量三路先置低（模拟器要去掉 -no-audio 启动，否则音量固定、set 不生效）
+    Sh "pm create-user --profileOf 0 --managed Work 2>/dev/null; svc wifi disable; svc bluetooth disable; cmd wifi stop-softap 2>/dev/null; cmd connectivity airplane-mode disable; svc data enable; setprop gsm.operator.isroaming false; cmd media_session volume --stream 2 --set 1; cmd media_session volume --stream 5 --set 1; cmd media_session volume --stream 4 --set 1; am stop-user -w 10 2>/dev/null; content delete --uri content://com.android.calendar/events; content delete --uri content://com.android.calendar/calendars; content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=mr%40local&account_type=LOCAL' --bind account_name:s:mr@local --bind account_type:s:LOCAL --bind name:s:MR --bind calendar_displayName:s:MR --bind ownerAccount:s:mr@local --bind visible:i:1 --bind sync_events:i:1; content insert --uri 'content://com.android.calendar/events?caller_is_syncadapter=true&account_name=mr%40local&account_type=LOCAL' --bind calendar_id:i:1 --bind title:s:MR-Sweep --bind dtstart:l:$($nowMs + 240000) --bind dtend:l:$($nowMs + 600000) --bind eventTimezone:s:UTC" | Out-Null
+    Sh "am force-stop $Pkg" | Out-Null
+    Sh "run-as $Pkg rm -f shared_prefs/global_variables.xml files/macros.json" | Out-Null
+    $json6 = Join-Path $Work 'macros-phase5.json'
+    [IO.File]::WriteAllText($json6, ([ordered]@{ version = 1; exportedAt = 0; macros = $macros5 } | ConvertTo-Json -Depth 8), (New-Object System.Text.UTF8Encoding $false))
+    Get-Content $json6 -Raw | & $Adb shell "run-as $Pkg sh -c 'cat > files/macros.json'"
+    Sh "pm grant $Pkg android.permission.READ_PHONE_STATE; pm grant $Pkg android.permission.ACCESS_FINE_LOCATION; pm grant $Pkg android.permission.READ_CALENDAR; pm grant $Pkg android.permission.RECEIVE_SMS; pm grant $Pkg android.permission.WRITE_SETTINGS; pm grant $Pkg android.permission.WRITE_SECURE_SETTINGS" | Out-Null
+    Sh "am start -W -n $Pkg/.ui.MainActivity" | Out-Null
+    Enable-A11y
+    Start-Sleep 8
+    Assert-DeviceHealthy '启动后'
+    $results5 = New-Object System.Collections.Generic.List[object]
+    function Note([string]$id, [string]$stimulus, [string]$note = '') {
+        $results5.Add([pscustomobject]@{ 触发器 = $id; 刺激 = $stimulus; 结果 = $(if (Fired $id) { '触发' } else { '未触发' }); 备注 = $note })
+    }
+    # 手动触发 = 界面上的「立即运行」按钮（MacroDroid 的播放按钮同理，直接运行宏）
+    Sh "am start -W -n $Pkg/.ui.MainActivity" | Out-Null; Start-Sleep 3
+    $tapped = Ui-Tap 'content-desc' '立即运行'
+    Start-Sleep 3
+    Note 'sw_manual' "打开宏列表，点第一张卡片（sw_manual）的「立即运行」（点到=$tapped）"
+    # 助手唤起：打开 Google 搜索窗口
+    Sh 'am start -a android.intent.action.ASSIST' | Out-Null; Start-Sleep 4
+    Note 'sw_assistant' 'am start -a android.intent.action.ASSIST（Google 搜索窗口）'
+    Sh 'input keyevent KEYCODE_HOME' | Out-Null; Start-Sleep 2
+    # 屏幕出现文字：设置首页有「Network & internet」
+    Sh 'am start -W -a android.settings.SETTINGS' | Out-Null; Start-Sleep 4
+    # 设置页冷启动慢时窗口内容事件晚到（第六轮偶发未触发、手动热启动复测即触发）：没触发就回桌面热启动再开一次
+    if (-not (Fired 'sw_screencontent')) { Sh 'input keyevent KEYCODE_HOME' | Out-Null; Start-Sleep 1; Sh 'am start -W -a android.settings.SETTINGS' | Out-Null; Start-Sleep 4 }
+    Note 'sw_screencontent' '打开设置（屏幕含 Network）'
+    Sh 'input keyevent KEYCODE_HOME' | Out-Null; Start-Sleep 2
+    # Toast：设置 → 关于手机 → 滚到底 → 连点「Build number」6 次，设置自己弹 Toast（这页 uiautomator 拿不到 idle，用固定坐标：pixel_5 1080x2340）
+    Sh 'am start -W -a android.settings.DEVICE_INFO_SETTINGS' | Out-Null; Start-Sleep 4
+    Sh 'am force-stop com.android.settings' | Out-Null; Start-Sleep 1
+    Sh 'am start -W -a android.settings.DEVICE_INFO_SETTINGS' | Out-Null; Start-Sleep 4
+    Sh 'input swipe 540 1800 540 500; sleep 1; for i in 1 2 3 4 5 6; do input tap 540 2090; sleep 0.4; done' | Out-Null
+    Start-Sleep 3
+    Note 'sw_toast' '设置 → 关于手机 → 滚到底 → 连点「Build number」6 次（设置弹「You are now … developer」Toast）'
+    Sh 'input keyevent KEYCODE_HOME' | Out-Null; Start-Sleep 2
+    # 飞行模式开 → 飞行模式状态 on、蜂窝信号失效（等级 0）；再关 → 制式从 unknown 回到 3g、信号恢复
+    Sh 'cmd connectivity airplane-mode enable' | Out-Null; Start-Sleep 8
+    Note 'sw_st_airplane' 'cmd connectivity airplane-mode enable'
+    Sh 'cmd connectivity airplane-mode disable' | Out-Null; Start-Sleep 10
+    Note 'sw_st_celltype' '飞行模式关 → 蜂窝网络类型回到 HSPA（3g）'
+    Note 'sw_st_signal' '飞行模式关 → 蜂窝信号恢复（等级 > 0；开关类 5 秒轮询）'
+    Sh 'svc data disable' | Out-Null; Start-Sleep 7
+    Note 'sw_st_data' 'svc data disable'
+    Sh 'svc data enable' | Out-Null; Start-Sleep 4
+    Sh 'setprop gsm.operator.isroaming true' | Out-Null; Start-Sleep 7
+    Note 'sw_st_roaming' 'setprop gsm.operator.isroaming true（开关类 5 秒轮询）'
+    Sh 'setprop gsm.operator.isroaming false' | Out-Null; Start-Sleep 4
+    Sh "am broadcast -a android.telephony.action.CARRIER_CONFIG_CHANGED" | Out-Null; Start-Sleep 3
+    Note 'sw_simchanged' 'root 发 CARRIER_CONFIG_CHANGED 广播'
+    Note 'sw_celltower' '启动时 dispatchCell 读到已注册小区 47108'
+    Note 'sw_calendarev' "启动时日历检查发现 4 分钟后开始的 MR-Sweep（10 分钟窗口）"
+    Sh 'svc bluetooth enable' | Out-Null; Start-Sleep 7
+    Note 'sw_st_bluetooth' 'svc bluetooth enable'
+    Sh "cmd media_session volume --stream 2 --set 7" | Out-Null; Start-Sleep 7
+    Note 'sw_st_vring' 'cmd media_session volume --stream 2 --set 7（铃声音量最大 = 100%；三路最大索引都是 7，超出会被拒）'
+    Sh "cmd media_session volume --stream 5 --set 7" | Out-Null; Start-Sleep 7
+    Note 'sw_st_vnotif' 'cmd media_session volume --stream 5 --set 7（通知音量最大）'
+    Sh "cmd media_session volume --stream 4 --set 7" | Out-Null; Start-Sleep 7
+    Note 'sw_st_valarm' 'cmd media_session volume --stream 4 --set 7（闹钟音量最大）'
+    Sh 'cmd media_session volume --stream 2 --set 1; cmd media_session volume --stream 5 --set 1; cmd media_session volume --stream 4 --set 1' | Out-Null
+    Sh 'am broadcast -a android.intent.action.HEADSET_PLUG --ei state 1 --es name MR-Headset' | Out-Null; Start-Sleep 3
+    Note 'sw_headphonesin' 'root 发 HEADSET_PLUG（state=1）'
+    Sh 'am broadcast -a android.intent.action.HEADSET_PLUG --ei state 0 --es name MR-Headset' | Out-Null; Start-Sleep 3
+    Note 'sw_headphonesout' 'root 发 HEADSET_PLUG（state=0）'
+    # 模拟器的 AndroidWifi 没有真实外网，联网校验失败几次后框架会把自动连接永久禁用（NETWORK_SELECTION_DISABLED_NO_INTERNET_PERMANENT），要显式连接
+    Sh 'svc wifi enable; sleep 3; cmd wifi connect-network AndroidWifi open' | Out-Null; Start-Sleep 15
+    Note 'sw_wificonn' 'cmd wifi connect-network AndroidWifi open（显式连接）'
+    Note 'sw_ipchange' 'WiFi 成为默认网络 → 活动网络 IPv4 变化（mode=any）'
+    Sh 'svc wifi disable' | Out-Null; Start-Sleep 8
+    Note 'sw_wifidisc' 'svc wifi disable'
+    Sh 'am broadcast -a android.net.conn.TETHER_STATE_CHANGED --esa tetherArray rndis0' | Out-Null; Start-Sleep 3
+    Note 'sw_usbtrethon' 'root 发 TETHER_STATE_CHANGED（tetherArray=rndis0）'
+    Sh 'am broadcast -a android.net.conn.TETHER_STATE_CHANGED --esa tetherArray wlan0' | Out-Null; Start-Sleep 3
+    Note 'sw_usbrethoff' 'root 发 TETHER_STATE_CHANGED（tetherArray=wlan0，非 USB）'
+    # 工作资料的「安静模式」标志只能从桌面切（MacroDroid 同样读 isQuietModeEnabled）：抽屉 → 长按 Work 标签 → Pause work apps → 再点 Unpause
+    $workId = (Sh "pm list users | grep -oE 'UserInfo\{[0-9]+:Work' | grep -oE '[0-9]+' | head -1")
+    Sh "am start-user -w $workId" | Out-Null; Start-Sleep 8
+    Sh 'input keyevent KEYCODE_HOME; sleep 1; input swipe 540 2000 540 800; sleep 2; input swipe 777 737 777 737 1500; sleep 2; input tap 750 2140' | Out-Null; Start-Sleep 10
+    Note 'sw_workoff' "工作资料（用户 $workId）运行中 → 桌面 Work 标签 → Pause work apps（安静模式开；5 秒轮询）"
+    Sh 'input tap 777 737; sleep 2; input tap 540 1143' | Out-Null; Start-Sleep 10
+    Note 'sw_workon' '桌面 Work 标签 → Unpause（安静模式关）'
+    Sh 'input keyevent KEYCODE_HOME' | Out-Null; Start-Sleep 1
+    Invoke-Macro 'p5-speak'; Start-Sleep 6
+    Note 'sw_musicplaying' 'speak 动作朗读长文本（TTS 走媒体流；3 秒轮询）'
+    Start-Sleep 30
+    Note 'sw_musicstopped' '朗读结束后 isMusicActive 变 false'
+    Sh "am broadcast -a com.getpebble.action.RECEIVE_p5 --es message_data '[{`"1`":`"p5`"}]'" | Out-Null; Start-Sleep 3
+    Note 'sw_pebble' 'root 发 PebbleKit RECEIVE_p5 广播（message_data）'
+    foreach ($pair in @(
+        @('bluetooth_device_connected', '蓝牙设备连接（ACL）：模拟器无法配对，且广播需要 BluetoothDevice extra'),
+        @('bluetooth_beacon', 'BLE 信标：模拟器周围没有信标可扫'),
+        @('data_sms_received', '数据短信（端口寻址）：需要真实短信带 pdus，模拟器 sms send 不支持端口'),
+        @('email_received', '收到邮件：模拟器没有邮件应用'),
+        @('fingerprint_gesture', '指纹手势：模拟器没有指纹传感器'),
+        @('media_track_changed', '曲目变化：需要带 MediaSession 的媒体类通知，模拟器没有音乐应用'),
+        @('shizuku_started', 'Shizuku 启动：需要 Shizuku 应用'), @('shizuku_stopped', 'Shizuku 停止：需要 Shizuku 应用'),
+        @('significant_motion', '显著运动传感器：模拟器没有 TYPE_SIGNIFICANT_MOTION'),
+        @('state_fold_angle', '折叠角度：模拟器没有铰链角度传感器'),
+        @('state_dock', '底座：读的是系统的粘性 DOCK_EVENT 广播，shell 发的广播不粘性，需要真实底座'),
+        @('state_hotspot', '热点：模拟器 WiFi HAL 不支持 SoftAp（dumpsys wifi 里 SoftApManagers:0，cmd wifi start-softap 起不来）'),
+        @('state_headphones', '耳机状态：AudioService 不随广播变化，模拟器没有耳机'),
+        @('state_nfc', 'NFC：模拟器没有 NFC 适配器'),
+        @('state_torch', '手电筒：模拟器没有闪光灯'),
+        @('state_usb_device', 'USB 外设：模拟器没有 USB 设备'),
+        @('state_vpn', 'VPN：需要 VPN 应用'),
+        @('wear_data', 'Wear 数据：需要 Wear OS 手表/Play 服务'), @('wear_message', 'Wear 消息：需要 Wear OS 手表/Play 服务')
+    )) { $results5.Add([pscustomobject]@{ 触发器 = $pair[0]; 刺激 = '无'; 结果 = '环境限制'; 备注 = $pair[1] }) }
+    Write-Output ''
+    $results5 | Format-Table -AutoSize | Out-String -Width 170
+    $results5 | Export-Csv -Encoding UTF8 (Join-Path $Work 'phase5-results.csv')
+    $fired5 = @($results5 | Where-Object { $_.结果 -eq '触发' }).Count; $miss5 = @($results5 | Where-Object { $_.结果 -eq '未触发' })
+    "触发 $fired5 / 可刺激 $($results5.Count - 19)；未触发 $($miss5.Count)：$(($miss5 | ForEach-Object { $_.触发器 }) -join ', ')"
+    $prefs5 = (Prefs).Replace('&#10;', "`n")
+    $errs5 = [regex]::Match($prefs5, 'name="errs">([^<]*)<').Groups[1].Value
+    if ($errs5.Trim()) { Write-Output '--- 本批 ✗ 日志 ---'; Write-Output $errs5.Trim() }
+    # 恢复系统状态
+    Sh "svc wifi enable; svc bluetooth disable; cmd connectivity airplane-mode disable; svc data enable; setprop gsm.operator.isroaming false; cmd wifi stop-softap 2>/dev/null; content delete --uri content://com.android.calendar/events; content delete --uri content://com.android.calendar/calendars; for u in `$(pm list users | grep -oE 'UserInfo\{[0-9]+:Work' | grep -oE '[0-9]+'); do pm remove-user `$u 2>/dev/null; done; input keyevent KEYCODE_HOME" | Out-Null
     Adb @('unroot') | Out-Null
     exit 0
 }

@@ -99,6 +99,11 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
                     // 省电模式开关（MacroDroid 的 BatterySaverTriggerReceiver 盯的就是这条）：状态触发器立即重评，不等 5 秒轮询
                     "android.os.action.POWER_SAVE_MODE_CHANGED",
                     "android.net.conn.TETHER_STATE_CHANGED" -> refreshAll()
+                    // WiFi 热点开关（Android 10+ 普通应用只能收这条广播，开关要走系统面板/root）；StateMonitor.hotspotOn 原来只有声明没人赋值
+                    "android.net.wifi.WIFI_AP_STATE_CHANGED" -> {
+                        hotspotOn = runCatching { intent.getIntExtra("wifi_ap_state", 0) == 13 }.getOrDefault(false) // WifiManager.WIFI_AP_STATE_ENABLED
+                        refreshAll()
+                    }
                     Telephony.Sms.Intents.SMS_RECEIVED_ACTION -> Unit
                 }
             }
@@ -109,6 +114,7 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
                 addAction(Intent.ACTION_HEADSET_PLUG); addAction("android.app.action.NIGHT_MODE"); addAction("android.os.action.DEVICE_IDLE_MODE_CHANGED")
                 addAction("android.os.action.POWER_SAVE_MODE_CHANGED")
                 addAction("android.net.conn.TETHER_STATE_CHANGED")
+                addAction("android.net.wifi.WIFI_AP_STATE_CHANGED")
             }, ContextCompat.RECEIVER_EXPORTED)
         }
 
@@ -152,13 +158,17 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
         }.also { mainHandler.postDelayed(it, 60_000L) }
         // 开关类里没有设置表观察者的（通话中、已锁定、自动同步、扬声器、铃声模式…）只在别的事件碰巧触发 refreshAll 时才会被评估，
         // 模拟器实测这些状态触发器因此永远不响；每 5 秒把开关类都读一遍（都是内存/系统服务读取，很便宜）。
+        // 音量四路是 AudioManager 读取、没有观察者可注册，也放进快轮询（原来只在 60 秒轮询里评估）。
         quickTicker = object : Runnable {
             override fun run() {
-                SettingSpecs.all.filter { it.kind == SettingKind.Toggle && it.id !in SettingSpecs.polled.map { p -> p.id } }.forEach { spec -> refresh(spec.id) }
+                SettingSpecs.all.filter { it.id in quickPollIds }.forEach { spec -> refresh(spec.id) }
                 mainHandler.postDelayed(this, 5_000L)
             }
         }.also { mainHandler.postDelayed(it, 5_000L) }
     }
+
+    private val quickPollIds: Set<String> = SettingSpecs.all.filter { it.kind == SettingKind.Toggle && it.id !in SettingSpecs.polled.map { p -> p.id } }.map { it.id }.toSet() +
+        setOf("volume_ring", "volume_notification", "volume_alarm", "volume_media")
 
     fun stop() {
         observers.forEach { runCatching { context.contentResolver.unregisterContentObserver(it) } }
@@ -235,7 +245,8 @@ class StateMonitor(private val context: Context, private val dispatch: (TriggerC
         @Volatile var torchOn = false
         @Volatile var cameraInUse = false
         @Volatile var hotspotOn = false
-        @Volatile var signalLevel = -1
+        /** 蜂窝服务是否在网（STATE_IN_SERVICE）；null = 电话服务还没回调过。CallMonitor 更新。 */
+        @Volatile var signalInService: Boolean? = null
         @Volatile var cellType = "unknown"
         @Volatile var lightLux: Int? = null
 

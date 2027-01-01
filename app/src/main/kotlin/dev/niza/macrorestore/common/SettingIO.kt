@@ -64,16 +64,22 @@ object SettingIO {
             "nfc" -> (NfcAdapter.getDefaultAdapter(context)?.isEnabled == true).onOff()
             "roaming" -> telephony(context)?.isNetworkRoaming.onOff()
             "vpn" -> networkTransport(context).let { if (it == "vpn") "on" else "off" }
-            "signal" -> (StateMonitor.signalLevel >= 0).onOff()
+            // 蜂窝信号按「服务是否在网」判（原版 SignalOnOffTrigger 同），不按信号强度等级：飞行模式下电话服务不发强度回调，等级会停在最后的值上。
+            // 电话服务还没回调过时读数是「未知」要返回 null：StateMonitor 首读只建基线，否则 CallMonitor 一启动就从假「关」变「开」，每次开机误触发「蜂窝信号开启」
+            "signal" -> StateMonitor.signalInService?.onOff()
             "network_transport" -> networkTransport(context)
-            "cell_type" -> StateMonitor.cellType
+            // 蜂窝网络制式：按电话服务上报的网络类型实时映射（原来读 StateMonitor.cellType，而它只有声明没人赋值，永远是「未知」）
+            "cell_type" -> cellTypeName(telephony(context)?.let { telephony -> runCatching { telephony.networkType }.getOrDefault(0) } ?: 0)
             "data_used" -> DataUsage.mbThisMonth(context)?.toString()
             "ip_address_full" -> currentIpv4(context)
             "battery_saver" -> (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isPowerSaveMode.onOff()
             "battery_temperature" -> context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE)?.takeIf { it != Int.MIN_VALUE }?.div(10)?.toString()
             // 这两个键在 Android 10+ 都搬家了：stay_on_while_plugged_in 在 Global（System 表只剩只读旧值，logcat 会提示 has moved），
             // 息屏显示是 Secure 的 doze_always_on；原来读的键在设备上永远不变（模拟器扫测抓到）
-            "stay_on" -> (Settings.Global.getInt(resolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, Settings.System.getInt(resolver, Settings.System.STAY_ON_WHILE_PLUGGED_IN, 0)) != 0).onOff()
+            // Android 10 起在 Global 表，旧设备在 System 表。原来把 System 读数当 getInt 的默认值，Kotlin 会先急切求值，
+            // 每次重评都读一遍 System 表并打一条「has moved to Global」警告（Android 15 模拟器 logcat 刷屏）
+            "stay_on" -> ((if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) Settings.Global.getInt(resolver, Settings.Global.STAY_ON_WHILE_PLUGGED_IN, 0)
+                else Settings.System.getInt(resolver, Settings.System.STAY_ON_WHILE_PLUGGED_IN, 0)) != 0).onOff()
             "ambient_display" -> ambientDisplayOn(resolver).onOff()
             "auto_rotate" -> (Settings.System.getInt(resolver, Settings.System.ACCELEROMETER_ROTATION, 0) == 1).onOff()
             "auto_sync" -> android.content.ContentResolver.getMasterSyncAutomatically().onOff()
@@ -121,6 +127,15 @@ object SettingIO {
             "fold_angle" -> StateMonitor.foldAngle?.roundTo5()?.toString()
             else -> null
         }
+    }
+
+    /** TelephonyManager 网络类型常量 → 2g/3g/4g/5g/unknown。 */
+    fun cellTypeName(networkType: Int): String = when (networkType) {
+        1, 2, 4, 7, 16, 17 -> "2g" // GPRS EDGE CDMA 1xRTT GSM TD_SCDMA
+        3, 5, 6, 8, 9, 10, 12, 14, 15 -> "3g" // UMTS EVDO_0/A/B HSDPA HSUPA HSPA EHRPD HSPAP
+        13, 19 -> "4g" // LTE LTE_CA
+        20, 21 -> "5g" // NR NR_NSA
+        else -> "unknown"
     }
 
     /** 返回 null 表示成功；否则是给用户看的失败原因。 */
