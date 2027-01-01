@@ -58,7 +58,8 @@ class MacroService : android.app.Service() {
         val graph = AppGraph.graph(this)
         receiver = SystemEventReceiver(graph::dispatch).also { it.register(this) }
         if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
-            callMonitor = CallMonitor(getSystemService(TelephonyManager::class.java), graph::dispatch).also { it.start() }
+            val fineLocation = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+            callMonitor = CallMonitor(getSystemService(TelephonyManager::class.java), graph::dispatch, hasFineLocation = fineLocation).also { it.start() }
         }
         registerWifiCallback(graph)
         stateMonitor = dev.niza.macrorestore.triggers.StateMonitor(this, graph::dispatch).also { it.start() }
@@ -150,9 +151,10 @@ class MacroService : android.app.Service() {
         ports.forEach { port ->
             val receiver = dev.niza.macrorestore.triggers.DataSmsReceiver()
             runCatching {
-                registerReceiver(receiver, IntentFilter("android.intent.action.DATA_SMS_RECEIVED").apply {
+                // Android 14+ 目标应用注册非纯系统广播的过滤器必须带 exported 标志（否则 SecurityException）
+                ContextCompat.registerReceiver(this, receiver, IntentFilter("android.intent.action.DATA_SMS_RECEIVED").apply {
                     addDataScheme("sms")
-                })
+                }, ContextCompat.RECEIVER_EXPORTED)
                 dataSmsReceivers += receiver
             }
         }

@@ -21,8 +21,10 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
     fun register(context: Context) {
         registeredAt = SystemClock.uptimeMillis()
         // 两个过滤器分开注册：声明了 data scheme 的过滤器不匹配没有 data 的 Intent，混在一起会让亮屏/电量/解锁全部收不到（模拟器实测）。
-        context.registerReceiver(this, filter())
-        context.registerReceiver(this, packageFilter())
+        // Android 14+ 目标应用注册「不全是系统广播」的过滤器必须显式声明 exported/not exported，否则 SecurityException → 服务创建失败 → 打开即闪退
+        // （真机 Android 15 实测；API 31 模拟器不查这条，扫测一直没暴露）。这些广播都来自系统或别的应用，用 EXPORTED。
+        androidx.core.content.ContextCompat.registerReceiver(context, this, filter(), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
+        androidx.core.content.ContextCompat.registerReceiver(context, this, packageFilter(), androidx.core.content.ContextCompat.RECEIVER_EXPORTED)
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -60,6 +62,9 @@ class SystemEventReceiver(private val dispatch: (TriggerContextInfo) -> Unit) : 
             "android.net.conn.TETHER_STATE_CHANGED" -> {
                 val tethered = intent.getStringArrayExtra("tetherArray")?.toList().orEmpty()
                 val usb = tethered.any { it.startsWith("rndis") || it.startsWith("usb") || it.startsWith("ncm") }
+                // 非_usb 的共享接口就是 WiFi 热点（ap0/wlan1/softap0…）：热点开关没有别的公开信号，这里顺带更新 StateMonitor.hotspotOn
+                dev.niza.macrorestore.triggers.StateMonitor.hotspotOn = tethered.any { !(it.startsWith("rndis") || it.startsWith("usb") || it.startsWith("ncm")) }
+                dev.niza.macrorestore.triggers.StateMonitor.requestRefresh()
                 dispatch(TriggerContextInfo("tethering_state", variables = mapOf("usb" to usb.toString(), "interfaces" to tethered.joinToString(","))))
             }
             "android.telephony.action.CARRIER_CONFIG_CHANGED" -> dispatch(TriggerContextInfo("sim_changed"))
